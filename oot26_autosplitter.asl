@@ -1,9 +1,10 @@
-// OoT26 Autosplitter, version 1.0.0 - Kokiri Sword only
+// OoT26 Autosplitter, version 1.1.3 - Kokiri Sword split + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   region.txt       game picture on screen: x,y,width,height
 //   _current.png     preview, only saved while enabled and the timer is running
 //   kokirisword.png  reference image; if missing, your first manual split saves it
+//   start.png        Start button crop (region 125,56,1669,933); starts the timer when shown
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
 state("LiveSplit") {}
@@ -53,7 +54,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.0.0: script starting");
+    log("Version 1.1.3: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -173,6 +174,12 @@ startup
     vars.nextCheck = DateTime.MinValue;
     vars.nextReport = DateTime.MinValue;
     vars.lastError = "";
+    vars.startPath = System.IO.Path.Combine(folder, "start.png");
+    vars.startRef = null;
+    vars.startHit = false;
+    vars.startHits = 0;
+    // Area of the Start button inside the 1669x933 game picture (Elgato preset)
+    vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
 
     log("Script loaded");
 }
@@ -180,6 +187,7 @@ startup
 update
 {
     vars.hit = false;
+    vars.startHit = false;
     try
     {
         int index = timer.CurrentSplitIndex;
@@ -218,10 +226,60 @@ update
         if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
             System.IO.File.Delete((string)vars.currentPath);
 
-        // Only look at the screen while the timer runs: for the first split, or for the preview
+        // Start button counter only counts while the timer is stopped; a run or a reset clears it,
+        // so a reset does not restart the timer immediately
+        if (timer.CurrentPhase != TimerPhase.NotRunning)
+        {
+            vars.startHits = 0;
+            vars.startHit = false;
+        }
+
+        // Start the timer when the Start screen is shown (only while the timer is not running)
+        if (timer.CurrentPhase == TimerPhase.NotRunning && System.IO.File.Exists((string)vars.startPath))
+        {
+            if (vars.startRef == null)
+            {
+                using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes((string)vars.startPath)))
+                using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+                {
+                    vars.startRef = vars.Shrink(image);
+                }
+            }
+            using (System.Drawing.Bitmap full = vars.Grab())
+            {
+                System.Drawing.Rectangle roi = (System.Drawing.Rectangle)vars.startRoi;
+                if (full != null && full.Width >= roi.Right && full.Height >= roi.Bottom)
+                {
+                    using (System.Drawing.Bitmap button = full.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                    {
+                    double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
+                    if (startScore >= 0.90)
+                    {
+                        // Start button is highlighted: wait for the press
+                        vars.startHits = (int)vars.startHits + 1;
+                        vars.startHit = false;
+                    }
+                    else if ((int)vars.startHits >= 2)
+                    {
+                        // Highlight was seen and is now gone: A was pressed -> start the timer
+                        vars.startHit = true;
+                    }
+                    else
+                    {
+                        vars.startHits = 0;
+                    }
+                    if (report || (bool)vars.startHit)
+                        vars.Log(string.Format("Start screen {0:0.00} (required 0.90){1}",
+                            startScore, (bool)vars.startHit ? " -> TIMER START" : ""));
+                    }
+                }
+            }
+        }
+
+        // Only look at the screen while the timer runs (first split), or for the preview at any time
         bool running = timer.CurrentPhase == TimerPhase.Running;
         bool detecting = running && index == 0;
-        if (!detecting && !(preview && running)) return true;
+        if (!detecting && !preview) return true;
 
         using (System.Drawing.Bitmap shot = vars.Grab())
         {
@@ -291,6 +349,11 @@ update
         }
     }
     return true;
+}
+
+start
+{
+    return (bool)vars.startHit;
 }
 
 split
