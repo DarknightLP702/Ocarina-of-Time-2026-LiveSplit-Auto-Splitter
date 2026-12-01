@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.1.3 - Kokiri Sword split + automatic timer start
+// OoT26 Autosplitter, version 1.1.1 - Kokiri Sword split + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   region.txt       game picture on screen: x,y,width,height
@@ -54,7 +54,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.1.3: script starting");
+    log("Version 1.1.1: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
