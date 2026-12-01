@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.1.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.1.1
 
 An image-based LiveSplit auto splitter for *The Legend of Zelda: Ocarina of Time (2026 Remake)*.
 
@@ -105,3 +105,9 @@ The file `oot26_images/log.txt` contains:
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+Changelog
+
+v1.1.1
+
+Fixed an issue in the ASL configuration.
