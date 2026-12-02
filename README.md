@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.2
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.3
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -10,6 +10,7 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
   Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
+- Death protection: the black screen after a Game Over does not count as a loading zone.
 - Splits without a rule stay manual. Rules are defined in `oot26_images/splits.txt`.
 
 ## Supported setups
@@ -34,11 +35,12 @@ Your screen size, window position or scaling may differ from this example, so al
 ## How the split rules work
 `oot26_images/splits.txt` has one rule per line: `words from the split name = steps`.
 A step is an image from the same folder (name without `.png`), `black` for a black screen or `white` for a white screen.
-Steps must happen in order, then the split fires. Example (Chickens): the bottle image must be seen,
-then the next black screen splits.
+The word `death` is the Game Over screen. Steps must happen in order, then the split fires. Example (Chickens):
+the bottle image, then the death, then the next black screen splits. Deaths pause all other rules until the
+loading screen after them is over.
 
 ```
-chicken = PotionBottle, black
+chicken = PotionBottle, death, black
 ```
 
 Every step must disappear once before it counts, so loading zones are counted one by one:
@@ -56,7 +58,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: tuning from test runs (1.2.3), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
+Next: tuning from test runs (1.2.4), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -78,6 +80,8 @@ Back up your own files first.
 ## Troubleshooting
 `oot26_images/log.txt` shows the version, loaded rules and images, the similarity of the current step and errors.
 A missing image is logged as `Missing image: name.png`.
+If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.
+After a reload, the last log with detection data is kept as `log_previous.txt`.
 
 ## License
 [MIT](LICENSE)

@@ -1,11 +1,13 @@
-// OoT26 Autosplitter, version 1.2.2 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.2.3 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
+//   log_previous.txt last log with detection data from an earlier load
 //   region.txt       game picture on screen: x,y,width,height
 //   _current.png     preview image, only saved while enabled in the script settings
 //   splits.txt       which split uses which images (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop (region 125,56,1669,933); starts the timer when shown
+//   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
 state("LiveSplit") {}
@@ -42,6 +44,15 @@ startup
     string folder = System.IO.Path.Combine(baseDir, "oot26_images");
     System.IO.Directory.CreateDirectory(folder);
 
+    // Keep the last log that contains detection data, so a reload after a run does not lose it
+    try
+    {
+        string oldLog = System.IO.Path.Combine(folder, "log.txt");
+        if (System.IO.File.Exists(oldLog) && System.IO.File.ReadAllText(oldLog).Contains(", step "))
+            System.IO.File.Copy(oldLog, System.IO.Path.Combine(folder, "log_previous.txt"), true);
+    }
+    catch (Exception) { }
+
     // Start with a clean log and remove any old preview image
     try
     {
@@ -55,7 +66,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.2.2: script starting");
+    log("Version 1.2.3: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -212,7 +223,7 @@ startup
                         token = token.Substring(0, colon);
                     }
                     alts[m] = token;
-                    if (token != "black" && token != "white") refThreshold[token] = threshold;
+                    if (token != "black" && token != "white" && token != "death") refThreshold[token] = threshold;
                 }
                 steps[n] = alts;
             }
@@ -325,9 +336,30 @@ startup
     vars.armed = false;
     vars.hits = 0;
     vars.hit = false;
+    vars.fired = false;       // the current split was triggered by the script
+    vars.rangeText = "";      // step the value range below belongs to, empty = nothing measured
+    vars.low = 0.0;
+    vars.high = 0.0;
     vars.nextCheck = DateTime.MinValue;
     vars.nextReport = DateTime.MinValue;
     vars.lastError = "";
+    // Death protection: the "GAME OVER" lettering, compared inside its area of the 1669x933 game picture
+    vars.deathRef = null;
+    string deathFile = System.IO.Path.Combine(folder, "GameOver.png");
+    if (System.IO.File.Exists(deathFile))
+    {
+        using (System.IO.MemoryStream deathStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(deathFile)))
+        using (System.Drawing.Bitmap deathImage = new System.Drawing.Bitmap(deathStream))
+        {
+            vars.deathRef = shrink(deathImage);
+        }
+    }
+    else log("Missing image: GameOver.png (death protection off)");
+    vars.deathRoi = new System.Drawing.Rectangle(420, 260, 835, 200);
+    vars.deathState = 0;      // 0 = alive, 1 = Game Over screen seen, 2 = loading screen after it
+    vars.deathHits = 0;
+    vars.aliveHits = 0;
+    vars.deathSeen = DateTime.MinValue;
     vars.startPath = System.IO.Path.Combine(folder, "start.png");
     vars.startRef = null;
     vars.startHit = false;
@@ -354,9 +386,16 @@ update
         // New split: start again at step 1
         if (index != last)
         {
+            // Left without an automatic split (manual split, skip, undo or reset): log what was seen, for tuning
+            if (!(bool)vars.fired && (string)vars.rangeText != "")
+                vars.Log(string.Format("Split {0} left without automatic split: {1}, lowest {2:0.00}, highest {3:0.00}",
+                    last + 1, (string)vars.rangeText, (double)vars.low, (double)vars.high));
+            vars.fired = false;
+            vars.rangeText = "";
             vars.step = 0;
             vars.armed = false;
             vars.hits = 0;
+            if (index < 0) vars.deathState = 0;   // timer reset
         }
 
         if (DateTime.Now < (DateTime)vars.nextCheck) return true;
@@ -455,11 +494,72 @@ update
                 vars.startHit = true;
             }
 
+            // Death protection: from the Game Over screen until the loading screen after it is over,
+            // no split step counts, so that black screen is not taken for a loading zone
+            System.Drawing.Rectangle deathArea = (System.Drawing.Rectangle)vars.deathRoi;
+            if (vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
+            {
+                double deathScore;
+                using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                {
+                    deathScore = vars.Compare((byte[])vars.deathRef, vars.Shrink(lettering));
+                }
+                double total = 0;
+                for (int p = 0; p < live.Length; p += 4)
+                    total += live[p] + live[p + 1] + live[p + 2];
+                bool dark = total / (live.Length / 4 * 3) < 6.0;
+
+                if (deathScore >= 0.75)
+                {
+                    vars.deathHits = (int)vars.deathHits + 1;
+                    vars.deathSeen = DateTime.Now;
+                    if ((int)vars.deathHits >= 2 && (int)vars.deathState != 1)
+                    {
+                        vars.deathState = 1;
+                        vars.hits = 0;
+                        vars.Log(string.Format("Game Over screen (similarity {0:0.00}): splits paused", deathScore));
+                    }
+                }
+                else
+                {
+                    vars.deathHits = 0;
+                    if ((int)vars.deathState == 1 && dark)
+                    {
+                        vars.deathState = 2;
+                        vars.aliveHits = 0;
+                    }
+                    else if ((int)vars.deathState == 2)
+                    {
+                        vars.aliveHits = dark ? 0 : (int)vars.aliveHits + 1;
+                        if ((int)vars.aliveHits >= 3)
+                        {
+                            vars.deathState = 0;
+                            vars.armed = false;
+                            vars.hits = 0;
+                            vars.Log("Loading screen after death is over: splits active again");
+                        }
+                    }
+                    else if ((int)vars.deathState == 1 && DateTime.Now - (DateTime)vars.deathSeen > TimeSpan.FromSeconds(15))
+                    {
+                        vars.deathState = 0;
+                        vars.armed = false;
+                        vars.Log("No loading screen after Game Over: splits active again");
+                    }
+                }
+            }
+
             // Split rule of the current split: steps must happen in order
             int ruleIndex = -1;
             int[] ruleMap = (int[])vars.ruleMap;
             if (ruleMap != null && index >= 0 && index < ruleMap.Length) ruleIndex = ruleMap[index];
-            if (running && ruleIndex >= 0)
+            // A rule with a "death" step expects the death: it is not paused
+            bool expectsDeath = false;
+            if (ruleIndex >= 0)
+            {
+                foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[ruleIndex])
+                    if (System.Array.IndexOf(alternatives, "death") >= 0) expectsDeath = true;
+            }
+            if (running && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath))
             {
                 var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
                 var refs = (System.Collections.Generic.Dictionary<string, byte[]>)vars.Refs;
@@ -484,6 +584,11 @@ update
                         if (alt == "black" && mean < 6.0) matched = true;
                         if (alt == "white" && mean >= 215.0) matched = true;
                     }
+                    else if (alt == "death")
+                    {
+                        // Game Over screen currently detected
+                        if ((int)vars.deathState == 1) { matched = true; best = 1; }
+                    }
                     else
                     {
                         byte[] refBytes;
@@ -506,11 +611,30 @@ update
                     vars.hits = 0;
                 }
 
+                // Value range of the current step over every check (the log lines below are only once per second)
+                string rangeText = string.Format("step {0}/{1} {2}",
+                    step + 1, rule.Length, isBrightness ? "brightness" : "similarity");
+                if ((string)vars.rangeText != rangeText)
+                {
+                    vars.rangeText = rangeText;
+                    vars.low = best;
+                    vars.high = best;
+                }
+                else
+                {
+                    vars.low = Math.Min((double)vars.low, best);
+                    vars.high = Math.Max((double)vars.high, best);
+                }
+
                 bool advance = (int)vars.hits >= 2;
                 if (advance)
                 {
                     vars.hits = 0;
-                    if (step + 1 >= rule.Length) vars.hit = true;
+                    if (step + 1 >= rule.Length)
+                    {
+                        vars.hit = true;
+                        vars.fired = true;
+                    }
                     else
                     {
                         vars.step = step + 1;

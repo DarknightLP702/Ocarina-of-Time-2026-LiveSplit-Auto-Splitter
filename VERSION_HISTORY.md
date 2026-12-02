@@ -3,6 +3,15 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.2.3 – Death Protection Update (2026-12-03)
+- Death protection: from the Game Over screen until the following loading screen is over, no split step counts
+  (`GameOver.png`).
+- New step `death` (Game Over screen). Rules containing it are not paused: Chickens is now bottle, death, black.
+- When a split is left without an automatic split, the log shows the lowest and highest value of the current step.
+- The last log with detection data is kept as `log_previous.txt` when the script is reloaded.
+- Tested in a short run: automatic start, Kokiri Sword, Escape and Zelda's Letter. Death protection and the new
+  Chickens rule were only checked with recorded frames.
+
 ## v1.2.2 – All Any% Splits Update (2026-12-02)
 - Splits for the whole Any% route: Shadow Temple, Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer,
   Fairy Bow, Mirror Shield, Twinrova, Golden Gauntlets, Trials, Ganon, Collapse and the end.
@@ -40,8 +49,7 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.2.3 | Tuning of the new splits from test runs, Tower split |
-| 1.2.4 | Detection cooldown and improved logging |
+| 1.2.4 | Tuning of the new splits from test runs, Tower split, detection cooldown and improved logging |
 | 1.2.5 | Debug mode and configuration validation |
 | 1.2.6 | Backup of your own images and settings when updating |
 | 1.2.7 | Performance monitoring |
