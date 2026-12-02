@@ -1,9 +1,9 @@
-// OoT26 Autosplitter, version 1.2.0 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.2.1 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   region.txt       game picture on screen: x,y,width,height
 //   _current.png     preview image, only saved while enabled in the script settings
-//   splits.txt       which split uses which images (rules by split name)
+//   splits.txt       which split uses which images (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop (region 125,56,1669,933); starts the timer when shown
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
@@ -55,7 +55,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.2.0: script starting");
+    log("Version 1.2.1: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -191,7 +191,7 @@ startup
             int eq = rule.IndexOf('=');
             if (eq <= 0) continue;
             string[] keys = rule.Substring(0, eq).Split('|');
-            for (int k = 0; k < keys.Length; k++) keys[k] = norm(keys[k]);
+            for (int k = 0; k < keys.Length; k++) keys[k] = keys[k].Trim().StartsWith("@") ? keys[k].Trim() : norm(keys[k]);
             string[] stepTexts = rule.Substring(eq + 1).Split(',');
             string[][] steps = new string[stepTexts.Length][];
             for (int n = 0; n < stepTexts.Length; n++)
@@ -238,29 +238,88 @@ startup
     }
     log(string.Format("Loaded {0} split rules and {1} images", ruleKeys.Count, refs.Count));
 
-    Func<string, int> findRule = splitName =>
+    // Smallest number of typos (edits) between a key and any part of the text
+    Func<string, string, int> approx = (key, text) =>
     {
-        string normalized = norm(splitName);
-        for (int r2 = 0; r2 < ruleKeys.Count; r2++)
+        int[] before = new int[text.Length + 1];
+        int[] now = new int[text.Length + 1];
+        for (int row = 1; row <= key.Length; row++)
         {
-            foreach (string key in ruleKeys[r2])
+            now[0] = row;
+            for (int col = 1; col <= text.Length; col++)
             {
-                if (key != "" && normalized.Contains(key)) return r2;
+                int cost = key[row - 1] == text[col - 1] ? 0 : 1;
+                now[col] = Math.Min(before[col - 1] + cost, Math.Min(before[col] + 1, now[col - 1] + 1));
+            }
+            int[] swap = before;
+            before = now;
+            now = swap;
+        }
+        int smallest = key.Length;
+        for (int col = 0; col < before.Length; col++) smallest = Math.Min(smallest, before[col]);
+        return smallest;
+    };
+
+    // Assign rules to all splits of the loaded run. Every rule is used once, for the first split that fits.
+    // Keys like @3 fit the third split regardless of its name.
+    Func<System.Collections.Generic.List<string>, int[]> mapRules = names =>
+    {
+        int[] map = new int[names.Count];
+        for (int q1 = 0; q1 < map.Length; q1++) map[q1] = -1;
+        bool[] used = new bool[ruleKeys.Count];
+
+        for (int q2 = 0; q2 < names.Count; q2++)
+        {
+            for (int r2 = 0; r2 < ruleKeys.Count; r2++)
+            {
+                if (used[r2] || map[q2] != -1) continue;
+                foreach (string key in ruleKeys[r2])
+                {
+                    if (key == "@" + (q2 + 1))
+                    {
+                        map[q2] = r2;
+                        used[r2] = true;
+                        break;
+                    }
+                }
             }
         }
-        return -1;
+
+        for (int q3 = 0; q3 < names.Count; q3++)
+        {
+            if (map[q3] != -1) continue;
+            string normalized = norm(names[q3]);
+            for (int r3 = 0; r3 < ruleKeys.Count; r3++)
+            {
+                if (used[r3] || map[q3] != -1) continue;
+                foreach (string key in ruleKeys[r3])
+                {
+                    if (key == "" || key.StartsWith("@")) continue;
+                    int allowed = key.Length >= 8 ? 2 : (key.Length >= 5 ? 1 : 0);
+                    if (approx(key, normalized) <= allowed)
+                    {
+                        map[q3] = r3;
+                        used[r3] = true;
+                        break;
+                    }
+                }
+            }
+        }
+        return map;
     };
 
     vars.Log = log;
     vars.Grab = grab;
     vars.Shrink = shrink;
     vars.Compare = compare;
-    vars.FindRule = findRule;
+    vars.MapRules = mapRules;
+    vars.RuleKeys = ruleKeys;
     vars.RuleSteps = ruleSteps;
     vars.Refs = refs;
     vars.RefThreshold = refThreshold;
     vars.currentPath = System.IO.Path.Combine(folder, "_current.png");
-    vars.ruleIndex = -2;
+    vars.ruleMap = null;
+    vars.runSig = "";
     vars.step = 0;
     vars.lastIndex = -1;
     vars.armed = false;
@@ -292,13 +351,12 @@ update
         int last = vars.lastIndex;
         vars.lastIndex = index;
 
-        // New split: look up its rule again and start at step 1
+        // New split: start again at step 1
         if (index != last)
         {
             vars.step = 0;
             vars.armed = false;
             vars.hits = 0;
-            vars.ruleIndex = -2;
         }
 
         if (DateTime.Now < (DateTime)vars.nextCheck) return true;
@@ -313,12 +371,22 @@ update
 
         bool running = timer.CurrentPhase == TimerPhase.Running;
 
-        if ((int)vars.ruleIndex == -2 && index >= 0 && index < timer.Run.Count)
+        // Match the rules to the split names whenever the loaded splits change (typos are tolerated)
+        System.Collections.Generic.List<string> segmentNames = new System.Collections.Generic.List<string>();
+        for (int q = 0; q < timer.Run.Count; q++) segmentNames.Add(timer.Run[q].Name);
+        string signature = string.Join("|", segmentNames.ToArray());
+        if (signature != (string)vars.runSig)
         {
-            int foundRule = vars.FindRule(timer.Run[index].Name);
-            vars.ruleIndex = foundRule;
-            vars.Log(string.Format("Split {0}: {1}", index + 1,
-                foundRule >= 0 ? "automatic rule found" : "no rule, split manually"));
+            vars.runSig = signature;
+            int[] newMap = vars.MapRules(segmentNames);
+            vars.ruleMap = newMap;
+            var allKeys = (System.Collections.Generic.List<string[]>)vars.RuleKeys;
+            for (int w = 0; w < segmentNames.Count; w++)
+            {
+                string label = "no rule, split manually";
+                if (newMap[w] >= 0) label = "rule \"" + allKeys[newMap[w]][0] + "\"";
+                vars.Log(string.Format("Split {0} \"{1}\": {2}", w + 1, segmentNames[w], label));
+            }
         }
 
         using (System.Drawing.Bitmap shot = vars.Grab())
@@ -388,7 +456,9 @@ update
             }
 
             // Split rule of the current split: steps must happen in order
-            int ruleIndex = vars.ruleIndex;
+            int ruleIndex = -1;
+            int[] ruleMap = (int[])vars.ruleMap;
+            if (ruleMap != null && index >= 0 && index < ruleMap.Length) ruleIndex = ruleMap[index];
             if (running && ruleIndex >= 0)
             {
                 var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;

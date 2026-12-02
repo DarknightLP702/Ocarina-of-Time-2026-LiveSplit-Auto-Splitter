@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.1
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -40,8 +40,16 @@ chicken = PotionBottle, black
 ```
 
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
-The split names in LiveSplit only need to contain one of the words (case and umlauts do not matter).
+The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos
+are tolerated. Every rule is used once, for the first split that fits, so a second split with a similar name
+(for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
+as word: the rule then belongs to the third split in your list, whatever it is called.
+The log lists which split got which rule every time the splits are loaded.
 The last three splits (Ganon, Collapse, Ganondorf) have no images yet and stay manual.
+
+## Roadmap and version history
+See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
+Next: the last splits (1.2.2), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.

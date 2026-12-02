@@ -1,0 +1,43 @@
+# Version history
+
+Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
+a fundamental change of how the game is detected (for example memory reading) the major number.
+
+## v1.2.1 – Split Name Matching Update (2026-12-02)
+- Split names are matched with typo tolerance (1 typo for words of 5+ letters, 2 typos for 8+ letters).
+- Each rule is used once per run, for the first split that fits (a later "Escape" does not take the forest escape rule).
+- Rules are matched to the splits when LiveSplit loads them. The log lists which split got which rule.
+- New: `@3` in `splits.txt` binds a rule to the third split of your list, whatever it is called.
+- More English and German name variants in `splits.txt`.
+- New: this version history.
+
+## v1.2.0 – Split Rules Update (2026-12-02)
+- Split rules in `oot26_images/splits.txt`, chosen by the split name in LiveSplit.
+- Automatic splits: Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire.
+- Chickens: bottle image, then the next black screen.
+- Press A on the Start button during a run: the timer resets and starts again from 0.
+- Automatic reset 10 seconds after a finished run.
+
+## v1.1.0 – Auto Start Update (2026-12-01)
+- Automatic timer start when A is pressed on the highlighted Start button of the save prompt.
+- The preview image can be saved before the timer starts.
+
+## v1.0.0 – Initial Release (2026-12-01)
+- Automatic split at the Kokiri Sword.
+- Data folder `oot26_images` next to the script, capture area in `region.txt`, optional preview image.
+- Privacy: no local file paths in the log, nothing is sent over the network.
+
+## Planned
+| Version | Plan |
+|---|---|
+| 1.2.2 | Last splits: Ganon, Collapse, Ganondorf and the end |
+| 1.2.3 | Detection cooldown and improved logging |
+| 1.2.4 | Debug mode and configuration validation |
+| 1.2.5 | Backup of your own images and settings when updating |
+| 1.2.6 | Performance monitoring |
+| 1.3.0 | Multi-language support (game text, split names, reference images without text) |
+| 1.4.0 | More capture sources, for example OBS Virtual Camera |
+| 1.5.0 | Detect the game capture used in OBS automatically |
+| 2.0.0 | Memory reading for emulators (Lichii) |
+
+The plan can change. Versions can move or be merged.
