@@ -4,14 +4,15 @@
 # - Every rule is used once, for the first split that fits. Splits without a fitting rule stay manual.
 # - A word like @3 fits the third split in your list, whatever it is called. Use it if names do not fit.
 # - Steps (separated by commas) must happen in order, then the split fires.
-# - A step is an image from this folder (name without .png), the word black (black screen)
-#   or the word white (white screen).
+# - A step is an image from this folder (name without .png), the word black (black screen),
+#   the word white (white screen) or the word death (Game Over screen).
+# - Deaths pause all rules until the loading screen after them is over, except rules that contain a death step.
 # - Every step must be gone once before it counts, so "black, black, black" counts three separate black screens.
 # - Alternatives for one step: image1 / image2. Optional threshold: image:0.85 (default 0.80).
 kokiri | sword | schwert = kokirisword:0.90
 escape | forestescape = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
 wachter | waechter | guard | letter | brief = ZeldasLetter
-chicken | cucco | huhn | huehn = PotionBottle, black
+chicken | cucco | huhn | huehn = PotionBottle, death, black
 saria = SariasSong
 bomb = BombBag
 dins | dinsfire | dinsfeuer = DinsFire
