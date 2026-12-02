@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.2
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -6,8 +6,10 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 - Automatic timer start when you press A on the highlighted Start button of the save prompt.
 - Press A on the Start button during a run: the timer resets and starts again from 0.
 - Automatic reset 10 seconds after a finished run (the final time stays visible until then).
-- Automatic splits for the first splits of Any%, chosen by the split name in LiveSplit:
-  Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire.
+- Automatic splits for the Any% route, chosen by the split name in LiveSplit:
+  Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
+  Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
+  Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
 - Splits without a rule stay manual. Rules are defined in `oot26_images/splits.txt`.
 
 ## Supported setups
@@ -31,12 +33,18 @@ Your screen size, window position or scaling may differ from this example, so al
 
 ## How the split rules work
 `oot26_images/splits.txt` has one rule per line: `words from the split name = steps`.
-A step is an image from the same folder (name without `.png`) or `black` for a black screen.
+A step is an image from the same folder (name without `.png`), `black` for a black screen or `white` for a white screen.
 Steps must happen in order, then the split fires. Example (Chickens): the bottle image must be seen,
 then the next black screen splits.
 
 ```
 chicken = PotionBottle, black
+```
+
+Every step must disappear once before it counts, so loading zones are counted one by one:
+
+```
+shadow = black, black, black, black
 ```
 
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
@@ -45,11 +53,10 @@ are tolerated. Every rule is used once, for the first split that fits, so a seco
 (for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
 as word: the rule then belongs to the third split in your list, whatever it is called.
 The log lists which split got which rule every time the splits are loaded.
-The last three splits (Ganon, Collapse, Ganondorf) have no images yet and stay manual.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: the last splits (1.2.2), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
+Next: tuning from test runs (1.2.3), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.

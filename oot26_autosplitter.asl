@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.2.1 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.2.2 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   region.txt       game picture on screen: x,y,width,height
@@ -55,7 +55,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.2.1: script starting");
+    log("Version 1.2.2: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -212,7 +212,7 @@ startup
                         token = token.Substring(0, colon);
                     }
                     alts[m] = token;
-                    if (token != "black") refThreshold[token] = threshold;
+                    if (token != "black" && token != "white") refThreshold[token] = threshold;
                 }
                 steps[n] = alts;
             }
@@ -468,20 +468,21 @@ update
                 int step = vars.step;
 
                 bool matched = false;
-                bool isBlack = false;
+                bool isBrightness = false;
                 double best = 0;
                 foreach (string alt in rule[step])
                 {
-                    if (alt == "black")
+                    if (alt == "black" || alt == "white")
                     {
-                        // Black screen: average brightness of the whole picture is almost 0
-                        isBlack = true;
+                        // Black screen: average brightness almost 0. White screen: average brightness very high.
+                        isBrightness = true;
                         double sum = 0;
                         for (int p = 0; p < live.Length; p += 4)
                             sum += live[p] + live[p + 1] + live[p + 2];
                         double mean = sum / (live.Length / 4 * 3);
                         best = mean;
-                        if (mean < 6.0) matched = true;
+                        if (alt == "black" && mean < 6.0) matched = true;
+                        if (alt == "white" && mean >= 215.0) matched = true;
                     }
                     else
                     {
@@ -493,10 +494,11 @@ update
                     }
                 }
 
-                // First step: must be NOT visible once before it counts (armed); then 2 hits in a row
+                // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row.
+                // This makes several black screens in a row (loading zones) count one by one.
                 if (matched)
                 {
-                    if (step > 0 || (bool)vars.armed) vars.hits = (int)vars.hits + 1;
+                    if ((bool)vars.armed) vars.hits = (int)vars.hits + 1;
                 }
                 else
                 {
@@ -509,12 +511,16 @@ update
                 {
                     vars.hits = 0;
                     if (step + 1 >= rule.Length) vars.hit = true;
-                    else vars.step = step + 1;
+                    else
+                    {
+                        vars.step = step + 1;
+                        vars.armed = false;
+                    }
                 }
 
                 if (report || advance)
                     vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
-                        index + 1, step + 1, rule.Length, isBlack ? "brightness" : "similarity", best,
+                        index + 1, step + 1, rule.Length, isBrightness ? "brightness" : "similarity", best,
                         advance ? ((bool)vars.hit ? " -> SPLIT" : " -> next step") : ""));
             }
         }

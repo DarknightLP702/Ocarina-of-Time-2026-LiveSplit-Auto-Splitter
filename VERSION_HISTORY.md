@@ -3,6 +3,16 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.2.2 – All Any% Splits Update (2026-12-02)
+- Splits for the whole Any% route: Shadow Temple, Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer,
+  Fairy Bow, Mirror Shield, Twinrova, Golden Gauntlets, Trials, Ganon, Collapse and the end.
+- New step `white` (white screen), used for Bongo Bongo, Twinrova and the Trials.
+- Loading zones: `black, black, black, black` counts four separate black screens (Shadow Temple: 4th after Din's Fire,
+  Fire Temple: 5th after the Hookshot). Every step now has to disappear once before it counts.
+- Mirror Shield: four lighting variants (day, dusk, almost night, night) as alternatives.
+- The Forest Temple split is no longer part of the route. "Turm" (Tower) has no rule yet and stays manual.
+- Collapse: image, then the next black screen.
+
 ## v1.2.1 – Split Name Matching Update (2026-12-02)
 - Split names are matched with typo tolerance (1 typo for words of 5+ letters, 2 typos for 8+ letters).
 - Each rule is used once per run, for the first split that fits (a later "Escape" does not take the forest escape rule).
@@ -30,11 +40,11 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.2.2 | Last splits: Ganon, Collapse, Ganondorf and the end |
-| 1.2.3 | Detection cooldown and improved logging |
-| 1.2.4 | Debug mode and configuration validation |
-| 1.2.5 | Backup of your own images and settings when updating |
-| 1.2.6 | Performance monitoring |
+| 1.2.3 | Tuning of the new splits from test runs, Tower split |
+| 1.2.4 | Detection cooldown and improved logging |
+| 1.2.5 | Debug mode and configuration validation |
+| 1.2.6 | Backup of your own images and settings when updating |
+| 1.2.7 | Performance monitoring |
 | 1.3.0 | Multi-language support (game text, split names, reference images without text) |
 | 1.4.0 | More capture sources, for example OBS Virtual Camera |
 | 1.5.0 | Detect the game capture used in OBS automatically |
