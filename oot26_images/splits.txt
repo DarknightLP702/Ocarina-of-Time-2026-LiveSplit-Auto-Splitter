@@ -1,17 +1,36 @@
 # Split rules. Format:  words from the split name = steps
-# - Words: any of them (separated by |) must appear in the split name in LiveSplit. Case and umlauts do not matter.
+# - Words: any of them (separated by |) can appear in the split name in LiveSplit. Case and umlauts do not matter,
+#   small typos are tolerated (words with 5+ letters: 1 typo, 8+ letters: 2 typos).
+# - Every rule is used once, for the first split that fits. Splits without a fitting rule stay manual.
+# - A word like @3 fits the third split in your list, whatever it is called. Use it if names do not fit.
 # - Steps (separated by commas) must happen in order, then the split fires.
-# - A step is an image from this folder (name without .png) or the word black (a black screen).
+# - A step is an image from this folder (name without .png), the word black (black screen)
+#   or the word white (white screen).
+# - Every step must be gone once before it counts, so "black, black, black" counts three separate black screens.
 # - Alternatives for one step: image1 / image2. Optional threshold: image:0.85 (default 0.80).
-# Splits without a matching rule stay manual.
-kokiri | sword = kokirisword:0.90
-escape | escaoe = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
-wachter | guard | letter = ZeldasLetter
-chicken = PotionBottle, black
+kokiri | sword | schwert = kokirisword:0.90
+escape | forestescape = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
+wachter | waechter | guard | letter | brief = ZeldasLetter
+chicken | cucco | huhn | huehn = PotionBottle, black
 saria = SariasSong
 bomb = BombBag
-dins | dinsfire = DinsFire
-# Last three splits: images still missing. Add the images and uncomment, for example:
-# ganon = ganon1image
-# flucht | escape | collapse = collapseimage, black
-# ganondorf | end = ganondorfimage
+dins | dinsfire | dinsfeuer = DinsFire
+# Shadow Temple: 4th loading zone after Din's Fire
+schattentempel | schatten | shadowtemple | shadow = black, black, black, black
+# Hover Boots item, then the white screen after Bongo Bongo
+boots | hover = HoverBoots
+bongo = white
+# Hookshot item, then Fire Temple = 5th loading zone after the Hookshot
+hookshot | grappling | grapple = Hookshot
+feuertempel | firetemple = black, black, black, black, black
+hammer | megaton = MegatonHammer
+bow | bogen | fairy = FairyBow
+schild | shield = MirrorShieldNight:0.70 / MirrorShieldDay:0.70 / MirrorShieldAlmostNight:0.70 / MirrorShieldDusk:0.70
+twinrova | twin = white
+handschuh | gauntlet = GoldenGauntlets
+# Trials: room image, then the white screen
+element | pruefung | trial = TrialsDummy:0.55, white
+# Turm / Tower: no rule yet, stays manual
+ganon1 | ganon 1 = Ganon:0.60
+flucht | collapse | castle = Collapse:0.60, black
+end | ende = GanonEnd:0.55
