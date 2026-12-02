@@ -1,0 +1,17 @@
+# Split rules. Format:  words from the split name = steps
+# - Words: any of them (separated by |) must appear in the split name in LiveSplit. Case and umlauts do not matter.
+# - Steps (separated by commas) must happen in order, then the split fires.
+# - A step is an image from this folder (name without .png) or the word black (a black screen).
+# - Alternatives for one step: image1 / image2. Optional threshold: image:0.85 (default 0.80).
+# Splits without a matching rule stay manual.
+kokiri | sword = kokirisword:0.90
+escape | escaoe = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
+wachter | guard | letter = ZeldasLetter
+chicken = PotionBottle, black
+saria = SariasSong
+bomb = BombBag
+dins | dinsfire = DinsFire
+# Last three splits: images still missing. Add the images and uncomment, for example:
+# ganon = ganon1image
+# flucht | escape | collapse = collapseimage, black
+# ganondorf | end = ganondorfimage

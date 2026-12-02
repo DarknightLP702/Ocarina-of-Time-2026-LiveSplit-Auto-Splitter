@@ -1,9 +1,10 @@
-// OoT26 Autosplitter, version 1.1.1 - Kokiri Sword split + automatic timer start
+// OoT26 Autosplitter, version 1.2.0 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   region.txt       game picture on screen: x,y,width,height
-//   _current.png     preview, only saved while enabled and the timer is running
-//   kokirisword.png  reference image; if missing, your first manual split saves it
+//   _current.png     preview image, only saved while enabled in the script settings
+//   splits.txt       which split uses which images (rules by split name)
+//   *.png            reference images used by splits.txt
 //   start.png        Start button crop (region 125,56,1669,933); starts the timer when shown
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
@@ -11,7 +12,7 @@ state("LiveSplit") {}
 
 startup
 {
-    settings.Add("preview", false, "Save preview image _current.png while the timer runs (for setup only)");
+    settings.Add("preview", false, "Save preview image _current.png (for setup only)");
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -54,7 +55,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.1.1: script starting");
+    log("Version 1.2.0: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -159,14 +160,108 @@ startup
         return Math.Max(0.0, Math.Min(product / Math.Sqrt(varRef * varLive), brightness));
     };
 
+    // Split rules from splits.txt: words from the split name = steps (image names or "black")
+    Func<string, string> norm = text =>
+    {
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (char c in text.ToLowerInvariant())
+        {
+            if (c == '\u00e4') sb.Append('a');
+            else if (c == '\u00f6') sb.Append('o');
+            else if (c == '\u00fc') sb.Append('u');
+            else if (c == '\u00df') sb.Append("ss");
+            else if (char.IsLetterOrDigit(c)) sb.Append(c);
+        }
+        return sb.ToString();
+    };
+    var ruleKeys = new System.Collections.Generic.List<string[]>();
+    var ruleSteps = new System.Collections.Generic.List<string[][]>();
+    var refThreshold = new System.Collections.Generic.Dictionary<string, double>();
+    string rulesFile = System.IO.Path.Combine(folder, "splits.txt");
+    if (!System.IO.File.Exists(rulesFile))
+    {
+        log("splits.txt not found: no automatic splits");
+    }
+    else
+    {
+        foreach (string ruleLine in System.IO.File.ReadAllLines(rulesFile))
+        {
+            string rule = ruleLine.Trim();
+            if (rule == "" || rule.StartsWith("#")) continue;
+            int eq = rule.IndexOf('=');
+            if (eq <= 0) continue;
+            string[] keys = rule.Substring(0, eq).Split('|');
+            for (int k = 0; k < keys.Length; k++) keys[k] = norm(keys[k]);
+            string[] stepTexts = rule.Substring(eq + 1).Split(',');
+            string[][] steps = new string[stepTexts.Length][];
+            for (int n = 0; n < stepTexts.Length; n++)
+            {
+                string[] alts = stepTexts[n].Split('/');
+                for (int m = 0; m < alts.Length; m++)
+                {
+                    string token = alts[m].Trim().ToLowerInvariant();
+                    double threshold = 0.80;
+                    int colon = token.IndexOf(':');
+                    if (colon > 0)
+                    {
+                        double parsed;
+                        if (double.TryParse(token.Substring(colon + 1),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out parsed))
+                            threshold = parsed;
+                        token = token.Substring(0, colon);
+                    }
+                    alts[m] = token;
+                    if (token != "black") refThreshold[token] = threshold;
+                }
+                steps[n] = alts;
+            }
+            ruleKeys.Add(keys);
+            ruleSteps.Add(steps);
+        }
+    }
+
+    var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
+    foreach (string refName in refThreshold.Keys)
+    {
+        string refFile = System.IO.Path.Combine(folder, refName + ".png");
+        if (!System.IO.File.Exists(refFile))
+        {
+            log("Missing image: " + refName + ".png");
+            continue;
+        }
+        using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
+        using (System.Drawing.Bitmap refImage = new System.Drawing.Bitmap(refStream))
+        {
+            refs[refName] = shrink(refImage);
+        }
+    }
+    log(string.Format("Loaded {0} split rules and {1} images", ruleKeys.Count, refs.Count));
+
+    Func<string, int> findRule = splitName =>
+    {
+        string normalized = norm(splitName);
+        for (int r2 = 0; r2 < ruleKeys.Count; r2++)
+        {
+            foreach (string key in ruleKeys[r2])
+            {
+                if (key != "" && normalized.Contains(key)) return r2;
+            }
+        }
+        return -1;
+    };
+
     vars.Log = log;
     vars.Grab = grab;
     vars.Shrink = shrink;
     vars.Compare = compare;
-    vars.imagePath = System.IO.Path.Combine(folder, "kokirisword.png");
+    vars.FindRule = findRule;
+    vars.RuleSteps = ruleSteps;
+    vars.Refs = refs;
+    vars.RefThreshold = refThreshold;
     vars.currentPath = System.IO.Path.Combine(folder, "_current.png");
-    vars.reference = null;
-    vars.referenceTime = DateTime.MinValue;
+    vars.ruleIndex = -2;
+    vars.step = 0;
     vars.lastIndex = -1;
     vars.armed = false;
     vars.hits = 0;
@@ -178,6 +273,9 @@ startup
     vars.startRef = null;
     vars.startHit = false;
     vars.startHits = 0;
+    vars.restartPending = false;
+    vars.restartAfterReset = false;
+    vars.endedSince = DateTime.MinValue;
     // Area of the Start button inside the 1669x933 game picture (Elgato preset)
     vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
 
@@ -193,27 +291,14 @@ update
         int index = timer.CurrentSplitIndex;
         int last = vars.lastIndex;
         vars.lastIndex = index;
-        string path = vars.imagePath;
 
-        // No reference yet: the manual split at the Kokiri Sword saves it
-        if (last == 0 && index == 1 && !System.IO.File.Exists(path)
-            && timer.Run[0].SplitTime.RealTime != null)
-        {
-            using (System.Drawing.Bitmap learned = vars.Grab())
-            {
-                if (learned != null)
-                {
-                    learned.Save(path, System.Drawing.Imaging.ImageFormat.Png);
-                    vars.Log("Reference image saved: kokirisword.png");
-                }
-            }
-        }
-
-        // New run or different split: reset detection
+        // New split: look up its rule again and start at step 1
         if (index != last)
         {
+            vars.step = 0;
             vars.armed = false;
             vars.hits = 0;
+            vars.ruleIndex = -2;
         }
 
         if (DateTime.Now < (DateTime)vars.nextCheck) return true;
@@ -226,60 +311,15 @@ update
         if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
             System.IO.File.Delete((string)vars.currentPath);
 
-        // Start button counter only counts while the timer is stopped; a run or a reset clears it,
-        // so a reset does not restart the timer immediately
-        if (timer.CurrentPhase != TimerPhase.NotRunning)
-        {
-            vars.startHits = 0;
-            vars.startHit = false;
-        }
-
-        // Start the timer when the Start screen is shown (only while the timer is not running)
-        if (timer.CurrentPhase == TimerPhase.NotRunning && System.IO.File.Exists((string)vars.startPath))
-        {
-            if (vars.startRef == null)
-            {
-                using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes((string)vars.startPath)))
-                using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
-                {
-                    vars.startRef = vars.Shrink(image);
-                }
-            }
-            using (System.Drawing.Bitmap full = vars.Grab())
-            {
-                System.Drawing.Rectangle roi = (System.Drawing.Rectangle)vars.startRoi;
-                if (full != null && full.Width >= roi.Right && full.Height >= roi.Bottom)
-                {
-                    using (System.Drawing.Bitmap button = full.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-                    {
-                    double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
-                    if (startScore >= 0.90)
-                    {
-                        // Start button is highlighted: wait for the press
-                        vars.startHits = (int)vars.startHits + 1;
-                        vars.startHit = false;
-                    }
-                    else if ((int)vars.startHits >= 2)
-                    {
-                        // Highlight was seen and is now gone: A was pressed -> start the timer
-                        vars.startHit = true;
-                    }
-                    else
-                    {
-                        vars.startHits = 0;
-                    }
-                    if (report || (bool)vars.startHit)
-                        vars.Log(string.Format("Start screen {0:0.00} (required 0.90){1}",
-                            startScore, (bool)vars.startHit ? " -> TIMER START" : ""));
-                    }
-                }
-            }
-        }
-
-        // Only look at the screen while the timer runs (first split), or for the preview at any time
         bool running = timer.CurrentPhase == TimerPhase.Running;
-        bool detecting = running && index == 0;
-        if (!detecting && !preview) return true;
+
+        if ((int)vars.ruleIndex == -2 && index >= 0 && index < timer.Run.Count)
+        {
+            int foundRule = vars.FindRule(timer.Run[index].Name);
+            vars.ruleIndex = foundRule;
+            vars.Log(string.Format("Split {0}: {1}", index + 1,
+                foundRule >= 0 ? "automatic rule found" : "no rule, split manually"));
+        }
 
         using (System.Drawing.Bitmap shot = vars.Grab())
         {
@@ -295,43 +335,118 @@ update
 
             if (preview && report) shot.Save((string)vars.currentPath, System.Drawing.Imaging.ImageFormat.Png);
 
-            if (!detecting) return true;
-
-            if (!System.IO.File.Exists(path))
-            {
-                if (report) vars.Log("No reference image: split manually at the Kokiri Sword");
-                return true;
-            }
-
-            DateTime changed = System.IO.File.GetLastWriteTimeUtc(path);
-            if (vars.reference == null || changed != (DateTime)vars.referenceTime)
-            {
-                using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(path)))
-                using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
-                {
-                    vars.reference = vars.Shrink(image);
-                }
-                vars.referenceTime = changed;
-            }
-
             byte[] live = vars.Shrink(shot);
-            double score = vars.Compare((byte[])vars.reference, live);
 
-            // Armed only after the image was NOT visible once; then 2 hits are needed
-            if (score < 0.90)
+            // Start button: a highlighted button that disappears means A was pressed
+            if (System.IO.File.Exists((string)vars.startPath))
             {
-                vars.armed = true;
-                vars.hits = 0;
+                if (vars.startRef == null)
+                {
+                    using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes((string)vars.startPath)))
+                    using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+                    {
+                        vars.startRef = vars.Shrink(image);
+                    }
+                }
+                System.Drawing.Rectangle roi = (System.Drawing.Rectangle)vars.startRoi;
+                if (shot.Width >= roi.Right && shot.Height >= roi.Bottom)
+                {
+                    using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                    {
+                        double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
+                        if (startScore >= 0.90)
+                        {
+                            vars.startHits = (int)vars.startHits + 1;
+                        }
+                        else
+                        {
+                            if ((int)vars.startHits >= 2)
+                            {
+                                // A was pressed on Start
+                                if (timer.CurrentPhase == TimerPhase.NotRunning)
+                                {
+                                    vars.startHit = true;
+                                    vars.Log("Start button pressed -> TIMER START");
+                                }
+                                else
+                                {
+                                    vars.restartPending = true;
+                                    vars.Log("Start button pressed while running -> RESET AND RESTART");
+                                }
+                            }
+                            vars.startHits = 0;
+                        }
+                    }
+                }
             }
-            else if ((bool)vars.armed)
-            {
-                vars.hits = (int)vars.hits + 1;
-            }
-            vars.hit = (int)vars.hits >= 2;
 
-            if (report || (bool)vars.hit)
-                vars.Log(string.Format("Similarity {0:0.00} (required 0.90){1}",
-                    score, (bool)vars.hit ? " -> SPLIT" : ""));
+            // Start the timer again right after a restart reset
+            if (timer.CurrentPhase == TimerPhase.NotRunning && (bool)vars.restartAfterReset)
+            {
+                vars.restartAfterReset = false;
+                vars.startHit = true;
+            }
+
+            // Split rule of the current split: steps must happen in order
+            int ruleIndex = vars.ruleIndex;
+            if (running && ruleIndex >= 0)
+            {
+                var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
+                var refs = (System.Collections.Generic.Dictionary<string, byte[]>)vars.Refs;
+                var thresholds = (System.Collections.Generic.Dictionary<string, double>)vars.RefThreshold;
+                string[][] rule = allRules[ruleIndex];
+                int step = vars.step;
+
+                bool matched = false;
+                bool isBlack = false;
+                double best = 0;
+                foreach (string alt in rule[step])
+                {
+                    if (alt == "black")
+                    {
+                        // Black screen: average brightness of the whole picture is almost 0
+                        isBlack = true;
+                        double sum = 0;
+                        for (int p = 0; p < live.Length; p += 4)
+                            sum += live[p] + live[p + 1] + live[p + 2];
+                        double mean = sum / (live.Length / 4 * 3);
+                        best = mean;
+                        if (mean < 6.0) matched = true;
+                    }
+                    else
+                    {
+                        byte[] refBytes;
+                        if (!refs.TryGetValue(alt, out refBytes)) continue;
+                        double score = vars.Compare(refBytes, live);
+                        if (score > best) best = score;
+                        if (score >= thresholds[alt]) matched = true;
+                    }
+                }
+
+                // First step: must be NOT visible once before it counts (armed); then 2 hits in a row
+                if (matched)
+                {
+                    if (step > 0 || (bool)vars.armed) vars.hits = (int)vars.hits + 1;
+                }
+                else
+                {
+                    vars.armed = true;
+                    vars.hits = 0;
+                }
+
+                bool advance = (int)vars.hits >= 2;
+                if (advance)
+                {
+                    vars.hits = 0;
+                    if (step + 1 >= rule.Length) vars.hit = true;
+                    else vars.step = step + 1;
+                }
+
+                if (report || advance)
+                    vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
+                        index + 1, step + 1, rule.Length, isBlack ? "brightness" : "similarity", best,
+                        advance ? ((bool)vars.hit ? " -> SPLIT" : " -> next step") : ""));
+            }
         }
     }
     catch (Exception e)
@@ -349,6 +464,33 @@ update
         }
     }
     return true;
+}
+
+reset
+{
+    // Restart: reset, then start again on the next update
+    if ((bool)vars.restartPending)
+    {
+        vars.restartPending = false;
+        vars.restartAfterReset = true;
+        return true;
+    }
+
+    // Run finished: show the time for 10 seconds, then reset
+    if (timer.CurrentPhase == TimerPhase.Ended)
+    {
+        if (vars.endedSince == DateTime.MinValue) vars.endedSince = DateTime.Now;
+        if (DateTime.Now - (DateTime)vars.endedSince >= TimeSpan.FromSeconds(10))
+        {
+            vars.endedSince = DateTime.MinValue;
+            return true;
+        }
+    }
+    else
+    {
+        vars.endedSince = DateTime.MinValue;
+    }
+    return false;
 }
 
 start
