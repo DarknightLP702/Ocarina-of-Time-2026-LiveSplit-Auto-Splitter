@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.2
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.3
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -105,6 +105,16 @@ Split lines include the run time.
 A missing image is logged as `Missing image: name.png`.
 If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.
 After a reload, the last log with detection data is kept as `log_previous.txt`.
+
+## Credits
+Many reference images come from [AutoSplit-rs](https://github.com/TorjeAmundsen/AutoSplit-rs) by **Torje Amundsen**
+and are used with permission. Thank you!
+
+In `oot26_images`: `BombBag`, `DinsFire`, `FairyBow`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `Ganon`,
+`GoldenGauntlets`, `Hookshot`, `HoverBoots`, `MegatonHammer`, `MirrorShieldAlmostNight`, `MirrorShieldDay`,
+`MirrorShieldDusk`, `MirrorShieldNight`, `PotionBottle`, `SariasSong`, `TrialsDummy` and `ZeldasLetter` (`.png`).
+
+The pictures show content of the game, which belongs to Nintendo.
 
 ## License
 [MIT](LICENSE)
