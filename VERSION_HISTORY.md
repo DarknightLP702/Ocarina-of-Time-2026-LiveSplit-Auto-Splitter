@@ -3,6 +3,11 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.3.0 - OBS Projector Update (2026-12-03)
+- Start button and Game Over detection scale with the size of the captured area (before: fixed to 1669x933 pixels).
+- Setup instructions and example region for an OBS projector.
+- Tested with an OBS fullscreen source projector (capture card, 1920x1080): preview and Kokiri Sword split.
+
 ## v1.2.3 – Death Protection Update (2026-12-03)
 - Death protection: from the Game Over screen until the following loading screen is over, no split step counts
   (`GameOver.png`).
@@ -49,12 +54,8 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.2.4 | Tuning of the new splits from test runs, Tower split, detection cooldown and improved logging |
-| 1.2.5 | Debug mode and configuration validation |
-| 1.2.6 | Backup of your own images and settings when updating |
-| 1.2.7 | Performance monitoring |
-| 1.3.0 | Multi-language support (game text, split names, reference images without text) |
-| 1.4.0 | More capture sources, for example OBS Virtual Camera |
+| 1.3.1 | Fixes: tuning of the new splits from test runs, Tower split, detection cooldown, improved logging, debug mode, configuration validation, backup of your own images and settings, performance monitoring |
+| 1.4.0 | Multi-language support (game text, split names, reference images without text) |
 | 1.5.0 | Detect the game capture used in OBS automatically |
 | 2.0.0 | Memory reading for emulators (Lichii) |
 

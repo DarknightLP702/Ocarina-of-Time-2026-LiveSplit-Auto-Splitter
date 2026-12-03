@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.2.3
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -14,8 +14,21 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 - Splits without a rule stay manual. Rules are defined in `oot26_images/splits.txt`.
 
 ## Supported setups
-Tested only with the **Elgato 4K Capture Utility** (Nintendo Switch 2) on a 1920x1080 primary monitor.
+Mainly tested with the **Elgato 4K Capture Utility** (Nintendo Switch 2) on a 1920x1080 primary monitor; OBS
+projector only briefly (see below).
 German game text only. Other capture software, emulators and languages are untested.
+
+## Using OBS (new in 1.3.0)
+The script reads the screen, so OBS works through a projector window; the OBS Virtual Camera is not read directly.
+
+1. In OBS, right-click the game capture source and open a **fullscreen projector** on a monitor you can keep free
+   (or a windowed projector that you do not move).
+2. Set `region.txt` to the area of the 16:9 game picture. Fullscreen projector on a second 1920x1080 monitor to the
+   right of the primary one: `1920,0,1920,1080`.
+3. Check it with **Save preview image**: only the game, without black bars or window borders.
+
+The Start button and Game Over areas scale with the size of the region.
+So far only the preview and the Kokiri Sword split were tested this way (capture card source, 1920x1080).
 
 ## Requirements
 Windows and LiveSplit with the "Scriptable Auto Splitter" component in your layout.
@@ -58,7 +71,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: tuning from test runs (1.2.4), then multi-language support (1.3.0) and more capture sources such as OBS (1.4.0).
+Next: fixes and tuning (1.3.1), then multi-language support (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.

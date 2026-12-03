@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.2.3 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.3.0 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -6,7 +6,7 @@
 //   _current.png     preview image, only saved while enabled in the script settings
 //   splits.txt       which split uses which images (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
-//   start.png        Start button crop (region 125,56,1669,933); starts the timer when shown
+//   start.png        Start button crop; starts the timer when shown
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
@@ -66,7 +66,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.2.3: script starting");
+    log("Version 1.3.0: script starting");
     log("Data folder: oot26_images");
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -80,6 +80,7 @@ startup
             "#   Elgato 4K Capture Utility:  125,56,1669,933",
             "#   Lichii:                     114,56,1691,951",
             "#   Fullscreen game:            0,0,1920,1080",
+            "#   OBS fullscreen projector on a second 1920x1080 monitor right of the primary: 1920,0,1920,1080",
             ""
         });
     }
@@ -319,6 +320,14 @@ startup
         return map;
     };
 
+    // Button and lettering areas were measured in a 1669x933 picture: scale them to the captured size
+    Func<System.Drawing.Rectangle, int, int, System.Drawing.Rectangle> scale = (area, width, height) =>
+        new System.Drawing.Rectangle(
+            (int)Math.Round(area.X * width / 1669.0), (int)Math.Round(area.Y * height / 933.0),
+            Math.Max(1, (int)Math.Round(area.Width * width / 1669.0)),
+            Math.Max(1, (int)Math.Round(area.Height * height / 933.0)));
+
+    vars.Scale = scale;
     vars.Log = log;
     vars.Grab = grab;
     vars.Shrink = shrink;
@@ -343,7 +352,7 @@ startup
     vars.nextCheck = DateTime.MinValue;
     vars.nextReport = DateTime.MinValue;
     vars.lastError = "";
-    // Death protection: the "GAME OVER" lettering, compared inside its area of the 1669x933 game picture
+    // Death protection: the "GAME OVER" lettering, area measured in a 1669x933 game picture
     vars.deathRef = null;
     string deathFile = System.IO.Path.Combine(folder, "GameOver.png");
     if (System.IO.File.Exists(deathFile))
@@ -367,7 +376,7 @@ startup
     vars.restartPending = false;
     vars.restartAfterReset = false;
     vars.endedSince = DateTime.MinValue;
-    // Area of the Start button inside the 1669x933 game picture (Elgato preset)
+    // Area of the Start button, measured in a 1669x933 game picture; scaled to the captured size
     vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
 
     log("Script loaded");
@@ -455,7 +464,7 @@ update
                         vars.startRef = vars.Shrink(image);
                     }
                 }
-                System.Drawing.Rectangle roi = (System.Drawing.Rectangle)vars.startRoi;
+                System.Drawing.Rectangle roi = vars.Scale((System.Drawing.Rectangle)vars.startRoi, shot.Width, shot.Height);
                 if (shot.Width >= roi.Right && shot.Height >= roi.Bottom)
                 {
                     using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
@@ -496,7 +505,7 @@ update
 
             // Death protection: from the Game Over screen until the loading screen after it is over,
             // no split step counts, so that black screen is not taken for a loading zone
-            System.Drawing.Rectangle deathArea = (System.Drawing.Rectangle)vars.deathRoi;
+            System.Drawing.Rectangle deathArea = vars.Scale((System.Drawing.Rectangle)vars.deathRoi, shot.Width, shot.Height);
             if (vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
             {
                 double deathScore;
