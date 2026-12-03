@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.2
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -75,7 +75,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: fixes and tuning from longer runs (1.3.2), then multi-language support (1.4.0).
+Next: multi-language support (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -101,6 +101,7 @@ script. If you extract a newer release into the same folder, copy your own files
 ## Troubleshooting
 Enable **Debug mode** in the script settings to log the start button, Game Over and brightness values every second.
 `oot26_images/log.txt` shows the version, loaded rules and images, the similarity of the current step and errors.
+Split lines include the run time.
 A missing image is logged as `Missing image: name.png`.
 If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.
 After a reload, the last log with detection data is kept as `log_previous.txt`.

@@ -3,6 +3,15 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.3.2 – Kokiri and Log Update (2026-12-03)
+- Kokiri Sword threshold lowered from 0.90 to 0.85 (a recording of another player's setup reached 0.92; other
+  pictures reached at most 0.41 at this split in the logs of 2026-12-03).
+- Log: split, next step and "left without automatic split" lines show the run time, to match them with a recording.
+- Version number is set in one place in the script (log and backup folder).
+- Checked: compile check, replay of recorded start dialog, Shadow Temple and Game Over frames.
+- Tested live in a short run (German game text): automatic start, Kokiri Sword split (0.97) and run time in the log.
+  Later splits were not reached with this version.
+
 ## v1.3.1 – Shadow Temple Update (2026-12-03)
 - Fix: the highlighted "Titelbildschirm" button of the title screen dialog no longer counts as Start (the word on the
   button is checked), and moving the cursor from Start down to the next button no longer starts the timer.
@@ -72,7 +81,7 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.3.2 | Fixes: tuning of the splits from longer runs |
+| 1.3.3 | Fixes: tuning of the splits from longer runs |
 | 1.4.0 | Multi-language support (game text, split names, reference images without text) |
 | 1.5.0 | Detect the game capture used in OBS automatically |
 | 2.0.0 | Memory reading for emulators (Lichii) |

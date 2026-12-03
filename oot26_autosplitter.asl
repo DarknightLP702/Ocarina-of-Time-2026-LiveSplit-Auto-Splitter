@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.3.1 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.3.2 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -18,6 +18,8 @@ startup
 {
     settings.Add("preview", false, "Save preview image _current.png (for setup only)");
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
+
+    string version = "1.3.2";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -54,7 +56,7 @@ startup
     {
         try
         {
-            string backup = System.IO.Path.Combine(System.IO.Path.Combine(baseDir, "oot26_backup"), "v1.3.1");
+            string backup = System.IO.Path.Combine(System.IO.Path.Combine(baseDir, "oot26_backup"), "v" + version);
             System.IO.Directory.CreateDirectory(backup);
             int copied = 0;
             foreach (string file in System.IO.Directory.GetFiles(folder))
@@ -73,7 +75,7 @@ startup
                 System.IO.File.Copy(file, target, true);
                 copied++;
             }
-            backupNote = "Backup in oot26_backup/v1.3.1: " + copied + " file(s) updated";
+            backupNote = "Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated";
         }
         catch (Exception e) { backupNote = "Backup failed: " + e.GetType().Name; }
     }
@@ -100,7 +102,7 @@ startup
         System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
             DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
     };
-    log("Version 1.3.1: script starting");
+    log("Version " + version + ": script starting");
     log("Data folder: oot26_images");
     if (backupNote != null) log(backupNote);
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
@@ -520,13 +522,25 @@ update
         int last = vars.lastIndex;
         vars.lastIndex = index;
 
+        // Run time for log lines, so they can be matched with a recording of the run
+        Func<string> runTime = () =>
+        {
+            try
+            {
+                dynamic livesplit = timer;
+                object time = livesplit.CurrentTime.RealTime;
+                return time == null ? "" : " at " + ((TimeSpan)time).ToString(@"h\:mm\:ss");
+            }
+            catch (Exception) { return ""; }
+        };
+
         // New split: start again at step 1
         if (index != last)
         {
             // Left without an automatic split (manual split, skip, undo or reset): log what was seen, for tuning
             if (!(bool)vars.fired && (string)vars.rangeText != "")
-                vars.Log(string.Format("Split {0} left without automatic split: {1}, lowest {2:0.00}, highest {3:0.00}",
-                    last + 1, (string)vars.rangeText, (double)vars.low, (double)vars.high));
+                vars.Log(string.Format("Split {0} left without automatic split{4}: {1}, lowest {2:0.00}, highest {3:0.00}",
+                    last + 1, (string)vars.rangeText, (double)vars.low, (double)vars.high, index > last ? runTime() : ""));
             if (last < 0 && index == 0) vars.Log("Timer started");
             else if (last >= 0 && index < 0) vars.Log("Timer reset");
             else if (index >= 0 && index >= timer.Run.Count) vars.Log("Run finished");
@@ -870,7 +884,7 @@ update
                 if (report || advance)
                     vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
                         index + 1, step + 1, rule.Length, isBrightness ? "brightness" : "similarity", best,
-                        advance ? ((bool)vars.hit ? " -> SPLIT" : " -> next step") : ""));
+                        advance ? ((bool)vars.hit ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
             }
         }
 
