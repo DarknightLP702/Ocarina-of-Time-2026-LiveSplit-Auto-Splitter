@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.1
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -59,10 +59,14 @@ chicken = PotionBottle, death, black
 Every step must disappear once before it counts, so loading zones are counted one by one:
 
 ```
-shadow = black, black, black, black
+firetemple = black, black, black, black, black
 ```
 
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
+A time limit is written `black<20`: the step must happen within 20 seconds after the step before it, otherwise the
+rule starts over. The Shadow Temple uses this after the "Friedhof" area name (`FriedhofBanner.png`, German game text).
+Pictures after `!` also start a rule over: `... , black<20 ! TitleConfirm` keeps going back to the title screen from
+counting as the loading zone.
 The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos
 are tolerated. Every rule is used once, for the first split that fits, so a second split with a similar name
 (for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
@@ -71,7 +75,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: fixes and tuning (1.3.1), then multi-language support (1.4.0).
+Next: fixes and tuning from longer runs (1.3.2), then multi-language support (1.4.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -90,7 +94,12 @@ moment, taken from your capture area (`_current.png` is a good source). Keep the
 Extracting a new release overwrites the files in `oot26_images` (images, `splits.txt`, `region.txt`).
 Back up your own files first.
 
+## Backup
+On every load the script copies your images, `splits.txt` and `region.txt` to `oot26_backup/<version>` next to the
+script. If you extract a newer release into the same folder, copy your own files back from the older version folder.
+
 ## Troubleshooting
+Enable **Debug mode** in the script settings to log the start button, Game Over and brightness values every second.
 `oot26_images/log.txt` shows the version, loaded rules and images, the similarity of the current step and errors.
 A missing image is logged as `Missing image: name.png`.
 If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.

@@ -3,6 +3,24 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.3.1 – Shadow Temple Update (2026-12-03)
+- Fix: the highlighted "Titelbildschirm" button of the title screen dialog no longer counts as Start (the word on the
+  button is checked), and moving the cursor from Start down to the next button no longer starts the timer.
+- Shadow Temple: the "Friedhof" area name (`FriedhofBanner`, German game text, compared only in the lower left corner)
+  or a view of the entrance (`ShadowEntranceWarp`/`ShadowEntranceWalk`), then the black screen within 20 seconds,
+  instead of counting four black screens. Black screens without one of these before them no longer count.
+- `splits.txt`: a step can have a time limit, for example `black<20`, and a rule can name pictures that start it over
+  (`! image`). The Shadow Temple starts over when the "back to the title screen" dialog (`TitleConfirm`) is seen.
+- Detection cooldown: no rule is checked for 3 seconds after an automatic split.
+- Log: timer started, reset and run finished; check duration once per minute.
+- New script setting **Debug mode**: start button, Game Over and brightness values every second.
+- Problems in `region.txt` and `splits.txt` are explained in the log.
+- Images, `splits.txt` and `region.txt` are backed up to `oot26_backup/v1.3.1`.
+- Tested live (German game text): title screen fix, automatic start, Kokiri Sword, Shadow Temple walking in, and
+  returning to the title screen without a split. Splits after the Kokiri Sword other than the Shadow Temple were not
+  played through with this version.
+- Still open: split tuning from longer runs. The Tower split is dropped for now.
+
 ## v1.3.0 - OBS Projector Update (2026-12-03)
 - Start button and Game Over detection scale with the size of the captured area (before: fixed to 1669x933 pixels).
 - Setup instructions and example region for an OBS projector.
@@ -54,7 +72,7 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.3.1 | Fixes: tuning of the new splits from test runs, Tower split, detection cooldown, improved logging, debug mode, configuration validation, backup of your own images and settings, performance monitoring |
+| 1.3.2 | Fixes: tuning of the splits from longer runs |
 | 1.4.0 | Multi-language support (game text, split names, reference images without text) |
 | 1.5.0 | Detect the game capture used in OBS automatically |
 | 2.0.0 | Memory reading for emulators (Lichii) |
