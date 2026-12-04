@@ -20,7 +20,7 @@ startup
     settings.Add("preview", false, "Save preview image _current.png (for setup only)");
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
-    settings.Add("autoreset", true, "Reset the timer 10 seconds after a finished run");
+    settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
 
     string version = "1.4.1";   // used for the log and the backup folder
 
@@ -638,9 +638,8 @@ update
     vars.startHit = false;
     try
     {
-        // Finished run: LiveSplit does not run the reset block then, so the reset happens here. After 10 seconds
-        // (the final time stays visible until then; can be switched off in the settings), or at once if Start is
-        // pressed for a new run
+        // Finished run: LiveSplit does not run the reset block then, so the reset happens here. At once if Start is
+        // pressed for a new run, or after 10 seconds if that setting is switched on (off by default)
         if (timer.CurrentPhase == TimerPhase.Ended)
         {
             bool restart = vars.restartPending;

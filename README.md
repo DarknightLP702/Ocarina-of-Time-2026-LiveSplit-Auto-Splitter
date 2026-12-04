@@ -5,10 +5,9 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 ## Features
 - Automatic timer start when you press A on the highlighted Start button of the save prompt.
 - Press A on the Start button during a run: the timer resets and starts again from 0.
-- Automatic reset 10 seconds after a finished run (the final time stays visible until then; works since 1.4.1).
-  It can be switched off with the script setting **Reset the timer 10 seconds after a finished run** (on by default).
-  The automatic reset keeps new best times without asking: if a split in the run was wrong, reset by hand within the
-  10 seconds and do not take over the times, or switch the setting off.
+- Optional automatic reset 10 seconds after a finished run (works since 1.4.1): switch on the script setting
+  **Reset the timer 10 seconds after a finished run** (off by default). The automatic reset keeps new best times
+  without asking: if a split in the run was wrong, reset by hand within the 10 seconds and do not take over the times.
 - Automatic splits for the Any% route, chosen by the split name in LiveSplit:
   Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,

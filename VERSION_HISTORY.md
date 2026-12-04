@@ -4,8 +4,8 @@ Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
 ## v1.4.1 – Bug Fix Update (2026-12-04)
-- New script setting **Reset the timer 10 seconds after a finished run** (on by default). Switched off, the final time
-  stays until you reset or press A on Start.
+- New script setting **Reset the timer 10 seconds after a finished run**, **off by default**: the final time stays
+  until you reset or press A on Start. Switch it on for the automatic reset.
 - Fix: the automatic reset 10 seconds after a finished run never happened, because LiveSplit does not run the
   script's reset block once a run is finished. The script now resets the timer itself (not if "Reset" is switched off
   in the script settings).
