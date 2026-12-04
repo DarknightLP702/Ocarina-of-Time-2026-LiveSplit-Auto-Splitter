@@ -1,11 +1,14 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.1
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
 ## Features
 - Automatic timer start when you press A on the highlighted Start button of the save prompt.
 - Press A on the Start button during a run: the timer resets and starts again from 0.
-- Automatic reset 10 seconds after a finished run (the final time stays visible until then).
+- Automatic reset 10 seconds after a finished run (the final time stays visible until then; works since 1.4.1).
+  It can be switched off with the script setting **Reset the timer 10 seconds after a finished run** (on by default).
+  The automatic reset keeps new best times without asking: if a split in the run was wrong, reset by hand within the
+  10 seconds and do not take over the times, or switch the setting off.
 - Automatic splits for the Any% route, chosen by the split name in LiveSplit:
   Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
@@ -74,8 +77,8 @@ firetemple = black, black, black, black, black
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
 A time limit is written `black<20`: the step must happen within 20 seconds after the step before it, otherwise the
 rule starts over. The Shadow Temple uses `fullblack<70` after the "Friedhof" / "Graveyard" area name (`FriedhofBanner.png`).
-Pictures after `!` also start a rule over: `... , black<20 ! TitleConfirm` keeps going back to the title screen from
-counting as the loading zone.
+Pictures after `!` also start a rule over: `... , fullblack<70 ! TitleConfirm` keeps going back to the title screen
+from counting as the loading zone.
 A step needs two matching checks in a row; with `*1` (`image:0.85*1`) one is enough. The Kokiri Sword uses this since
 1.4.0.
 The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos

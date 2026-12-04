@@ -3,6 +3,25 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.4.1 – Bug Fix Update (2026-12-04)
+- New script setting **Reset the timer 10 seconds after a finished run** (on by default). Switched off, the final time
+  stays until you reset or press A on Start.
+- Fix: the automatic reset 10 seconds after a finished run never happened, because LiveSplit does not run the
+  script's reset block once a run is finished. The script now resets the timer itself (not if "Reset" is switched off
+  in the script settings).
+- Fix: pressing A on Start after a finished run did not start a new run, and the next manually started run was reset
+  and started again at once.
+- Fix: with "Reset" switched off, pressing A on Start could later start the timer unasked after a manual reset.
+- Fix: a failing screen capture (for example while the PC is locked) no longer piles up memory.
+- Fix: a locked `log.txt` or `_current.png` no longer interrupts the detection.
+- Fix: changing the splits during a run starts the current split's rule at step 1.
+- The log no longer reports a missing English `start.png` on every load (none is needed).
+- Tested in the Scriptable Auto Splitter of LiveSplit 1.8.26 with a made-up run (finished run, restart, reset
+  switched off) and in replays of recordings (Shadow Temple split, automatic start: same result as 1.4.0).
+  In LiveSplit the user confirmed the reset 10 seconds after a finished run; the new setting was added afterwards and
+  tested only in the engine test. No real run was played with this version. The fixes for the screen capture, locked
+  files and changed splits are not tested.
+
 ## v1.4.0 – English Update (2026-12-04)
 - English game text: German and English are recognised automatically. A picture in `oot26_images/en` is compared
   together with the German one of the same name and the better one counts; the log names the recognised language.

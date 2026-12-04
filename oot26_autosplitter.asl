@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.4.0 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.4.1 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -8,8 +8,8 @@
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop; starts the timer when shown
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
-//   FriedhofBanner.png  "Friedhof" area name (German game text), compared only in the lower left corner
-//   TitleConfirm.png    "back to the title screen" dialog (German game text); starts a rule over
+//   FriedhofBanner.png  "Friedhof" area name, compared only in the lower left corner
+//   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
 //   en\*.png         English versions of pictures with text; German and English are recognised automatically
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
@@ -20,8 +20,9 @@ startup
     settings.Add("preview", false, "Save preview image _current.png (for setup only)");
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
+    settings.Add("autoreset", true, "Reset the timer 10 seconds after a finished run");
 
-    string version = "1.4.0";   // used for the log and the backup folder
+    string version = "1.4.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -105,8 +106,12 @@ startup
 
     Action<string> log = text =>
     {
-        System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
-            DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
+        try
+        {
+            System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
+                DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
+        }
+        catch (Exception) { }   // a log file held by another program must not stop the detection
     };
     log("Version " + version + ": script starting");
     log("Data folder: oot26_images");
@@ -164,9 +169,17 @@ startup
                 int.Parse(p[0].Trim()), int.Parse(p[1].Trim()), int.Parse(p[2].Trim()), int.Parse(p[3].Trim()));
             System.Drawing.Bitmap shot = new System.Drawing.Bitmap(
                 r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
-            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(shot))
+            try
             {
-                g.CopyFromScreen(r.Location, System.Drawing.Point.Empty, r.Size);
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(shot))
+                {
+                    g.CopyFromScreen(r.Location, System.Drawing.Point.Empty, r.Size);
+                }
+            }
+            catch (Exception)
+            {
+                shot.Dispose();   // capture fails ten times a second while the PC is locked: free the memory
+                throw;
             }
             return shot;
         }
@@ -459,6 +472,11 @@ startup
             Math.Max(1, (int)Math.Round(area.Width * width / 1669.0)),
             Math.Max(1, (int)Math.Round(area.Height * height / 933.0)));
 
+    // Reset from the update block (needed for a finished run)
+    Action<LiveSplit.Model.LiveSplitState> resetTimer = state =>
+        new LiveSplit.Model.TimerModel { CurrentState = state }.Reset();
+
+    vars.ResetTimer = resetTimer;
     vars.Scale = scale;
     vars.Log = log;
     vars.Grab = grab;
@@ -589,9 +607,10 @@ startup
         vars.language = "";   // last recognised language
         log("Game text: " + (englishOnly ? "English only" : "automatic (German / English)") + ", English pictures: "
             + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
-        foreach (string textPicture in new string[] { "start", "FriedhofBanner", "TitleConfirm" })
+        // The Start button reads the same in both languages, so no English start.png is expected
+        foreach (string textPicture in new string[] { "FriedhofBanner", "TitleConfirm" })
             if (!System.IO.File.Exists(System.IO.Path.Combine(englishPictures, textPicture + ".png")))
-                log("No oot26_images/en/" + textPicture + ".png yet: only the German picture is used");
+                log("Missing image: en/" + textPicture + ".png, only the German picture is used");
     };
     // Log the language once a picture matches clearly better in one of them
     Action<double, double, double> noteLanguage = (german, english, needed) =>
@@ -619,6 +638,24 @@ update
     vars.startHit = false;
     try
     {
+        // Finished run: LiveSplit does not run the reset block then, so the reset happens here. After 10 seconds
+        // (the final time stays visible until then; can be switched off in the settings), or at once if Start is
+        // pressed for a new run
+        if (timer.CurrentPhase == TimerPhase.Ended)
+        {
+            bool restart = vars.restartPending;
+            vars.restartPending = false;
+            if ((DateTime)vars.endedSince == DateTime.MinValue) vars.endedSince = DateTime.Now;
+            bool timeUp = settings["autoreset"] && DateTime.Now - (DateTime)vars.endedSince >= TimeSpan.FromSeconds(10);
+            if (settings.ResetEnabled && (restart || timeUp))
+            {
+                vars.endedSince = DateTime.MinValue;
+                vars.restartAfterReset = restart;
+                vars.ResetTimer(timer);
+            }
+        }
+        else vars.endedSince = DateTime.MinValue;
+
         int index = timer.CurrentSplitIndex;
         int last = vars.lastIndex;
         vars.lastIndex = index;
@@ -662,7 +699,10 @@ update
 
         bool preview = settings["preview"];
         if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
-            System.IO.File.Delete((string)vars.currentPath);
+        {
+            try { System.IO.File.Delete((string)vars.currentPath); }
+            catch (Exception) { }   // still open in another program: try again later
+        }
 
         // Settings are only readable here: switch the pictures when the language setting changes
         bool useEnglish = settings["english"];
@@ -686,6 +726,10 @@ update
         if (signature != (string)vars.runSig)
         {
             vars.runSig = signature;
+            // Splits changed: the current split may have another rule now, so start it at step 1
+            vars.step = 0;
+            vars.armed = false;
+            vars.hits = 0;
             int[] newMap = vars.MapRules(segmentNames);
             vars.ruleMap = newMap;
             var allKeys = (System.Collections.Generic.List<string[]>)vars.RuleKeys;
@@ -709,7 +753,11 @@ update
                 return true;
             }
 
-            if (preview && report) shot.Save((string)vars.currentPath, System.Drawing.Imaging.ImageFormat.Png);
+            if (preview && report)
+            {
+                try { shot.Save((string)vars.currentPath, System.Drawing.Imaging.ImageFormat.Png); }
+                catch (Exception) { }   // file locked by another program: the detection goes on
+            }
 
             byte[] live = vars.Shrink(shot);
 
@@ -804,10 +852,11 @@ update
             }
 
             // Start the timer again right after a restart reset
-            if (timer.CurrentPhase == TimerPhase.NotRunning && (bool)vars.restartAfterReset)
+            // If the timer was not reset (reset switched off in the settings), the wish to restart is dropped
+            if ((bool)vars.restartAfterReset)
             {
                 vars.restartAfterReset = false;
-                vars.startHit = true;
+                if (timer.CurrentPhase == TimerPhase.NotRunning) vars.startHit = true;
             }
 
             // Death protection: from the Game Over screen until the loading screen after it is over,
@@ -1077,21 +1126,6 @@ reset
         vars.restartPending = false;
         vars.restartAfterReset = true;
         return true;
-    }
-
-    // Run finished: show the time for 10 seconds, then reset
-    if (timer.CurrentPhase == TimerPhase.Ended)
-    {
-        if (vars.endedSince == DateTime.MinValue) vars.endedSince = DateTime.Now;
-        if (DateTime.Now - (DateTime)vars.endedSince >= TimeSpan.FromSeconds(10))
-        {
-            vars.endedSince = DateTime.MinValue;
-            return true;
-        }
-    }
-    else
-    {
-        vars.endedSince = DateTime.MinValue;
     }
     return false;
 }
