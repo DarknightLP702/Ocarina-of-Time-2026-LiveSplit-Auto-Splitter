@@ -1,0 +1,12 @@
+English versions of pictures that contain game text belong in this folder.
+They are compared together with the German ones (the better one counts), so the language is recognised
+automatically. The script setting "English game text only" uses them instead of the German ones.
+
+Use the same file names as in oot26_images:
+  start.png           highlighted Start button of the save prompt (same crop, 310x82 in a 1669x933 picture)
+  FriedhofBanner.png  area name before the Shadow Temple, same position and size as the German picture
+  TitleConfirm.png    "back to the title screen" dialog, whole picture
+
+A missing picture is not an error: the German one is used instead.
+Included: FriedhofBanner.png (the "Graveyard" area name) and TitleConfirm.png, taken from an English recording.
+There is no English start.png: the highlighted Start button looks the same in both languages.
