@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.4.2 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.4.3 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -12,6 +12,7 @@
 //   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
 //   en\*.png         English versions of pictures with text; German and English are recognised automatically
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
+// Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only (see LICENSE). The pictures are not covered.
 
 state("LiveSplit") {}
 
@@ -22,7 +23,7 @@ startup
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
 
-    string version = "1.4.2";   // used for the log and the backup folder
+    string version = "1.4.3";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;

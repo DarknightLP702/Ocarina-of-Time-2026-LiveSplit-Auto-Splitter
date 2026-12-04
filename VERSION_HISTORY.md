@@ -3,6 +3,14 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.4.3 – License Update (2026-12-04)
+- License changed from MIT to GPL-3.0-only for the code and text from this version on. Versions up to 1.4.2 stay
+  under MIT. The pictures are not covered by the license.
+- The download now contains the license text (`LICENSE`).
+- No change to the detection. Checked: the script compiles and runs in the Scriptable Auto Splitter of LiveSplit
+  1.8.26 with a made-up run. Not played in the game.
+- Release plan: the planned 1.4.x steps move up by one number.
+
 ## v1.4.2 – Release Plan Update (2026-12-04)
 - Fix: a Game Over seen before the timer started no longer pauses the splits at the beginning of the new run.
 - Fix: the license link in the README also works in the downloaded ZIP (it points to GitHub).
@@ -128,9 +136,9 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.4.3 | Test with real runs: automatic reset, restart and German game text in play; fix what shows up |
-| 1.4.4 | Tuning of the splits up to the Shadow Temple (more margin for the forest escape and the English Game Over) |
-| 1.4.5 and later 1.4.x | Test and tune the splits after the Shadow Temple, one section of the route at a time |
+| 1.4.4 | Test with real runs: automatic reset, restart and German game text in play; fix what shows up |
+| 1.4.5 | Tuning of the splits up to the Shadow Temple (more margin for the forest escape and the English Game Over) |
+| 1.4.6 and later 1.4.x | Test and tune the splits after the Shadow Temple, one section of the route at a time |
 | 1.5.0 | Detect the game capture used in OBS automatically |
 | 1.6.0 | Further game languages |
 | 2.0.0 | Memory reading for emulators (Lichii) |
