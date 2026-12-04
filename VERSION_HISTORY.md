@@ -3,6 +3,13 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.4.2 – Release Plan Update (2026-12-04)
+- Fix: a Game Over seen before the timer started no longer pauses the splits at the beginning of the new run.
+- Fix: the license link in the README also works in the downloaded ZIP (it points to GitHub).
+- New: release plan for the coming versions (see "Planned" below).
+- Checked in the Scriptable Auto Splitter of LiveSplit 1.8.26 with a made-up run and in a replay of a recording
+  (Shadow Temple split). Not played in the game.
+
 ## v1.4.1 – Bug Fix Update (2026-12-04)
 - New script setting **Reset the timer 10 seconds after a finished run**, **off by default**: the final time stays
   until you reset or press A on Start. Switch it on for the automatic reset.
@@ -121,8 +128,14 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.4.x | Fixes: tuning of the splits from longer runs; further languages later |
+| 1.4.3 | Test with real runs: automatic reset, restart and German game text in play; fix what shows up |
+| 1.4.4 | Tuning of the splits up to the Shadow Temple (more margin for the forest escape and the English Game Over) |
+| 1.4.5 and later 1.4.x | Test and tune the splits after the Shadow Temple, one section of the route at a time |
 | 1.5.0 | Detect the game capture used in OBS automatically |
+| 1.6.0 | Further game languages |
 | 2.0.0 | Memory reading for emulators (Lichii) |
 
-The plan can change. Versions can move or be merged.
+Ideas without a version: a rule for the Tower split, a Fire Temple detection that does not rely on counting black
+screens, keeping your own images and settings when updating.
+
+The plan can change. Versions can move or be merged. There are no fixed dates.

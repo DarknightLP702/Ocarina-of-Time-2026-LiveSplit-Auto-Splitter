@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.4.1 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.4.2 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -22,7 +22,7 @@ startup
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
 
-    string version = "1.4.1";   // used for the log and the backup folder
+    string version = "1.4.2";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -687,7 +687,7 @@ update
             vars.step = 0;
             vars.armed = false;
             vars.hits = 0;
-            if (index < 0) vars.deathState = 0;   // timer reset
+            if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
         }
 
         if (DateTime.Now < (DateTime)vars.nextCheck) return true;

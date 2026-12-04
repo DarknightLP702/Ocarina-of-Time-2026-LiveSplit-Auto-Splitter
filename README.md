@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.2
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -88,7 +88,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: tuning of further splits from longer runs (1.4.x).
+Next: tests with real runs (1.4.3), then tuning of the splits (1.4.x), OBS capture detection (1.5.0).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -130,4 +130,4 @@ In `oot26_images`: `BombBag`, `DinsFire`, `FairyBow`, `ForestEscapeDummy1` to `F
 The pictures show content of the game, which belongs to Nintendo.
 
 ## License
-[MIT](LICENSE)
+[MIT](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/blob/main/LICENSE)
