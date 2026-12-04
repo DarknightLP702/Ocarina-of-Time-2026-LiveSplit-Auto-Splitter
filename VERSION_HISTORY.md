@@ -3,6 +3,21 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v1.4.0 – English Update (2026-12-04)
+- English game text: German and English are recognised automatically. A picture in `oot26_images/en` is compared
+  together with the German one of the same name and the better one counts; the log names the recognised language.
+  Included: the "Graveyard" area name and the title screen dialog.
+- New script setting **English game text only** (off by default): the English pictures replace the German ones.
+- Shadow Temple: 70 s instead of 20 s between the area name (or entrance view) and the black screen; on a run route
+  with the rock at the entrance intact it took about 54 s. Any other black screen within those 70 s splits too.
+- Shadow Temple: the split waits until the picture is completely black (new step `fullblack` in `splits.txt`) instead
+  of almost black, about 0.6 s later.
+- Kokiri Sword: one matching picture is enough (new `*1` in `splits.txt`), about 0.1 s earlier.
+- The backup also covers `oot26_images/en`.
+- Tested in play with English game text: automatic start, Kokiri Sword, forest escape and Shadow Temple.
+- Checked only in replays of English recordings: title screen dialog and Game Over (0.78, needs 0.75).
+- Not tried in play with German game text in this version. Other splits were not tested.
+
 ## v1.3.3 – Credits Update (2026-12-03)
 - README: credit for Torje Amundsen (AutoSplit-rs) with the list of the 20 reference images that come from that
   project and are used with permission.
@@ -87,8 +102,7 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.3.4 | Fixes: tuning of the splits from longer runs |
-| 1.4.0 | Multi-language support (game text, split names, reference images without text) |
+| 1.4.x | Fixes: tuning of the splits from longer runs; further languages later |
 | 1.5.0 | Detect the game capture used in OBS automatically |
 | 2.0.0 | Memory reading for emulators (Lichii) |
 

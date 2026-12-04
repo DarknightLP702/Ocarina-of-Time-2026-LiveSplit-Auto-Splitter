@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.3.3 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 1.4.0 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -10,6 +10,7 @@
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
 //   FriedhofBanner.png  "Friedhof" area name (German game text), compared only in the lower left corner
 //   TitleConfirm.png    "back to the title screen" dialog (German game text); starts a rule over
+//   en\*.png         English versions of pictures with text; German and English are recognised automatically
 // Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
 
 state("LiveSplit") {}
@@ -18,8 +19,9 @@ startup
 {
     settings.Add("preview", false, "Save preview image _current.png (for setup only)");
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
+    settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
 
-    string version = "1.3.3";   // used for the log and the backup folder
+    string version = "1.4.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -59,13 +61,17 @@ startup
             string backup = System.IO.Path.Combine(System.IO.Path.Combine(baseDir, "oot26_backup"), "v" + version);
             System.IO.Directory.CreateDirectory(backup);
             int copied = 0;
-            foreach (string file in System.IO.Directory.GetFiles(folder))
+            var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
+            string englishFolder = System.IO.Path.Combine(folder, "en");
+            if (System.IO.Directory.Exists(englishFolder)) files.AddRange(System.IO.Directory.GetFiles(englishFolder));
+            foreach (string file in files)
             {
                 string name = System.IO.Path.GetFileName(file);
                 string lower = name.ToLowerInvariant();
                 if (lower.StartsWith("_") || lower.StartsWith("log")) continue;
                 if (!lower.EndsWith(".png") && lower != "splits.txt" && lower != "region.txt") continue;
-                string target = System.IO.Path.Combine(backup, name);
+                string target = System.IO.Path.Combine(backup, file.Substring(folder.Length + 1));
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
                 if (System.IO.File.Exists(target))
                 {
                     if (Convert.ToBase64String(System.IO.File.ReadAllBytes(target))
@@ -252,6 +258,7 @@ startup
     var ruleSteps = new System.Collections.Generic.List<string[][]>();
     var ruleLimits = new System.Collections.Generic.List<int[]>();   // seconds per step, 0 = no time limit
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
+    var ruleQuick = new System.Collections.Generic.List<bool[]>();   // true = this step needs only one hit
     var refThreshold = new System.Collections.Generic.Dictionary<string, double>();
     string rulesFile = System.IO.Path.Combine(folder, "splits.txt");
     if (!System.IO.File.Exists(rulesFile))
@@ -300,10 +307,17 @@ startup
             string[] stepTexts = parts[0].Split(',');
             string[][] steps = new string[stepTexts.Length][];
             int[] limits = new int[stepTexts.Length];
+            bool[] quick = new bool[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
             {
                 // "step<20": the step must happen within 20 seconds after the step before it
                 string stepText = stepTexts[n];
+                // "step*1": one matching check is enough (default: two in a row)
+                if (stepText.Contains("*1"))
+                {
+                    quick[n] = true;
+                    stepText = stepText.Replace("*1", "");
+                }
                 int less = stepText.IndexOf('<');
                 if (less >= 0)
                 {
@@ -334,7 +348,7 @@ startup
                     alts[m] = token;
                     if (token == "")
                         log("splits.txt line " + lineNumber + ": empty step, this rule cannot finish");
-                    else if (token != "black" && token != "white" && token != "death")
+                    else if (token != "black" && token != "fullblack" && token != "white" && token != "death")
                     {
                         if (refThreshold.ContainsKey(token) && refThreshold[token] != threshold)
                             log("splits.txt line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
@@ -347,6 +361,7 @@ startup
             ruleSteps.Add(steps);
             ruleLimits.Add(limits);
             ruleCancels.Add(cancels.ToArray());
+            ruleQuick.Add(quick);
         }
     }
 
@@ -454,6 +469,7 @@ startup
     vars.RuleSteps = ruleSteps;
     vars.RuleLimits = ruleLimits;
     vars.RuleCancels = ruleCancels;
+    vars.RuleQuick = ruleQuick;
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
     var refAreas = new System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>();
@@ -509,6 +525,91 @@ startup
     // Area of the Start button, measured in a 1669x933 game picture; scaled to the captured size
     vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
 
+    // Language of the game text. German pictures are in oot26_images, English ones with the same name in
+    // oot26_images/en. Automatic (default): both are compared and the better one counts. While "English game
+    // text only" is enabled, an English picture replaces the German one. Without one the German picture stays
+    string englishPictures = System.IO.Path.Combine(folder, "en");
+    Func<string, byte[]> load = file =>
+    {
+        using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
+        using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+        {
+            return shrink(image);
+        }
+    };
+    // The word in the middle of the Start button
+    Func<string, byte[]> loadWord = file =>
+    {
+        using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
+        using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+        using (System.Drawing.Bitmap middle = image.Clone(new System.Drawing.Rectangle(image.Width * 60 / 310,
+            image.Height * 22 / 82, image.Width * 190 / 310, image.Height * 40 / 82), System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+        {
+            return shrink(middle);
+        }
+    };
+    var englishRefs = new System.Collections.Generic.Dictionary<string, byte[]>();   // second pictures in automatic mode
+    vars.EnglishRefs = englishRefs;
+    Action<bool> setLanguage = englishOnly =>
+    {
+        var available = new System.Collections.Generic.List<string>();
+        englishRefs.Clear();
+        vars.deathRefEnglish = null;
+        vars.startEnglish = null;
+        vars.startEnglishWord = null;
+        // The picture to use as the main one; in automatic mode an English one is kept as second picture
+        Func<string, string> pick = name =>
+        {
+            string german = System.IO.Path.Combine(folder, name + ".png");
+            string english = System.IO.Path.Combine(englishPictures, name + ".png");
+            if (!System.IO.File.Exists(english)) return german;
+            available.Add(name);
+            if (englishOnly || !System.IO.File.Exists(german)) return english;
+            if (name == "GameOver") vars.deathRefEnglish = load(english);
+            else if (name == "start")
+            {
+                vars.startEnglish = load(english);
+                vars.startEnglishWord = loadWord(english);
+            }
+            else englishRefs[name] = load(english);
+            return german;
+        };
+        foreach (string refName in refThreshold.Keys)
+        {
+            string file = pick(refName);
+            if (System.IO.File.Exists(file)) refs[refName] = load(file);
+            else refs.Remove(refName);
+        }
+        string gameOver = pick("GameOver");
+        vars.deathRef = System.IO.File.Exists(gameOver) ? load(gameOver) : null;
+        vars.startPath = pick("start");
+        vars.startRef = null;
+        vars.startWordRef = null;
+        vars.startHits = 0;
+        vars.language = "";   // last recognised language
+        log("Game text: " + (englishOnly ? "English only" : "automatic (German / English)") + ", English pictures: "
+            + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
+        foreach (string textPicture in new string[] { "start", "FriedhofBanner", "TitleConfirm" })
+            if (!System.IO.File.Exists(System.IO.Path.Combine(englishPictures, textPicture + ".png")))
+                log("No oot26_images/en/" + textPicture + ".png yet: only the German picture is used");
+    };
+    // Log the language once a picture matches clearly better in one of them
+    Action<double, double, double> noteLanguage = (german, english, needed) =>
+    {
+        string seen = "";
+        if (english >= needed && english > german + 0.05) seen = "English";
+        else if (german >= needed && german > english + 0.05) seen = "German";
+        if (seen != "" && seen != (string)vars.language)
+        {
+            vars.language = seen;
+            log("Game language recognised: " + seen);
+        }
+    };
+    vars.SetLanguage = setLanguage;
+    vars.NoteLanguage = noteLanguage;
+    vars.english = false;
+    setLanguage(false);
+
     log("Script loaded");
 }
 
@@ -562,6 +663,17 @@ update
         bool preview = settings["preview"];
         if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
             System.IO.File.Delete((string)vars.currentPath);
+
+        // Settings are only readable here: switch the pictures when the language setting changes
+        bool useEnglish = settings["english"];
+        if (useEnglish != (bool)vars.english)
+        {
+            vars.SetLanguage(useEnglish);
+            vars.english = useEnglish;
+            vars.step = 0;
+            vars.armed = false;
+            vars.hits = 0;
+        }
 
         bool running = timer.CurrentPhase == TimerPhase.Running;
         bool debug = settings["debug"];
@@ -632,6 +744,24 @@ update
                         {
                             wordScore = vars.Compare((byte[])vars.startWordRef, vars.Shrink(middle));
                         }
+                        byte[] buttonRef = (byte[])vars.startRef;
+                        if (vars.startEnglish != null)
+                        {
+                            double englishScore = vars.Compare((byte[])vars.startEnglish, vars.Shrink(button));
+                            double englishWord = 0;
+                            using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                            {
+                                englishWord = vars.Compare((byte[])vars.startEnglishWord, vars.Shrink(middle));
+                            }
+                            if (startScore >= 0.90 || englishScore >= 0.90)
+                                vars.NoteLanguage(wordScore, englishWord, 0.65);
+                            if (englishScore + englishWord > startScore + wordScore)
+                            {
+                                startScore = englishScore;
+                                wordScore = englishWord;
+                                buttonRef = (byte[])vars.startEnglish;
+                            }
+                        }
                         if (debug && report) vars.Log(string.Format(
                             "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65)", startScore, wordScore));
                         if (startScore >= 0.90 && wordScore >= 0.65)
@@ -648,7 +778,7 @@ update
                             {
                                 using (System.Drawing.Bitmap next = shot.Clone(below, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                                 {
-                                    belowScore = vars.Compare((byte[])vars.startRef, vars.Shrink(next));
+                                    belowScore = vars.Compare(buttonRef, vars.Shrink(next));
                                 }
                             }
                             if ((int)vars.startHits >= 2 && belowScore >= 0.75)
@@ -689,6 +819,12 @@ update
                 using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                 {
                     deathScore = vars.Compare((byte[])vars.deathRef, vars.Shrink(lettering));
+                    if (vars.deathRefEnglish != null)
+                    {
+                        double englishScore = vars.Compare((byte[])vars.deathRefEnglish, vars.Shrink(lettering));
+                        vars.NoteLanguage(deathScore, englishScore, 0.75);
+                        deathScore = Math.Max(deathScore, englishScore);
+                    }
                 }
                 double total = 0;
                 for (int p = 0; p < live.Length; p += 4)
@@ -763,14 +899,24 @@ update
                 {
                     byte[] reference;
                     if (!refs.TryGetValue(name, out reference)) return 0.0;
+                    byte[] picture = live;
                     System.Drawing.Rectangle measured;
-                    if (!areas.TryGetValue(name, out measured)) return (double)vars.Compare(reference, live);
-                    System.Drawing.Rectangle part = vars.Scale(measured, shot.Width, shot.Height);
-                    if (shot.Width < part.Right || shot.Height < part.Bottom) return 0.0;
-                    using (System.Drawing.Bitmap cut = shot.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                    if (areas.TryGetValue(name, out measured))
                     {
-                        return (double)vars.Compare(reference, (byte[])vars.Shrink(cut));
+                        System.Drawing.Rectangle part = vars.Scale(measured, shot.Width, shot.Height);
+                        if (shot.Width < part.Right || shot.Height < part.Bottom) return 0.0;
+                        using (System.Drawing.Bitmap cut = shot.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                        {
+                            picture = (byte[])vars.Shrink(cut);
+                        }
                     }
+                    double score = (double)vars.Compare(reference, picture);
+                    byte[] second;
+                    if (!((System.Collections.Generic.Dictionary<string, byte[]>)vars.EnglishRefs).TryGetValue(name, out second))
+                        return score;
+                    double secondScore = (double)vars.Compare(second, picture);
+                    vars.NoteLanguage(score, secondScore, thresholds[name]);
+                    return Math.Max(score, secondScore);
                 };
 
                 // Time limit of this step: it counts from the last moment the picture of the step before was seen
@@ -810,7 +956,7 @@ update
                 double best = 0;
                 foreach (string alt in rule[step])
                 {
-                    if (alt == "black" || alt == "white")
+                    if (alt == "black" || alt == "fullblack" || alt == "white")
                     {
                         // Black screen: average brightness almost 0. White screen: average brightness very high.
                         isBrightness = true;
@@ -820,6 +966,7 @@ update
                         double mean = sum / (live.Length / 4 * 3);
                         best = mean;
                         if (alt == "black" && mean < 6.0) matched = true;
+                        if (alt == "fullblack" && mean < 1.0) matched = true;   // the fade to black is over
                         if (alt == "white" && mean >= 215.0) matched = true;
                     }
                     else if (alt == "death")
@@ -836,7 +983,7 @@ update
                     }
                 }
 
-                // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row.
+                // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (1 with "*1").
                 // This makes several black screens in a row (loading zones) count one by one.
                 if (matched)
                 {
@@ -863,7 +1010,8 @@ update
                     vars.high = Math.Max((double)vars.high, best);
                 }
 
-                bool advance = (int)vars.hits >= 2;
+                int needed = ((System.Collections.Generic.List<bool[]>)vars.RuleQuick)[ruleIndex][step] ? 1 : 2;
+                bool advance = (int)vars.hits >= needed;
                 if (advance)
                 {
                     vars.hits = 0;

@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.3.3
+# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -16,7 +16,15 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 ## Supported setups
 Mainly tested with the **Elgato 4K Capture Utility** (Nintendo Switch 2) on a 1920x1080 primary monitor; OBS
 projector only briefly (see below).
-German game text only. Other capture software, emulators and languages are untested.
+German and English game text (English is new and little tested, see below). Other capture software, emulators and languages are untested.
+
+## English game text (experimental, new in 1.4.0)
+German and English are recognised automatically: a picture in `oot26_images/en` is compared together with the German
+one of the same name, and the better one counts. The log names the language once a picture clearly matches one of them.
+Included are the "Graveyard" area name (`FriedhofBanner.png`) and the title screen dialog (`TitleConfirm.png`); the
+other pictures work for both languages as far as tried. In play, the automatic start, the Kokiri Sword and the forest
+escape worked with English text; the Shadow Temple split with the English area name too. The
+script setting **English game text only** uses the English pictures instead of the German ones; leave it off normally.
 
 ## Using OBS (new in 1.3.0)
 The script reads the screen, so OBS works through a projector window; the OBS Virtual Camera is not read directly.
@@ -47,7 +55,8 @@ Your screen size, window position or scaling may differ from this example, so al
 
 ## How the split rules work
 `oot26_images/splits.txt` has one rule per line: `words from the split name = steps`.
-A step is an image from the same folder (name without `.png`), `black` for a black screen or `white` for a white screen.
+A step is an image from the same folder (name without `.png`), `black` for a black screen, `fullblack` for a completely
+black one (the end of the fade, used by the Shadow Temple since 1.4.0) or `white` for a white screen.
 The word `death` is the Game Over screen. Steps must happen in order, then the split fires. Example (Chickens):
 the bottle image, then the death, then the next black screen splits. Deaths pause all other rules until the
 loading screen after them is over.
@@ -64,9 +73,11 @@ firetemple = black, black, black, black, black
 
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
 A time limit is written `black<20`: the step must happen within 20 seconds after the step before it, otherwise the
-rule starts over. The Shadow Temple uses this after the "Friedhof" area name (`FriedhofBanner.png`, German game text).
+rule starts over. The Shadow Temple uses `fullblack<70` after the "Friedhof" / "Graveyard" area name (`FriedhofBanner.png`).
 Pictures after `!` also start a rule over: `... , black<20 ! TitleConfirm` keeps going back to the title screen from
 counting as the loading zone.
+A step needs two matching checks in a row; with `*1` (`image:0.85*1`) one is enough. The Kokiri Sword uses this since
+1.4.0.
 The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos
 are tolerated. Every rule is used once, for the first split that fits, so a second split with a similar name
 (for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
@@ -75,7 +86,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: multi-language support (1.4.0).
+Next: tuning of further splits from longer runs (1.4.x).
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -95,7 +106,7 @@ Extracting a new release overwrites the files in `oot26_images` (images, `splits
 Back up your own files first.
 
 ## Backup
-On every load the script copies your images, `splits.txt` and `region.txt` to `oot26_backup/<version>` next to the
+On every load the script copies your images (also those in `en`), `splits.txt` and `region.txt` to `oot26_backup/<version>` next to the
 script. If you extract a newer release into the same folder, copy your own files back from the older version folder.
 
 ## Troubleshooting
