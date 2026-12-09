@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 1.4.3 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.0.0 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -22,8 +22,9 @@ startup
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
+    settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
 
-    string version = "1.4.3";   // used for the log and the backup folder
+    string version = "2.0.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -159,15 +160,30 @@ startup
     }
     catch (Exception e) { log("region.txt could not be checked: " + e.GetType().Name); }
 
+    // region.txt is read again only when the file changes (not ten times a second)
+    DateTime areaStamp = DateTime.MinValue;
+    System.Drawing.Rectangle captureArea = System.Drawing.Rectangle.Empty;
     Func<System.Drawing.Bitmap> grab = () =>
     {
-        foreach (string raw in System.IO.File.ReadAllLines(areaFile))
+        DateTime stamp = System.IO.File.GetLastWriteTimeUtc(areaFile);
+        if (stamp != areaStamp)
         {
-            string line = raw.Trim();
-            if (line == "" || line.StartsWith("#")) continue;
-            string[] p = line.Split(',');
-            System.Drawing.Rectangle r = new System.Drawing.Rectangle(
-                int.Parse(p[0].Trim()), int.Parse(p[1].Trim()), int.Parse(p[2].Trim()), int.Parse(p[3].Trim()));
+            System.Drawing.Rectangle readArea = System.Drawing.Rectangle.Empty;
+            foreach (string raw in System.IO.File.ReadAllLines(areaFile))
+            {
+                string line = raw.Trim();
+                if (line == "" || line.StartsWith("#")) continue;
+                string[] p = line.Split(',');
+                readArea = new System.Drawing.Rectangle(
+                    int.Parse(p[0].Trim()), int.Parse(p[1].Trim()), int.Parse(p[2].Trim()), int.Parse(p[3].Trim()));
+                break;
+            }
+            captureArea = readArea;   // an invalid line throws above: it is read again on the next check
+            areaStamp = stamp;
+        }
+        if (captureArea.IsEmpty) return null;   // not configured: capture nothing
+        {
+            System.Drawing.Rectangle r = captureArea;
             System.Drawing.Bitmap shot = new System.Drawing.Bitmap(
                 r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
             try
@@ -184,7 +200,6 @@ startup
             }
             return shot;
         }
-        return null;   // not configured: capture nothing
     };
 
     // Shrink the image to 64x36, 4 values per pixel: R, G, B, alpha
@@ -509,13 +524,29 @@ startup
     vars.low = 0.0;
     vars.high = 0.0;
     vars.nextCheck = DateTime.MinValue;
+    vars.checkLock = new object();   // the check thread and the update block take turns
+    vars.Check = null;               // one check, made in the first update (it needs the timer)
+    vars.Act = null;                 // start, split or restart the timer
+    vars.workerRunning = false;      // the check thread is running
+    vars.stopWorker = false;         // asks the check thread to end (script unloaded)
+    vars.noThread = false;           // test tools: check in the update block only
+    vars.checkMode = "";             // where the checks ran last, for the log
     vars.nextReport = DateTime.MinValue;
     vars.cooldownUntil = DateTime.MinValue;   // no rule is checked shortly after an automatic split
     vars.checkTime = 0.0;                     // performance: milliseconds spent in checks since the last report
     vars.checkMax = 0.0;
     vars.checkCount = 0;
+    vars.lastCheckAt = DateTime.MinValue;     // pauses between checks while the timer runs
+    vars.longestPause = 0.0;
+    vars.nextPauseWarning = DateTime.MinValue;
     vars.nextPerformance = DateTime.Now.AddSeconds(60);
     vars.lastError = "";
+    vars.options = "";        // script settings as last written to the log
+    vars.blackChecks = 0;     // black level check: evenly dark pictures in a row
+    vars.blackLow = 255.0;    // darkest value of the current black screen
+    vars.blackBest = 255.0;   // darkest black screen seen so far
+    vars.blackCount = 0;      // black screens measured
+    vars.blackWarned = false;
     // Death protection: the "GAME OVER" lettering, area measured in a 1669x933 game picture
     vars.deathRef = null;
     string deathFile = System.IO.Path.Combine(folder, "GameOver.png");
@@ -635,488 +666,738 @@ startup
 
 update
 {
-    vars.hit = false;
-    vars.startHit = false;
-    try
+    // The checks run in their own thread (setting "background", on by default), so a busy LiveSplit window cannot
+    // delay them. Settings can only be read here: the checks use these copies
+    object gate = vars.checkLock;   // the check thread and this block never change vars at the same time
+    bool optPreview = settings["preview"], optDebug = settings["debug"], optEnglish = settings["english"];
+    bool optAutoreset = settings["autoreset"], optBackground = settings["background"];
+    bool optStart = settings.StartEnabled, optSplit = settings.SplitEnabled, optReset = settings.ResetEnabled;
+    lock (gate)
     {
-        // Finished run: LiveSplit does not run the reset block then, so the reset happens here. At once if Start is
-        // pressed for a new run, or after 10 seconds if that setting is switched on (off by default)
-        if (timer.CurrentPhase == TimerPhase.Ended)
+        vars.optPreview = optPreview;
+        vars.optDebug = optDebug;
+        vars.optEnglish = optEnglish;
+        vars.optAutoreset = optAutoreset;
+        vars.optBackground = optBackground;
+        vars.optStart = optStart;
+        vars.optSplit = optSplit;
+        vars.optReset = optReset;
+        vars.hit = false;
+        vars.startHit = false;
+    }
+
+    if (vars.Check == null)
+    {
+        // Timer actions: from the check thread they are handed to the LiveSplit window as a message. Such messages
+        // are handled at once, unlike LiveSplit's own update timer, which waits while the window is busy drawing.
+        // Without the thread (setting off) the start, split and reset blocks below act as before
+        int windowThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+        System.Windows.Forms.Control window = new System.Windows.Forms.Control();
+        IntPtr windowHandle = window.Handle;   // created on the LiveSplit window thread
+        Action<string, int> act = (what, expected) =>
         {
-            bool restart = vars.restartPending;
-            vars.restartPending = false;
-            if ((DateTime)vars.endedSince == DateTime.MinValue) vars.endedSince = DateTime.Now;
-            bool timeUp = settings["autoreset"] && DateTime.Now - (DateTime)vars.endedSince >= TimeSpan.FromSeconds(10);
-            if (settings.ResetEnabled && (restart || timeUp))
+            if (System.Threading.Thread.CurrentThread.ManagedThreadId == windowThread)
             {
-                vars.endedSince = DateTime.MinValue;
-                vars.restartAfterReset = restart;
-                vars.ResetTimer(timer);
+                if (what == "split") vars.hit = true;
+                else if (what == "start") vars.startHit = true;
+                else vars.restartPending = true;
             }
-        }
-        else vars.endedSince = DateTime.MinValue;
-
-        int index = timer.CurrentSplitIndex;
-        int last = vars.lastIndex;
-        vars.lastIndex = index;
-
-        // Run time for log lines, so they can be matched with a recording of the run
-        Func<string> runTime = () =>
-        {
-            try
+            else
             {
-                dynamic livesplit = timer;
-                object time = livesplit.CurrentTime.RealTime;
-                return time == null ? "" : " at " + ((TimeSpan)time).ToString(@"h\:mm\:ss");
-            }
-            catch (Exception) { return ""; }
-        };
-
-        // New split: start again at step 1
-        if (index != last)
-        {
-            // Left without an automatic split (manual split, skip, undo or reset): log what was seen, for tuning
-            if (!(bool)vars.fired && (string)vars.rangeText != "")
-                vars.Log(string.Format("Split {0} left without automatic split{4}: {1}, lowest {2:0.00}, highest {3:0.00}",
-                    last + 1, (string)vars.rangeText, (double)vars.low, (double)vars.high, index > last ? runTime() : ""));
-            if (last < 0 && index == 0) vars.Log("Timer started");
-            else if (last >= 0 && index < 0) vars.Log("Timer reset");
-            else if (index >= 0 && index >= timer.Run.Count) vars.Log("Run finished");
-            if (index < 0) vars.cooldownUntil = DateTime.MinValue;
-            vars.fired = false;
-            vars.rangeText = "";
-            vars.step = 0;
-            vars.armed = false;
-            vars.hits = 0;
-            if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
-        }
-
-        if (DateTime.Now < (DateTime)vars.nextCheck) return true;
-        vars.nextCheck = DateTime.Now.AddMilliseconds(100);
-
-        bool report = DateTime.Now >= (DateTime)vars.nextReport;
-        if (report) vars.nextReport = DateTime.Now.AddSeconds(1);
-
-        bool preview = settings["preview"];
-        if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
-        {
-            try { System.IO.File.Delete((string)vars.currentPath); }
-            catch (Exception) { }   // still open in another program: try again later
-        }
-
-        // Settings are only readable here: switch the pictures when the language setting changes
-        bool useEnglish = settings["english"];
-        if (useEnglish != (bool)vars.english)
-        {
-            vars.SetLanguage(useEnglish);
-            vars.english = useEnglish;
-            vars.step = 0;
-            vars.armed = false;
-            vars.hits = 0;
-        }
-
-        bool running = timer.CurrentPhase == TimerPhase.Running;
-        bool debug = settings["debug"];
-        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
-
-        // Match the rules to the split names whenever the loaded splits change (typos are tolerated)
-        System.Collections.Generic.List<string> segmentNames = new System.Collections.Generic.List<string>();
-        for (int q = 0; q < timer.Run.Count; q++) segmentNames.Add(timer.Run[q].Name);
-        string signature = string.Join("|", segmentNames.ToArray());
-        if (signature != (string)vars.runSig)
-        {
-            vars.runSig = signature;
-            // Splits changed: the current split may have another rule now, so start it at step 1
-            vars.step = 0;
-            vars.armed = false;
-            vars.hits = 0;
-            int[] newMap = vars.MapRules(segmentNames);
-            vars.ruleMap = newMap;
-            var allKeys = (System.Collections.Generic.List<string[]>)vars.RuleKeys;
-            for (int w = 0; w < segmentNames.Count; w++)
-            {
-                string label = "no rule, split manually";
-                if (newMap[w] >= 0) label = "rule \"" + allKeys[newMap[w]][0] + "\"";
-                vars.Log(string.Format("Split {0} \"{1}\": {2}", w + 1, segmentNames[w], label));
-            }
-        }
-
-        using (System.Drawing.Bitmap shot = vars.Grab())
-        {
-            if (shot == null)
-            {
-                if (report && (string)vars.lastError != "region")
+                try
                 {
-                    vars.lastError = "region";
-                    vars.Log("region.txt is not set up: add a line x,y,width,height");
-                }
-                return true;
-            }
-
-            if (preview && report)
-            {
-                try { shot.Save((string)vars.currentPath, System.Drawing.Imaging.ImageFormat.Png); }
-                catch (Exception) { }   // file locked by another program: the detection goes on
-            }
-
-            byte[] live = vars.Shrink(shot);
-
-            // Start button: a highlighted button that disappears means A was pressed
-            if (System.IO.File.Exists((string)vars.startPath))
-            {
-                if (vars.startRef == null)
-                {
-                    using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes((string)vars.startPath)))
-                    using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+                    window.BeginInvoke((Action)(() =>
                     {
-                        vars.startRef = vars.Shrink(image);
-                        // The middle of the button with the word "Start": other highlighted buttons look the same
-                        System.Drawing.Rectangle word = new System.Drawing.Rectangle(
-                            image.Width * 60 / 310, image.Height * 22 / 82, image.Width * 190 / 310, image.Height * 40 / 82);
-                        using (System.Drawing.Bitmap middle = image.Clone(word, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                        lock (gate)
                         {
-                            vars.startWordRef = vars.Shrink(middle);
+                            try
+                            {
+                                var model = new LiveSplit.Model.TimerModel { CurrentState = timer };
+                                if (what == "split")
+                                {
+                                    // Only the split it was meant for (a manual split in between is not split again)
+                                    if ((bool)vars.optSplit && timer.CurrentPhase == TimerPhase.Running
+                                        && timer.CurrentSplitIndex == expected) model.Split();
+                                }
+                                else if (what == "start")
+                                {
+                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                                }
+                                else if ((bool)vars.optReset)
+                                {
+                                    // Restart: reset, then start again. Without reset the wish to restart is dropped
+                                    model.Reset();
+                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                                }
+                            }
+                            catch (Exception) { }
+                        }
+                    }));
+                }
+                catch (Exception) { }   // window already closed
+            }
+        };
+        vars.Act = act;
+
+        // One check of the picture: about ten times a second
+        Func<bool> check = () =>
+        {
+            lock (gate)
+            {
+                try
+                {
+                    int index = timer.CurrentSplitIndex;
+                    int last = vars.lastIndex;
+                    vars.lastIndex = index;
+
+                    // Run time for log lines, so they can be matched with a recording of the run
+                    Func<string> runTime = () =>
+                    {
+                        try
+                        {
+                            dynamic livesplit = timer;
+                            object time = livesplit.CurrentTime.RealTime;
+                            return time == null ? "" : " at " + ((TimeSpan)time).ToString(@"h\:mm\:ss");
+                        }
+                        catch (Exception) { return ""; }
+                    };
+
+                    // New split: start again at step 1
+                    if (index != last)
+                    {
+                        // Left without an automatic split (manual split, skip, undo or reset): log what was seen, for tuning
+                        if (!(bool)vars.fired && (string)vars.rangeText != "")
+                            vars.Log(string.Format("Split {0} left without automatic split{4}: {1}, lowest {2:0.00}, highest {3:0.00}",
+                                last + 1, (string)vars.rangeText, (double)vars.low, (double)vars.high, index > last ? runTime() : ""));
+                        if (last < 0 && index == 0) vars.Log("Timer started");
+                        else if (last >= 0 && index < 0) vars.Log("Timer reset");
+                        else if (index >= 0 && index >= timer.Run.Count) vars.Log("Run finished");
+                        if (index < 0) vars.cooldownUntil = DateTime.MinValue;
+                        vars.fired = false;
+                        vars.rangeText = "";
+                        vars.step = 0;
+                        vars.armed = false;
+                        vars.hits = 0;
+                        if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
+                    }
+
+                    if (DateTime.Now < (DateTime)vars.nextCheck) return true;
+                    vars.nextCheck = DateTime.Now.AddMilliseconds(100);
+
+                    // Pauses between checks while the timer runs: LiveSplit or the PC was busy, a picture can be missed
+                    if (timer.CurrentPhase == TimerPhase.Running)
+                    {
+                        if ((DateTime)vars.lastCheckAt != DateTime.MinValue)
+                        {
+                            double pause = (DateTime.Now - (DateTime)vars.lastCheckAt).TotalSeconds;
+                            vars.longestPause = Math.Max((double)vars.longestPause, pause);
+                            if (pause >= 1.5 && DateTime.Now >= (DateTime)vars.nextPauseWarning)
+                            {
+                                vars.Log(string.Format("Warning: no check for {0:0.0} s (LiveSplit or the PC was busy), a split can be missed", pause));
+                                vars.nextPauseWarning = DateTime.Now.AddSeconds(10);
+                            }
+                        }
+                        vars.lastCheckAt = DateTime.Now;
+                    }
+                    else vars.lastCheckAt = DateTime.MinValue;
+
+                    bool report = DateTime.Now >= (DateTime)vars.nextReport;
+                    if (report) vars.nextReport = DateTime.Now.AddSeconds(1);
+
+                    bool preview = vars.optPreview;
+                    if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
+                    {
+                        try { System.IO.File.Delete((string)vars.currentPath); }
+                        catch (Exception) { }   // still open in another program: try again later
+                    }
+
+                    // Settings are only readable here: switch the pictures when the language setting changes
+                    bool useEnglish = vars.optEnglish;
+                    if (useEnglish != (bool)vars.english)
+                    {
+                        vars.SetLanguage(useEnglish);
+                        vars.english = useEnglish;
+                        vars.step = 0;
+                        vars.armed = false;
+                        vars.hits = 0;
+                    }
+
+                    bool running = timer.CurrentPhase == TimerPhase.Running;
+                    bool debug = vars.optDebug;
+
+                    // Log the settings once and after every change, so a log sent by someone else shows how it was set up
+                    string options = "Settings: start " + ((bool)vars.optStart ? "on" : "off")
+                        + ", split " + ((bool)vars.optSplit ? "on" : "off") + ", reset " + ((bool)vars.optReset ? "on" : "off")
+                        + ", reset after finished run " + ((bool)vars.optAutoreset ? "on" : "off") + ", own thread " + ((bool)vars.optBackground ? "on" : "off")
+                        + ", English only " + (useEnglish ? "on" : "off")
+                        + ", debug " + (debug ? "on" : "off") + ", preview " + (preview ? "on" : "off");
+                    if (options != (string)vars.options)
+                    {
+                        vars.options = options;
+                        vars.Log(options);
+                    }
+                    System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+
+                    // Match the rules to the split names whenever the loaded splits change (typos are tolerated)
+                    System.Collections.Generic.List<string> segmentNames = new System.Collections.Generic.List<string>();
+                    for (int q = 0; q < timer.Run.Count; q++) segmentNames.Add(timer.Run[q].Name);
+                    string signature = string.Join("|", segmentNames.ToArray());
+                    if (signature != (string)vars.runSig)
+                    {
+                        vars.runSig = signature;
+                        // Splits changed: the current split may have another rule now, so start it at step 1
+                        vars.step = 0;
+                        vars.armed = false;
+                        vars.hits = 0;
+                        int[] newMap = vars.MapRules(segmentNames);
+                        vars.ruleMap = newMap;
+                        var allKeys = (System.Collections.Generic.List<string[]>)vars.RuleKeys;
+                        for (int w = 0; w < segmentNames.Count; w++)
+                        {
+                            string label = "no rule, split manually";
+                            if (newMap[w] >= 0) label = "rule \"" + allKeys[newMap[w]][0] + "\"";
+                            vars.Log(string.Format("Split {0} \"{1}\": {2}", w + 1, segmentNames[w], label));
                         }
                     }
-                }
-                System.Drawing.Rectangle roi = vars.Scale((System.Drawing.Rectangle)vars.startRoi, shot.Width, shot.Height);
-                if (shot.Width >= roi.Right && shot.Height >= roi.Bottom)
-                {
-                    using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+
+                    using (System.Drawing.Bitmap shot = vars.Grab())
                     {
-                        double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
-                        double wordScore = 0;
-                        System.Drawing.Rectangle wordArea = new System.Drawing.Rectangle(
-                            roi.X + roi.Width * 60 / 310, roi.Y + roi.Height * 22 / 82, roi.Width * 190 / 310, roi.Height * 40 / 82);
-                        using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                        if (shot == null)
                         {
-                            wordScore = vars.Compare((byte[])vars.startWordRef, vars.Shrink(middle));
-                        }
-                        byte[] buttonRef = (byte[])vars.startRef;
-                        if (vars.startEnglish != null)
-                        {
-                            double englishScore = vars.Compare((byte[])vars.startEnglish, vars.Shrink(button));
-                            double englishWord = 0;
-                            using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                            if (report && (string)vars.lastError != "region")
                             {
-                                englishWord = vars.Compare((byte[])vars.startEnglishWord, vars.Shrink(middle));
+                                vars.lastError = "region";
+                                vars.Log("region.txt is not set up: add a line x,y,width,height");
                             }
-                            if (startScore >= 0.90 || englishScore >= 0.90)
-                                vars.NoteLanguage(wordScore, englishWord, 0.65);
-                            if (englishScore + englishWord > startScore + wordScore)
+                            return true;
+                        }
+
+                        if (preview && report)
+                        {
+                            try { shot.Save((string)vars.currentPath, System.Drawing.Imaging.ImageFormat.Png); }
+                            catch (Exception) { }   // file locked by another program: the detection goes on
+                        }
+
+                        byte[] live = vars.Shrink(shot);
+
+                        // Black level check: how dark does a black screen get on this capture? Only evenly dark pictures
+                        // count (98 % of the pixels alike), so a night scene is not taken for a black screen
+                        bool evenlyDark = false;
+                        double level = 0;
+                        if (running)
+                        {
+                            for (int p = 0; p < live.Length; p += 4)
+                                level += live[p] + live[p + 1] + live[p + 2];
+                            level /= live.Length / 4 * 3;
+                            if (level < 24.0)
                             {
-                                startScore = englishScore;
-                                wordScore = englishWord;
-                                buttonRef = (byte[])vars.startEnglish;
+                                int alike = 0;
+                                for (int p = 0; p < live.Length; p += 4)
+                                    if (Math.Abs((live[p] + live[p + 1] + live[p + 2]) / 3.0 - level) <= 3.0) alike++;
+                                evenlyDark = alike >= live.Length / 4 * 98 / 100;
                             }
                         }
-                        if (debug && report) vars.Log(string.Format(
-                            "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65)", startScore, wordScore));
-                        if (startScore >= 0.90 && wordScore >= 0.65)
+                        if (evenlyDark)
                         {
-                            vars.startHits = (int)vars.startHits + 1;
+                            vars.blackChecks = (int)vars.blackChecks + 1;
+                            vars.blackLow = Math.Min((double)vars.blackLow, level);
                         }
                         else
                         {
-                            // If the highlight is now on the button below, the cursor only moved down
-                            double belowScore = 0;
-                            System.Drawing.Rectangle below = new System.Drawing.Rectangle(
-                                roi.X, roi.Y + roi.Height, roi.Width, roi.Height);
-                            if ((int)vars.startHits >= 2 && shot.Height >= below.Bottom)
+                            // A black screen of at least half a second is over: note how dark it was
+                            if ((int)vars.blackChecks >= 5)
                             {
-                                using (System.Drawing.Bitmap next = shot.Clone(below, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                double low = vars.blackLow;
+                                vars.blackCount = (int)vars.blackCount + 1;
+                                vars.blackBest = Math.Min((double)vars.blackBest, low);
+                                vars.Log(string.Format("Black level: black screen measured {0:0.00}", low));
+                                if (!(bool)vars.blackWarned && (int)vars.blackCount >= 3 && (double)vars.blackBest >= 1.0)
                                 {
-                                    belowScore = vars.Compare(buttonRef, vars.Shrink(next));
+                                    vars.blackWarned = true;
+                                    vars.Log(string.Format("Warning: black screens only reach {0:0.00} on this capture. {1}",
+                                        (double)vars.blackBest, (double)vars.blackBest < 6.0
+                                        ? "Steps with \"fullblack\" (below 1) cannot happen: use \"black\" in splits.txt or set the capture to full colour range"
+                                        : "Steps with \"black\" and \"fullblack\" cannot happen: check colour range and brightness of the capture"));
                                 }
                             }
-                            if ((int)vars.startHits >= 2 && belowScore >= 0.75)
-                                vars.Log("Cursor moved from Start to the button below: no timer start");
-                            else if ((int)vars.startHits >= 2)
+                            vars.blackChecks = 0;
+                            vars.blackLow = 255.0;
+                        }
+
+                        // Start button: a highlighted button that disappears means A was pressed
+                        if (System.IO.File.Exists((string)vars.startPath))
+                        {
+                            if (vars.startRef == null)
                             {
-                                // A was pressed on Start
-                                if (timer.CurrentPhase == TimerPhase.NotRunning)
+                                using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes((string)vars.startPath)))
+                                using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
                                 {
-                                    vars.startHit = true;
-                                    vars.Log("Start button pressed -> TIMER START");
+                                    vars.startRef = vars.Shrink(image);
+                                    // The middle of the button with the word "Start": other highlighted buttons look the same
+                                    System.Drawing.Rectangle word = new System.Drawing.Rectangle(
+                                        image.Width * 60 / 310, image.Height * 22 / 82, image.Width * 190 / 310, image.Height * 40 / 82);
+                                    using (System.Drawing.Bitmap middle = image.Clone(word, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                    {
+                                        vars.startWordRef = vars.Shrink(middle);
+                                    }
+                                }
+                            }
+                            System.Drawing.Rectangle roi = vars.Scale((System.Drawing.Rectangle)vars.startRoi, shot.Width, shot.Height);
+                            // The thin frame of the button makes the value drop a lot when region.txt (or the capture) is a
+                            // few pixels off. When the button looks close, nearby positions are tried and the best one counts
+                            Func<System.Drawing.Rectangle, double> buttonAt = area =>
+                            {
+                                if (area.X < 0 || area.Y < 0 || shot.Width < area.Right || shot.Height < area.Bottom) return 0.0;
+                                using (System.Drawing.Bitmap cut = shot.Clone(area, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                {
+                                    byte[] small = vars.Shrink(cut);
+                                    double value = vars.Compare((byte[])vars.startRef, small);
+                                    if (vars.startEnglish != null) value = Math.Max(value, (double)vars.Compare((byte[])vars.startEnglish, small));
+                                    return value;
+                                }
+                            };
+                            double centred = buttonAt(roi);
+                            if (centred >= 0.50 && centred < 0.90)
+                            {
+                                int stepX = Math.Max(1, roi.Width / 100), stepY = Math.Max(1, roi.Height / 30);
+                                System.Drawing.Rectangle bestArea = roi;
+                                double bestValue = centred;
+                                for (int dy = -2; dy <= 2; dy++)
+                                    for (int dx = -2; dx <= 2; dx++)
+                                    {
+                                        if (dx == 0 && dy == 0) continue;
+                                        System.Drawing.Rectangle moved = new System.Drawing.Rectangle(
+                                            roi.X + dx * stepX, roi.Y + dy * stepY, roi.Width, roi.Height);
+                                        double value = buttonAt(moved);
+                                        if (value > bestValue) { bestValue = value; bestArea = moved; }
+                                    }
+                                roi = bestArea;
+                            }
+                            if (roi.X >= 0 && roi.Y >= 0 && shot.Width >= roi.Right && shot.Height >= roi.Bottom)
+                            {
+                                using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                {
+                                    double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
+                                    double wordScore = 0;
+                                    System.Drawing.Rectangle wordArea = new System.Drawing.Rectangle(
+                                        roi.X + roi.Width * 60 / 310, roi.Y + roi.Height * 22 / 82, roi.Width * 190 / 310, roi.Height * 40 / 82);
+                                    using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                    {
+                                        wordScore = vars.Compare((byte[])vars.startWordRef, vars.Shrink(middle));
+                                    }
+                                    byte[] buttonRef = (byte[])vars.startRef;
+                                    if (vars.startEnglish != null)
+                                    {
+                                        double englishScore = vars.Compare((byte[])vars.startEnglish, vars.Shrink(button));
+                                        double englishWord = 0;
+                                        using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                        {
+                                            englishWord = vars.Compare((byte[])vars.startEnglishWord, vars.Shrink(middle));
+                                        }
+                                        if (startScore >= 0.90 || englishScore >= 0.90)
+                                            vars.NoteLanguage(wordScore, englishWord, 0.65);
+                                        if (englishScore + englishWord > startScore + wordScore)
+                                        {
+                                            startScore = englishScore;
+                                            wordScore = englishWord;
+                                            buttonRef = (byte[])vars.startEnglish;
+                                        }
+                                    }
+                                    if (debug && report) vars.Log(string.Format(
+                                        "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65)", startScore, wordScore));
+                                    if (startScore >= 0.90 && wordScore >= 0.65)
+                                    {
+                                        vars.startHits = (int)vars.startHits + 1;
+                                    }
+                                    else
+                                    {
+                                        // If the highlight is now on the button below, the cursor only moved down
+                                        double belowScore = 0;
+                                        System.Drawing.Rectangle below = new System.Drawing.Rectangle(
+                                            roi.X, roi.Y + roi.Height, roi.Width, roi.Height);
+                                        if ((int)vars.startHits >= 2 && shot.Height >= below.Bottom)
+                                        {
+                                            using (System.Drawing.Bitmap next = shot.Clone(below, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                            {
+                                                belowScore = vars.Compare(buttonRef, vars.Shrink(next));
+                                            }
+                                        }
+                                        if ((int)vars.startHits >= 2 && belowScore >= 0.75)
+                                            vars.Log("Cursor moved from Start to the button below: no timer start");
+                                        else if ((int)vars.startHits >= 2)
+                                        {
+                                            // A was pressed on Start
+                                            if (timer.CurrentPhase == TimerPhase.NotRunning)
+                                            {
+                                                vars.Act("start", -1);
+                                                vars.Log("Start button pressed -> TIMER START");
+                                            }
+                                            else
+                                            {
+                                                vars.Act("restart", -1);
+                                                vars.Log("Start button pressed while running -> RESET AND RESTART");
+                                            }
+                                        }
+                                        vars.startHits = 0;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Start the timer again right after a restart reset
+                        // If the timer was not reset (reset switched off in the settings), the wish to restart is dropped
+                        if ((bool)vars.restartAfterReset)
+                        {
+                            vars.restartAfterReset = false;
+                            if (timer.CurrentPhase == TimerPhase.NotRunning) vars.Act("start", -1);
+                        }
+
+                        // Death protection: from the Game Over screen until the loading screen after it is over,
+                        // no split step counts, so that black screen is not taken for a loading zone
+                        System.Drawing.Rectangle deathArea = vars.Scale((System.Drawing.Rectangle)vars.deathRoi, shot.Width, shot.Height);
+                        if (vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
+                        {
+                            double deathScore;
+                            using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                            {
+                                deathScore = vars.Compare((byte[])vars.deathRef, vars.Shrink(lettering));
+                                if (vars.deathRefEnglish != null)
+                                {
+                                    double englishScore = vars.Compare((byte[])vars.deathRefEnglish, vars.Shrink(lettering));
+                                    vars.NoteLanguage(deathScore, englishScore, 0.75);
+                                    deathScore = Math.Max(deathScore, englishScore);
+                                }
+                            }
+                            double total = 0;
+                            for (int p = 0; p < live.Length; p += 4)
+                                total += live[p] + live[p + 1] + live[p + 2];
+                            bool dark = total / (live.Length / 4 * 3) < 6.0;
+                            if (debug && report)
+                                vars.Log(string.Format("Debug: game over {0:0.00} (needs 0.75), brightness {1:0.00}, death state {2}",
+                                    deathScore, total / (live.Length / 4 * 3), (int)vars.deathState));
+
+                            if (deathScore >= 0.75)
+                            {
+                                vars.deathHits = (int)vars.deathHits + 1;
+                                vars.deathSeen = DateTime.Now;
+                                if ((int)vars.deathHits >= 2 && (int)vars.deathState != 1)
+                                {
+                                    vars.deathState = 1;
+                                    vars.hits = 0;
+                                    vars.Log(string.Format("Game Over screen (similarity {0:0.00}): splits paused", deathScore));
+                                }
+                            }
+                            else
+                            {
+                                vars.deathHits = 0;
+                                if ((int)vars.deathState == 1 && dark)
+                                {
+                                    vars.deathState = 2;
+                                    vars.aliveHits = 0;
+                                }
+                                else if ((int)vars.deathState == 2)
+                                {
+                                    vars.aliveHits = dark ? 0 : (int)vars.aliveHits + 1;
+                                    if ((int)vars.aliveHits >= 3)
+                                    {
+                                        vars.deathState = 0;
+                                        vars.armed = false;
+                                        vars.hits = 0;
+                                        vars.Log("Loading screen after death is over: splits active again");
+                                    }
+                                }
+                                else if ((int)vars.deathState == 1 && DateTime.Now - (DateTime)vars.deathSeen > TimeSpan.FromSeconds(15))
+                                {
+                                    vars.deathState = 0;
+                                    vars.armed = false;
+                                    vars.Log("No loading screen after Game Over: splits active again");
+                                }
+                            }
+                        }
+
+                        // Split rule of the current split: steps must happen in order
+                        int ruleIndex = -1;
+                        int[] ruleMap = (int[])vars.ruleMap;
+                        if (ruleMap != null && index >= 0 && index < ruleMap.Length) ruleIndex = ruleMap[index];
+                        // A rule with a "death" step expects the death: it is not paused
+                        bool expectsDeath = false;
+                        if (ruleIndex >= 0)
+                        {
+                            foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[ruleIndex])
+                                if (System.Array.IndexOf(alternatives, "death") >= 0) expectsDeath = true;
+                        }
+                        if (running && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
+                            && DateTime.Now >= (DateTime)vars.cooldownUntil)
+                        {
+                            var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
+                            var refs = (System.Collections.Generic.Dictionary<string, byte[]>)vars.Refs;
+                            var thresholds = (System.Collections.Generic.Dictionary<string, double>)vars.RefThreshold;
+                            string[][] rule = allRules[ruleIndex];
+                            int step = vars.step;
+                            var areas = (System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>)vars.RefAreas;
+
+                            // Similarity of a reference image with the picture, or with its area for images that have one
+                            Func<string, double> imageScore = name =>
+                            {
+                                byte[] reference;
+                                if (!refs.TryGetValue(name, out reference)) return 0.0;
+                                byte[] picture = live;
+                                System.Drawing.Rectangle measured;
+                                if (areas.TryGetValue(name, out measured))
+                                {
+                                    System.Drawing.Rectangle part = vars.Scale(measured, shot.Width, shot.Height);
+                                    if (shot.Width < part.Right || shot.Height < part.Bottom) return 0.0;
+                                    using (System.Drawing.Bitmap cut = shot.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                    {
+                                        picture = (byte[])vars.Shrink(cut);
+                                    }
+                                }
+                                double score = (double)vars.Compare(reference, picture);
+                                byte[] second;
+                                if (!((System.Collections.Generic.Dictionary<string, byte[]>)vars.EnglishRefs).TryGetValue(name, out second))
+                                    return score;
+                                double secondScore = (double)vars.Compare(second, picture);
+                                vars.NoteLanguage(score, secondScore, thresholds[name]);
+                                return Math.Max(score, secondScore);
+                            };
+
+                            // Time limit of this step: it counts from the last moment the picture of the step before was seen
+                            int limit = ((System.Collections.Generic.List<int[]>)vars.RuleLimits)[ruleIndex][step];
+                            if (limit > 0)
+                            {
+                                foreach (string before in rule[step - 1])
+                                    if (refs.ContainsKey(before) && imageScore(before) >= thresholds[before]) vars.stepStarted = DateTime.Now;
+                                if (DateTime.Now - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
+                                {
+                                    vars.Log(string.Format("Split {0}: step {1} not seen within {2} s, back to step 1", index + 1, step + 1, limit));
+                                    step = 0;
+                                    limit = 0;
+                                    vars.step = 0;
+                                    vars.armed = false;
+                                    vars.hits = 0;
+                                }
+                            }
+
+                            // A picture after "!" in the rule (for example the way back to the title screen) starts it over
+                            if (step > 0)
+                            {
+                                foreach (string cancel in ((System.Collections.Generic.List<string[]>)vars.RuleCancels)[ruleIndex])
+                                {
+                                    if (!refs.ContainsKey(cancel) || imageScore(cancel) < thresholds[cancel]) continue;
+                                    vars.Log(string.Format("Split {0}: {1} seen, back to step 1", index + 1, cancel));
+                                    step = 0;
+                                    vars.step = 0;
+                                    vars.armed = false;
+                                    vars.hits = 0;
+                                    break;
+                                }
+                            }
+
+                            bool matched = false;
+                            bool isBrightness = false;
+                            double best = 0;
+                            foreach (string alt in rule[step])
+                            {
+                                if (alt == "black" || alt == "fullblack" || alt == "white")
+                                {
+                                    // Black screen: average brightness almost 0. White screen: average brightness very high.
+                                    isBrightness = true;
+                                    double sum = 0;
+                                    for (int p = 0; p < live.Length; p += 4)
+                                        sum += live[p] + live[p + 1] + live[p + 2];
+                                    double mean = sum / (live.Length / 4 * 3);
+                                    best = mean;
+                                    if (alt == "black" && mean < 6.0) matched = true;
+                                    if (alt == "fullblack" && mean < 1.0) matched = true;   // the fade to black is over
+                                    if (alt == "white" && mean >= 215.0) matched = true;
+                                }
+                                else if (alt == "death")
+                                {
+                                    // Game Over screen currently detected
+                                    if ((int)vars.deathState == 1) { matched = true; best = 1; }
                                 }
                                 else
                                 {
-                                    vars.restartPending = true;
-                                    vars.Log("Start button pressed while running -> RESET AND RESTART");
+                                    if (!refs.ContainsKey(alt)) continue;
+                                    double score = imageScore(alt);
+                                    if (score > best) best = score;
+                                    if (score >= thresholds[alt]) matched = true;
                                 }
                             }
-                            vars.startHits = 0;
+
+                            // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (1 with "*1").
+                            // This makes several black screens in a row (loading zones) count one by one.
+                            if (matched)
+                            {
+                                if ((bool)vars.armed) vars.hits = (int)vars.hits + 1;
+                            }
+                            else
+                            {
+                                vars.armed = true;
+                                vars.hits = 0;
+                            }
+
+                            // Value range of the current step over every check (the log lines below are only once per second)
+                            string rangeText = string.Format("step {0}/{1} {2}",
+                                step + 1, rule.Length, isBrightness ? "brightness" : "similarity");
+                            if ((string)vars.rangeText != rangeText)
+                            {
+                                vars.rangeText = rangeText;
+                                vars.low = best;
+                                vars.high = best;
+                            }
+                            else
+                            {
+                                vars.low = Math.Min((double)vars.low, best);
+                                vars.high = Math.Max((double)vars.high, best);
+                            }
+
+                            int needed = ((System.Collections.Generic.List<bool[]>)vars.RuleQuick)[ruleIndex][step] ? 1 : 2;
+                            bool advance = (int)vars.hits >= needed;
+                            bool fire = false;
+                            if (advance)
+                            {
+                                vars.hits = 0;
+                                if (step + 1 >= rule.Length)
+                                {
+                                    fire = true;
+                                    vars.Act("split", index);
+                                    vars.fired = true;
+                                    vars.cooldownUntil = DateTime.Now.AddSeconds(3);
+                                }
+                                else
+                                {
+                                    vars.step = step + 1;
+                                    vars.stepStarted = DateTime.Now;
+                                    vars.armed = false;
+                                }
+                            }
+
+                            if (report || advance)
+                                vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
+                                    index + 1, step + 1, rule.Length, isBrightness ? "brightness" : "similarity", best,
+                                    advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
                         }
                     }
-                }
-            }
 
-            // Start the timer again right after a restart reset
-            // If the timer was not reset (reset switched off in the settings), the wish to restart is dropped
-            if ((bool)vars.restartAfterReset)
-            {
-                vars.restartAfterReset = false;
-                if (timer.CurrentPhase == TimerPhase.NotRunning) vars.startHit = true;
-            }
-
-            // Death protection: from the Game Over screen until the loading screen after it is over,
-            // no split step counts, so that black screen is not taken for a loading zone
-            System.Drawing.Rectangle deathArea = vars.Scale((System.Drawing.Rectangle)vars.deathRoi, shot.Width, shot.Height);
-            if (vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
-            {
-                double deathScore;
-                using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-                {
-                    deathScore = vars.Compare((byte[])vars.deathRef, vars.Shrink(lettering));
-                    if (vars.deathRefEnglish != null)
+                    // Performance: how long a check takes, reported once per minute while the timer runs
+                    double elapsed = watch.Elapsed.TotalMilliseconds;
+                    vars.checkTime = (double)vars.checkTime + elapsed;
+                    vars.checkMax = Math.Max((double)vars.checkMax, elapsed);
+                    vars.checkCount = (int)vars.checkCount + 1;
+                    if (DateTime.Now >= (DateTime)vars.nextPerformance)
                     {
-                        double englishScore = vars.Compare((byte[])vars.deathRefEnglish, vars.Shrink(lettering));
-                        vars.NoteLanguage(deathScore, englishScore, 0.75);
-                        deathScore = Math.Max(deathScore, englishScore);
+                        if (running || debug)
+                            vars.Log(string.Format("Performance: {0} checks, average {1:0} ms, slowest {2:0} ms, longest pause {3:0.0} s",
+                                (int)vars.checkCount, (double)vars.checkTime / (int)vars.checkCount, (double)vars.checkMax,
+                                (double)vars.longestPause));
+                        // Normal are about 500 checks per minute
+                        if (running && (int)vars.checkCount < 300)
+                            vars.Log("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
+                        vars.longestPause = 0.0;
+                        vars.checkTime = 0.0;
+                        vars.checkMax = 0.0;
+                        vars.checkCount = 0;
+                        vars.nextPerformance = DateTime.Now.AddSeconds(60);
                     }
                 }
-                double total = 0;
-                for (int p = 0; p < live.Length; p += 4)
-                    total += live[p] + live[p + 1] + live[p + 2];
-                bool dark = total / (live.Length / 4 * 3) < 6.0;
-                if (debug && report)
-                    vars.Log(string.Format("Debug: game over {0:0.00} (needs 0.75), brightness {1:0.00}, death state {2}",
-                        deathScore, total / (live.Length / 4 * 3), (int)vars.deathState));
-
-                if (deathScore >= 0.75)
+                catch (Exception e)
                 {
-                    vars.deathHits = (int)vars.deathHits + 1;
-                    vars.deathSeen = DateTime.Now;
-                    if ((int)vars.deathHits >= 2 && (int)vars.deathState != 1)
+                    // Never log the raw error message: it can contain local file paths
+                    string problem = e.GetType().Name;
+                    if (problem != (string)vars.lastError)
                     {
-                        vars.deathState = 1;
-                        vars.hits = 0;
-                        vars.Log(string.Format("Game Over screen (similarity {0:0.00}): splits paused", deathScore));
-                    }
-                }
-                else
-                {
-                    vars.deathHits = 0;
-                    if ((int)vars.deathState == 1 && dark)
-                    {
-                        vars.deathState = 2;
-                        vars.aliveHits = 0;
-                    }
-                    else if ((int)vars.deathState == 2)
-                    {
-                        vars.aliveHits = dark ? 0 : (int)vars.aliveHits + 1;
-                        if ((int)vars.aliveHits >= 3)
-                        {
-                            vars.deathState = 0;
-                            vars.armed = false;
-                            vars.hits = 0;
-                            vars.Log("Loading screen after death is over: splits active again");
-                        }
-                    }
-                    else if ((int)vars.deathState == 1 && DateTime.Now - (DateTime)vars.deathSeen > TimeSpan.FromSeconds(15))
-                    {
-                        vars.deathState = 0;
-                        vars.armed = false;
-                        vars.Log("No loading screen after Game Over: splits active again");
+                        vars.lastError = problem;
+                        string hint = "";
+                        if (problem == "Win32Exception") hint = " (screen capture not possible, e.g. PC locked)";
+                        if (problem == "FormatException" || problem == "IndexOutOfRangeException")
+                            hint = " (check region.txt: x,y,width,height)";
+                        vars.Log("Error: " + problem + hint);
                     }
                 }
             }
-
-            // Split rule of the current split: steps must happen in order
-            int ruleIndex = -1;
-            int[] ruleMap = (int[])vars.ruleMap;
-            if (ruleMap != null && index >= 0 && index < ruleMap.Length) ruleIndex = ruleMap[index];
-            // A rule with a "death" step expects the death: it is not paused
-            bool expectsDeath = false;
-            if (ruleIndex >= 0)
-            {
-                foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[ruleIndex])
-                    if (System.Array.IndexOf(alternatives, "death") >= 0) expectsDeath = true;
-            }
-            if (running && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
-                && DateTime.Now >= (DateTime)vars.cooldownUntil)
-            {
-                var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
-                var refs = (System.Collections.Generic.Dictionary<string, byte[]>)vars.Refs;
-                var thresholds = (System.Collections.Generic.Dictionary<string, double>)vars.RefThreshold;
-                string[][] rule = allRules[ruleIndex];
-                int step = vars.step;
-                var areas = (System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>)vars.RefAreas;
-
-                // Similarity of a reference image with the picture, or with its area for images that have one
-                Func<string, double> imageScore = name =>
-                {
-                    byte[] reference;
-                    if (!refs.TryGetValue(name, out reference)) return 0.0;
-                    byte[] picture = live;
-                    System.Drawing.Rectangle measured;
-                    if (areas.TryGetValue(name, out measured))
-                    {
-                        System.Drawing.Rectangle part = vars.Scale(measured, shot.Width, shot.Height);
-                        if (shot.Width < part.Right || shot.Height < part.Bottom) return 0.0;
-                        using (System.Drawing.Bitmap cut = shot.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-                        {
-                            picture = (byte[])vars.Shrink(cut);
-                        }
-                    }
-                    double score = (double)vars.Compare(reference, picture);
-                    byte[] second;
-                    if (!((System.Collections.Generic.Dictionary<string, byte[]>)vars.EnglishRefs).TryGetValue(name, out second))
-                        return score;
-                    double secondScore = (double)vars.Compare(second, picture);
-                    vars.NoteLanguage(score, secondScore, thresholds[name]);
-                    return Math.Max(score, secondScore);
-                };
-
-                // Time limit of this step: it counts from the last moment the picture of the step before was seen
-                int limit = ((System.Collections.Generic.List<int[]>)vars.RuleLimits)[ruleIndex][step];
-                if (limit > 0)
-                {
-                    foreach (string before in rule[step - 1])
-                        if (refs.ContainsKey(before) && imageScore(before) >= thresholds[before]) vars.stepStarted = DateTime.Now;
-                    if (DateTime.Now - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
-                    {
-                        vars.Log(string.Format("Split {0}: step {1} not seen within {2} s, back to step 1", index + 1, step + 1, limit));
-                        step = 0;
-                        limit = 0;
-                        vars.step = 0;
-                        vars.armed = false;
-                        vars.hits = 0;
-                    }
-                }
-
-                // A picture after "!" in the rule (for example the way back to the title screen) starts it over
-                if (step > 0)
-                {
-                    foreach (string cancel in ((System.Collections.Generic.List<string[]>)vars.RuleCancels)[ruleIndex])
-                    {
-                        if (!refs.ContainsKey(cancel) || imageScore(cancel) < thresholds[cancel]) continue;
-                        vars.Log(string.Format("Split {0}: {1} seen, back to step 1", index + 1, cancel));
-                        step = 0;
-                        vars.step = 0;
-                        vars.armed = false;
-                        vars.hits = 0;
-                        break;
-                    }
-                }
-
-                bool matched = false;
-                bool isBrightness = false;
-                double best = 0;
-                foreach (string alt in rule[step])
-                {
-                    if (alt == "black" || alt == "fullblack" || alt == "white")
-                    {
-                        // Black screen: average brightness almost 0. White screen: average brightness very high.
-                        isBrightness = true;
-                        double sum = 0;
-                        for (int p = 0; p < live.Length; p += 4)
-                            sum += live[p] + live[p + 1] + live[p + 2];
-                        double mean = sum / (live.Length / 4 * 3);
-                        best = mean;
-                        if (alt == "black" && mean < 6.0) matched = true;
-                        if (alt == "fullblack" && mean < 1.0) matched = true;   // the fade to black is over
-                        if (alt == "white" && mean >= 215.0) matched = true;
-                    }
-                    else if (alt == "death")
-                    {
-                        // Game Over screen currently detected
-                        if ((int)vars.deathState == 1) { matched = true; best = 1; }
-                    }
-                    else
-                    {
-                        if (!refs.ContainsKey(alt)) continue;
-                        double score = imageScore(alt);
-                        if (score > best) best = score;
-                        if (score >= thresholds[alt]) matched = true;
-                    }
-                }
-
-                // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (1 with "*1").
-                // This makes several black screens in a row (loading zones) count one by one.
-                if (matched)
-                {
-                    if ((bool)vars.armed) vars.hits = (int)vars.hits + 1;
-                }
-                else
-                {
-                    vars.armed = true;
-                    vars.hits = 0;
-                }
-
-                // Value range of the current step over every check (the log lines below are only once per second)
-                string rangeText = string.Format("step {0}/{1} {2}",
-                    step + 1, rule.Length, isBrightness ? "brightness" : "similarity");
-                if ((string)vars.rangeText != rangeText)
-                {
-                    vars.rangeText = rangeText;
-                    vars.low = best;
-                    vars.high = best;
-                }
-                else
-                {
-                    vars.low = Math.Min((double)vars.low, best);
-                    vars.high = Math.Max((double)vars.high, best);
-                }
-
-                int needed = ((System.Collections.Generic.List<bool[]>)vars.RuleQuick)[ruleIndex][step] ? 1 : 2;
-                bool advance = (int)vars.hits >= needed;
-                if (advance)
-                {
-                    vars.hits = 0;
-                    if (step + 1 >= rule.Length)
-                    {
-                        vars.hit = true;
-                        vars.fired = true;
-                        vars.cooldownUntil = DateTime.Now.AddSeconds(3);
-                    }
-                    else
-                    {
-                        vars.step = step + 1;
-                        vars.stepStarted = DateTime.Now;
-                        vars.armed = false;
-                    }
-                }
-
-                if (report || advance)
-                    vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
-                        index + 1, step + 1, rule.Length, isBrightness ? "brightness" : "similarity", best,
-                        advance ? ((bool)vars.hit ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
-            }
-        }
-
-        // Performance: how long a check takes, reported once per minute while the timer runs
-        double elapsed = watch.Elapsed.TotalMilliseconds;
-        vars.checkTime = (double)vars.checkTime + elapsed;
-        vars.checkMax = Math.Max((double)vars.checkMax, elapsed);
-        vars.checkCount = (int)vars.checkCount + 1;
-        if (DateTime.Now >= (DateTime)vars.nextPerformance)
-        {
-            if (running || debug)
-                vars.Log(string.Format("Performance: {0} checks, average {1:0} ms, slowest {2:0} ms",
-                    (int)vars.checkCount, (double)vars.checkTime / (int)vars.checkCount, (double)vars.checkMax));
-            vars.checkTime = 0.0;
-            vars.checkMax = 0.0;
-            vars.checkCount = 0;
-            vars.nextPerformance = DateTime.Now.AddSeconds(60);
-        }
+            return true;
+        };
+        vars.Check = check;
     }
-    catch (Exception e)
+
+    lock (gate)
     {
-        // Never log the raw error message: it can contain local file paths
-        string problem = e.GetType().Name;
-        if (problem != (string)vars.lastError)
+        try
         {
-            vars.lastError = problem;
-            string hint = "";
-            if (problem == "Win32Exception") hint = " (screen capture not possible, e.g. PC locked)";
-            if (problem == "FormatException" || problem == "IndexOutOfRangeException")
-                hint = " (check region.txt: x,y,width,height)";
-            vars.Log("Error: " + problem + hint);
+            // Finished run: LiveSplit does not run the reset block then, so the reset happens here. At once if Start is
+            // pressed for a new run, or after 10 seconds if that setting is switched on (off by default)
+            if (timer.CurrentPhase == TimerPhase.Ended)
+            {
+                bool restart = vars.restartPending;
+                vars.restartPending = false;
+                if ((DateTime)vars.endedSince == DateTime.MinValue) vars.endedSince = DateTime.Now;
+                bool timeUp = (bool)vars.optAutoreset && DateTime.Now - (DateTime)vars.endedSince >= TimeSpan.FromSeconds(10);
+                if ((bool)vars.optReset && (restart || timeUp))
+                {
+                    vars.endedSince = DateTime.MinValue;
+                    vars.restartAfterReset = restart;
+                    vars.ResetTimer(timer);
+                }
+            }
+            else vars.endedSince = DateTime.MinValue;
+
+            // Start or stop the check thread when the setting changes
+            bool background = (bool)vars.optBackground && !(bool)vars.noThread;
+            if (background && !(bool)vars.workerRunning)
+            {
+                vars.workerRunning = true;
+                vars.stopWorker = false;
+                Func<bool> run = vars.Check;
+                System.Threading.Thread worker = new System.Threading.Thread(() =>
+                {
+                    while (true)
+                    {
+                        bool go;
+                        lock (gate)
+                        {
+                            go = (bool)vars.optBackground && !(bool)vars.stopWorker;
+                            if (!go) vars.workerRunning = false;
+                        }
+                        if (!go) break;
+                        run();
+                        System.Threading.Thread.Sleep(10);
+                    }
+                });
+                worker.IsBackground = true;   // never keeps LiveSplit open
+                worker.Name = "OoT26 checks";
+                worker.Start();
+                vars.Log("Checks run in their own thread");
+            }
+            if (!background && (string)vars.checkMode != "window")
+            {
+                vars.checkMode = "window";
+                vars.Log("Checks run in the LiveSplit window (setting \"background\" off)");
+            }
+            if (background) vars.checkMode = "thread";
         }
+        catch (Exception) { }
+    }
+    if (!(bool)vars.optBackground || (bool)vars.noThread)
+    {
+        bool busy;
+        lock (gate) { busy = vars.workerRunning; }
+        if (!busy) vars.Check();   // the thread has stopped: check here as before
     }
     return true;
 }
+
+shutdown
+{
+    // Stop the check thread when the script is unloaded or LiveSplit closes
+    try
+    {
+        object gate = vars.checkLock;
+        lock (gate) { vars.stopWorker = true; }
+    }
+    catch (Exception) { }
+}
+
 
 reset
 {

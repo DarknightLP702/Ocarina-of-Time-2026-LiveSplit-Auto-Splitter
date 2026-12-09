@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v1.4.3
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -8,6 +8,9 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 - Optional automatic reset 10 seconds after a finished run (works since 1.4.1): switch on the script setting
   **Reset the timer 10 seconds after a finished run** (off by default). The automatic reset keeps new best times
   without asking: if a split in the run was wrong, reset by hand within the 10 seconds and do not take over the times.
+- Since 2.0.0 the pictures are checked in an own thread, so a busy LiveSplit window does not delay the checks or the
+  splits. The script setting **Check the pictures in an own thread** is on by default; switched off, the script
+  checks in the LiveSplit window like 1.4.3 and older.
 - Automatic splits for the Any% route, chosen by the split name in LiveSplit:
   Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
@@ -88,7 +91,8 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Next: tests with real runs (1.4.4), then tuning of the splits (1.4.x), OBS capture detection (1.5.0).
+Known problem in 2.0.0: the forest escape split can be missed; split it by hand then.
+Next: tests with real runs, an own Any% profile, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy
 - Only the area in `region.txt` is read. Check it before your first run.
@@ -113,8 +117,15 @@ script. If you extract a newer release into the same folder, copy your own files
 
 ## Troubleshooting
 Enable **Debug mode** in the script settings to log the start button, Game Over and brightness values every second.
-`oot26_images/log.txt` shows the version, loaded rules and images, the similarity of the current step and errors.
+`oot26_images/log.txt` shows the version, the script settings (since 2.0.0), loaded rules and images, the similarity of
+the current step and errors.
 Split lines include the run time.
+Lines starting with `Black level` show how dark black screens get on your capture (since 2.0.0). A warning appears if
+they stay too bright for the `black` or `fullblack` steps; check the colour range of your capture then.
+`Warning: no check for ... s` or `far fewer checks than normal` (since 2.0.0) means that LiveSplit was not able to
+look at the screen often enough, usually because the PC was busy (for example while recording). Pictures that are only
+visible for a few seconds can be missed then. If these warnings appear with the own thread switched off, switch it on.
+The log line `Checks run in their own thread` shows that the thread is used.
 A missing image is logged as `Missing image: name.png`.
 If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.
 After a reload, the last log with detection data is kept as `log_previous.txt`.

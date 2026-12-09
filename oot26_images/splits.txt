@@ -16,7 +16,9 @@
 kokiri | sword | schwert = kokirisword:0.85*1
 escape | forestescape = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
 wachter | waechter | guard | letter | brief = ZeldasLetter
-chicken | cucco | huhn | huehn = PotionBottle, death, black
+# Chickens: bottle, then the death within 90 seconds (under a minute in the route), then the black screen.
+# Without the limit a Game Over much later in the run would split
+chicken | cucco | huhn | huehn = PotionBottle, death<90, black
 saria = SariasSong
 bomb = BombBag
 dins | dinsfire | dinsfeuer = DinsFire
@@ -28,16 +30,20 @@ schattentempel | schatten | shadowtemple | shadow = FriedhofBanner:0.80 / Shadow
 boots | hover = HoverBoots
 bongo = white
 # Hookshot item, then Fire Temple = 5th loading zone after the Hookshot
-hookshot | grappling | grapple = Hookshot
+hookshot | grappling | grapple = Hookshot:0.85
 feuertempel | firetemple = black, black, black, black, black
-hammer | megaton = MegatonHammer
-bow | bogen | fairy = FairyBow
-schild | shield = MirrorShieldNight:0.70 / MirrorShieldDay:0.70 / MirrorShieldAlmostNight:0.70 / MirrorShieldDusk:0.70
+# Item pictures look alike (Link holds the item up): thresholds set between the real moment and the most similar
+# other scene of a whole recorded run (2026-12-09)
+hammer | megaton = MegatonHammer:0.85
+bow | bogen | fairy = FairyBow:0.90
+schild | shield = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 twinrova | twin = white
-handschuh | gauntlet = GoldenGauntlets
+handschuh | gauntlet = GoldenGauntlets:0.85
 # Trials: room image, then the white screen
-element | pruefung | trial = TrialsDummy:0.55, white
+element | pruefung | trial = TrialsDummy:0.70, white
 # Turm / Tower: no rule yet, stays manual
-ganon1 | ganon 1 = Ganon:0.60
-flucht | collapse | castle = Collapse:0.60, black
-end | ende = GanonEnd:0.55
+# Ganon 1: picture of the old version, or the long white screen after Ganondorf is defeated
+ganon1 | ganon 1 = Ganon:0.60 / white
+flucht | collapse | castle = Collapse:0.70, black
+# End: the last picture is only visible for a moment, so one matching check is enough
+end | ende = GanonEnd:0.72*1

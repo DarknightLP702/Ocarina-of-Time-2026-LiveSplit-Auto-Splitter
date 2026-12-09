@@ -3,6 +3,53 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.0.0 – Own Thread Update (2026-12-09)
+- Known problem: the forest escape (Escape) split can be missed; split it by hand then. A fix is planned.
+- Released without a live test in the game; tested with the LiveSplit engine and replays of recorded runs.
+- The log shows the script settings once and after every change, to make logs from testers easier to read.
+- Black level check: while the timer runs, every black screen of at least half a second is logged with its darkness.
+  If three black screens never reach 1, the log warns once that `fullblack` (and above 6 also `black`) cannot happen
+  on this capture. Only evenly dark pictures count. Tested in replays: recordings measured 0.00 to 0.05 without a
+  warning, copies with artificially raised black gave the warnings. Not tried live or on another capture setup.
+- Pause warning: the log warns if no check happened for 1.5 s or more while the timer runs (at most every 10 s) and if
+  a minute had fewer than 300 checks. The `Performance` line shows the longest pause. It does not prevent the pauses.
+  Reason: in a recorded run on 2026-12-08 the Kokiri Sword split was missed during a pause of about 5 s. Tested with an
+  artificially slowed copy of the script; not tried live.
+- Own thread for the checks (new setting **Check the pictures in an own thread**, on by default): screen capture and
+  comparison no longer run in LiveSplit's update timer, which got no turn for up to 14 s in live runs on 2026-12-08
+  while the timer was running (pauses always began about 38 s after the start). Start, split and restart are handed to
+  the LiveSplit window as a message, so they are not delayed either; a split only happens if LiveSplit is still on the
+  split it was found for. Switched off, the script works like before. Tested: engine test scenarios 0 to 7 give the same
+  results as before with the setting on and off, a new scenario checks start, split, repeated split, restart, split
+  switched off and switching the setting from another thread; replay of the 2026-12-08 recording splits Kokiri Sword at
+  the same frame as before. Not tried live yet.
+- Split tuning from a whole recorded run (a public Switch 2 Any% run, about 1:44, English game text, game version 1.0.0 physical): every
+  picture was compared with the whole video. Each one matches its real moment clearly (0.80 to 0.96), but the item
+  pictures also match other item scenes up to 0.84, so the thresholds were raised: Fairy Bow 0.90, Mirror Shield 0.88,
+  Hookshot, Megaton Hammer and Golden Gauntlets 0.85, Trials room 0.70, Collapse 0.70, end picture 0.72 with one check.
+  Ganon 1 now also splits at the long white screen after Ganondorf (the old picture never matched in this version).
+  Replay of the whole run in its own route order (Cucco and Fire Temple skipped): automatic start and all 19 other
+  splits at the right moment, no wrong split. Before: Cucco, Bow, Mirror Shield and the end split at wrong moments,
+  Ganon 1 never. Cucco: the death must now come within 90 seconds after the bottle (`death<90`; under a minute in the
+  route). Replay of that run from the bottle (19:38) over a Game Over 1:18 h later: back to step 1 after 90 s, no split.
+  The case with a death inside the 90 s was not in the recording. Only checked on this one recording: the user's own capture (German game text) may give lower values.
+- Start button tolerates a capture a few pixels off: when the button looks close (0.50 or more), positions up to about
+  4 pixels away are also compared and the best one counts. Reason: in a second public run (the Any% world record,
+  about 1:41, English) the button reached only 0.75 at the measured place, 0.98 just 2 pixels higher, so the timer
+  never started. Now it starts at the same frame as the runner's timer; gymnast's run still starts at the same frame.
+- `region.txt` is read again only when the file changes, not ten times a second. The settings copies for the check
+  thread are now written under the lock like everything else.
+- Second whole-run replay (world record run, its route: Cucco and Fire Temple skipped, Escape moved on by hand): start
+  and the 18 other automatic splits at the right moment, no wrong split; Hookshot, Hammer, Bow, Mirror Shield,
+  Twinrova, Trials and the end split within 0.0 to 0.7 s of the runner's own splits. Escape was missed (0.56 once;
+  the climb pictures also reach 0.51 to 0.55 at wrong places). A picture of the cave exit after the climb matched
+  0.99 across both runs with no false hit above 0.63, but it comes from someone else's video and is not included.
+- Test tools: the replay can skip splits a video's route does not have (`-Skip`); new `scan.ps1` lists where each
+  reference picture matches over a whole video.
+- German game text checked in replays of screenshot sequences from 2026-12-03 (about one picture per second): five
+  walk-ins to the Shadow Temple split, going back to the title screen did not split, the Game Over screen paused the
+  splits (0.84) and they became active again. The automatic start was not covered by these sequences.
+
 ## v1.4.3 – License Update (2026-12-04)
 - License changed from MIT to GPL-3.0-only for the code and text from this version on. Versions up to 1.4.2 stay
   under MIT. The pictures are not covered by the license.
@@ -136,14 +183,24 @@ a fundamental change of how the game is detected (for example memory reading) th
 ## Planned
 | Version | Plan |
 |---|---|
-| 1.4.4 | Test with real runs: automatic reset, restart and German game text in play; fix what shows up |
-| 1.4.5 | Tuning of the splits up to the Shadow Temple (more margin for the forest escape and the English Game Over) |
-| 1.4.6 and later 1.4.x | Test and tune the splits after the Shadow Temple, one section of the route at a time |
-| 1.5.0 | Detect the game capture used in OBS automatically |
-| 1.6.0 | Further game languages |
-| 2.0.0 | Memory reading for emulators (Lichii) |
+| 2.0.0 | Current release: checks in an own thread, Any% split tuning from recorded runs, black level check and pause warning in the log |
+| 2.0.1 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
+| 2.0.2 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
+| 2.1.0 | Direct capture from capture cards through a helper DLL. Fallback order: shared, exclusive, OBS, screen capture |
+| 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
+| 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
+| 2.4.0 | Child Dungeons. Load removal only if the category rules ask for it |
+| 2.5.0 | All Dungeons |
+| 2.6.0 | 100% |
+| 2.7.0 | Further game languages |
+| 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
+| 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
+| 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |
+| 4.x | Further categories; All Gold Skulltulas from 4.6.0 |
+| 5.0.0 | Everything for the game that is physically possible, with all capture cards |
 
-Ideas without a version: a rule for the Tower split, a Fire Temple detection that does not rely on counting black
-screens, keeping your own images and settings when updating.
+Ideas without a version: an iPad (or other device) as display through a LiveSplit One server connection, memory
+reading for the Lichii emulator (unverified), a rule for the Tower split, a Fire Temple detection that does not rely
+on counting black screens, keeping your own images and settings when updating, a capture card diagnostic tool.
 
 The plan can change. Versions can move or be merged. There are no fixed dates.
