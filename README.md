@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.1
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -94,7 +94,7 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Known problem in 2.0.0: the forest escape split can be missed; split it by hand then.
+Known problem in 2.0.1: the forest escape split can be missed; split it by hand then.
 Next: tests with real runs, an own Any% profile, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy

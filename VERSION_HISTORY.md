@@ -3,7 +3,7 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
-## v2.0.1 – in development (not released)
+## v2.0.1 – Live Run Fix Update (2026-12-10)
 Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and Twitch VOD):
 - Fire Temple split 1:42 too early: the short fade (under 1 s) in the Death Mountain Crater intro was counted as the
   5th loading zone. New step option `>seconds`: `black>1.5` only counts a black screen that lasts 1.5 s without a break.
@@ -17,7 +17,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
   the real moment and never above 0.6 before it.
 - Checked: engine test (all scenarios as before, own thread on and off), replay of a made-up video (4 long black
   screens, 1 short, 1 long: split at the 5th long one, 1.5 s in), replay of the world record run from Shadow Temple to
-  Hookshot (all splits at the same moments as with 2.0.0). Not checked live yet.
+  Hookshot (all splits at the same moments as with 2.0.0). Released on the user's decision before a live test of these fixes.
 
 ## v2.0.0 – Own Thread Update (2026-12-09)
 - Known problem: the forest escape (Escape) split can be missed; split it by hand then. A fix is planned.
@@ -199,9 +199,10 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 ## Planned
 | Version | Plan |
 |---|---|
-| 2.0.0 | Current release: checks in an own thread, Any% split tuning from recorded runs, black level check and pause warning in the log |
-| 2.0.1 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
-| 2.0.2 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
+| 2.0.0 | Released: checks in an own thread, Any% split tuning from recorded runs, black level check and pause warning in the log |
+| 2.0.1 | Current release: fixes from the first live run (Fire Temple counts only long black screens, Shadow Temple thresholds, Cucco without death) |
+| 2.0.2 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
+| 2.0.3 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
 | 2.1.0 | Direct capture from capture cards through a helper DLL. Fallback order: shared, exclusive, OBS, screen capture |
 | 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
 | 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
