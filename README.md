@@ -62,19 +62,22 @@ Your screen size, window position or scaling may differ from this example, so al
 `oot26_images/splits.txt` has one rule per line: `words from the split name = steps`.
 A step is an image from the same folder (name without `.png`), `black` for a black screen, `fullblack` for a completely
 black one (the end of the fade, used by the Shadow Temple since 1.4.0) or `white` for a white screen.
-The word `death` is the Game Over screen. Steps must happen in order, then the split fires. Example (Chickens):
-the bottle image, then the death, then the next black screen splits. Deaths pause all other rules until the
-loading screen after them is over.
+The word `death` is the Game Over screen. Steps must happen in order, then the split fires. Example (Chickens,
+since 2.0.1): the bottle image, then the next loading zone splits. Deaths pause all rules without a `death` step until
+the loading screen after them is over.
 
 ```
-chicken = PotionBottle, death, black
+chicken = PotionBottle, black>1.5
 ```
 
 Every step must disappear once before it counts, so loading zones are counted one by one:
 
 ```
-firetemple = black, black, black, black, black
+firetemple = black>1.5, black>1.5, black>1.5, black>1.5, black>1.5
 ```
+
+`black>1.5` (since 2.0.1) means the black screen must last at least 1.5 seconds without a break. Loading zones are
+black for about 3 seconds, short fades in cutscenes (for example the Death Mountain Crater intro) are not counted.
 
 Alternatives for one step are written `image1 / image2`, an own threshold as `image:0.85` (default `0.80`).
 A time limit is written `black<20`: the step must happen within 20 seconds after the step before it, otherwise the

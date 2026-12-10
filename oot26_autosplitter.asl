@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.0.0 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.0.1 - split rules from splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -24,7 +24,7 @@ startup
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
 
-    string version = "2.0.0";   // used for the log and the backup folder
+    string version = "2.0.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -288,6 +288,7 @@ startup
     var ruleLimits = new System.Collections.Generic.List<int[]>();   // seconds per step, 0 = no time limit
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
     var ruleQuick = new System.Collections.Generic.List<bool[]>();   // true = this step needs only one hit
+    var ruleHolds = new System.Collections.Generic.List<double[]>(); // seconds a step must be seen without a break
     var refThreshold = new System.Collections.Generic.Dictionary<string, double>();
     string rulesFile = System.IO.Path.Combine(folder, "splits.txt");
     if (!System.IO.File.Exists(rulesFile))
@@ -337,6 +338,7 @@ startup
             string[][] steps = new string[stepTexts.Length][];
             int[] limits = new int[stepTexts.Length];
             bool[] quick = new bool[stepTexts.Length];
+            double[] holds = new double[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
             {
                 // "step<20": the step must happen within 20 seconds after the step before it
@@ -346,6 +348,18 @@ startup
                 {
                     quick[n] = true;
                     stepText = stepText.Replace("*1", "");
+                }
+                // "step>1.5": the step must be seen without a break for at least 1.5 seconds (a short fade does not count)
+                var holdMatch = System.Text.RegularExpressions.Regex.Match(stepText, @">\s*([0-9]+(\.[0-9]+)?)");
+                if (holdMatch.Success)
+                {
+                    holds[n] = double.Parse(holdMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    stepText = stepText.Remove(holdMatch.Index, holdMatch.Length);
+                }
+                else if (stepText.Contains(">"))
+                {
+                    log("splits.txt line " + lineNumber + ": minimum time needs seconds after >, ignored");
+                    stepText = stepText.Replace(">", "");
                 }
                 int less = stepText.IndexOf('<');
                 if (less >= 0)
@@ -391,6 +405,7 @@ startup
             ruleLimits.Add(limits);
             ruleCancels.Add(cancels.ToArray());
             ruleQuick.Add(quick);
+            ruleHolds.Add(holds);
         }
     }
 
@@ -504,6 +519,8 @@ startup
     vars.RuleLimits = ruleLimits;
     vars.RuleCancels = ruleCancels;
     vars.RuleQuick = ruleQuick;
+    vars.RuleHolds = ruleHolds;
+    vars.matchSince = DateTime.MinValue;      // first check of the current unbroken match
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
     var refAreas = new System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>();
@@ -1229,7 +1246,11 @@ update
                             // This makes several black screens in a row (loading zones) count one by one.
                             if (matched)
                             {
-                                if ((bool)vars.armed) vars.hits = (int)vars.hits + 1;
+                                if ((bool)vars.armed)
+                                {
+                                    if ((int)vars.hits == 0) vars.matchSince = DateTime.Now;
+                                    vars.hits = (int)vars.hits + 1;
+                                }
                             }
                             else
                             {
@@ -1253,7 +1274,10 @@ update
                             }
 
                             int needed = ((System.Collections.Generic.List<bool[]>)vars.RuleQuick)[ruleIndex][step] ? 1 : 2;
-                            bool advance = (int)vars.hits >= needed;
+                            // "step>1.5": the match must also have lasted that long (short fades in cutscenes do not count)
+                            double hold = ((System.Collections.Generic.List<double[]>)vars.RuleHolds)[ruleIndex][step];
+                            bool advance = (int)vars.hits >= needed
+                                && (hold <= 0 || (DateTime.Now - (DateTime)vars.matchSince).TotalSeconds >= hold);
                             bool fire = false;
                             if (advance)
                             {

@@ -3,6 +3,22 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.0.1 – in development (not released)
+Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and Twitch VOD):
+- Fire Temple split 1:42 too early: the short fade (under 1 s) in the Death Mountain Crater intro was counted as the
+  5th loading zone. New step option `>seconds`: `black>1.5` only counts a black screen that lasts 1.5 s without a break.
+  The Fire Temple rule now uses it for all five loading zones (loading zones in the run: 3-5 s black).
+- Shadow Temple not split: the "Graveyard" banner reached only 0.67 and the entrance view 0.82 (two checks in a row
+  above 0.80 were needed). Thresholds now 0.62 for the banner and 0.72 for the entrance views; other area banners such
+  as Kakariko scored 0.09. The time limit (`fullblack<70`) and the cancel on the title screen stay.
+- Cucco not split: the rule waited for a death after the bottle (`PotionBottle, death<90, black`), but on the user's
+  file there is no death after the Cucco. New rule (user's decision): `PotionBottle, black>1.5`, the first loading
+  zone after the bottle (in the run 7 s after it, about 12 s before the user's own split). The bottle scored 0.93 at
+  the real moment and never above 0.6 before it.
+- Checked: engine test (all scenarios as before, own thread on and off), replay of a made-up video (4 long black
+  screens, 1 short, 1 long: split at the 5th long one, 1.5 s in), replay of the world record run from Shadow Temple to
+  Hookshot (all splits at the same moments as with 2.0.0). Not checked live yet.
+
 ## v2.0.0 – Own Thread Update (2026-12-09)
 - Known problem: the forest escape (Escape) split can be missed; split it by hand then. A fix is planned.
 - Released without a live test in the game; tested with the LiveSplit engine and replays of recorded runs.

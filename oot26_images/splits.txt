@@ -13,25 +13,28 @@
 # - Time limit: "black<20" must happen within 20 seconds after the step before, otherwise the rule starts over.
 # - Cancel: "steps ! image" starts the rule over when the image is seen (default threshold 0.85).
 # - Speed: a step needs two matching checks in a row. With "*1" (for example image:0.85*1) one is enough.
+# - Minimum time: "black>1.5" must be seen without a break for 1.5 seconds (short fades in cutscenes do not count).
 kokiri | sword | schwert = kokirisword:0.85*1
 escape | forestescape = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
 wachter | waechter | guard | letter | brief = ZeldasLetter
-# Chickens: bottle, then the death within 90 seconds (under a minute in the route), then the black screen.
-# Without the limit a Game Over much later in the run would split
-chicken | cucco | huhn | huehn = PotionBottle, death<90, black
+# Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
+# nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long)
+chicken | cucco | huhn | huehn = PotionBottle, black>1.5
 saria = SariasSong
 bomb = BombBag
 dins | dinsfire | dinsfeuer = DinsFire
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within
 # 70 seconds. Black screens without one of these before them do not count. Going back to the title screen
-# (for example to reset the jump height) starts the rule over
-schattentempel | schatten | shadowtemple | shadow = FriedhofBanner:0.80 / ShadowEntranceWarp:0.80 / ShadowEntranceWalk:0.80, fullblack<70 ! TitleConfirm:0.85
+# (for example to reset the jump height) starts the rule over. Live run 2026-12-10: the banner reached 0.67 and the
+# entrance view 0.82 (other area banners like Kakariko: 0.09), so the thresholds are lower than the default
+schattentempel | schatten | shadowtemple | shadow = FriedhofBanner:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
 # Hover Boots item, then the white screen after Bongo Bongo
 boots | hover = HoverBoots
 bongo = white
-# Hookshot item, then Fire Temple = 5th loading zone after the Hookshot
+# Hookshot item, then Fire Temple = 5th loading zone after the Hookshot. Loading zones are black for 3 s and more;
+# the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple = Hookshot:0.85
-feuertempel | firetemple = black, black, black, black, black
+feuertempel | firetemple = black>1.5, black>1.5, black>1.5, black>1.5, black>1.5
 # Item pictures look alike (Link holds the item up): thresholds set between the real moment and the most similar
 # other scene of a whole recorded run (2026-12-09)
 hammer | megaton = MegatonHammer:0.85
