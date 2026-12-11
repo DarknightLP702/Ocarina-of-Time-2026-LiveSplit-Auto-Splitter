@@ -3,8 +3,8 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
-## Unreleased – Single Monitor Update (2026-12-11, for issue #2)
-Not released yet: the script still calls itself 2.0.1. For issue #2 (one monitor: OBS projector and LiveSplit cover
+## v2.0.2 – Single Monitor Update (2026-12-11)
+Contribution by David Krammer (pull request #3), released on the user's decision. For issue #2 (one monitor: OBS projector and LiveSplit cover
 each other; automatic start not detected with a USB capture card).
 - Window capture: `region.txt` can name a window (`window: Projector`, a part of its title) instead of an area of the
   screen. The window itself is read (Windows function PrintWindow with "render full content", Windows 8.1 or newer),
@@ -250,9 +250,10 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | Version | Plan |
 |---|---|
 | 2.0.0 | Released: checks in an own thread, Any% split tuning from recorded runs, black level check and pause warning in the log |
-| 2.0.1 | Current release: fixes from the first live run (Fire Temple counts only long black screens, Shadow Temple thresholds, Cucco without death) |
-| 2.0.2 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
-| 2.0.3 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
+| 2.0.1 | Released: fixes from the first live run (Fire Temple counts only long black screens, Shadow Temple thresholds, Cucco without death) |
+| 2.0.2 | Current release: single monitor setups (window capture for an OBS projector, tolerant Start button, new debug lines). Not tested on Windows with a real OBS projector yet; issue #2 stays open until a tester confirms |
+| 2.0.3 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
+| 2.0.4 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
 | 2.1.0 | Direct capture from capture cards through a helper DLL. Fallback order: shared, exclusive, OBS, screen capture |
 | 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
 | 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
