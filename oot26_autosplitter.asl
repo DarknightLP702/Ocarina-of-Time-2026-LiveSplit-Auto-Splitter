@@ -2,8 +2,9 @@
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
-//   region.txt       game picture on screen: x,y,width,height
+//   region.txt       game picture on screen: x,y,width,height, or a window: "window: part of its title"
 //   _current.png     preview image, only saved while enabled in the script settings
+//   _start_area.png  the place where the Start button is looked for, saved together with the preview image
 //   splits.txt       which split uses which images (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop; starts the timer when shown
@@ -23,6 +24,7 @@ startup
     settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
+    settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
     string version = "2.0.1";   // used for the log and the backup folder
 
@@ -103,6 +105,7 @@ startup
     {
         System.IO.File.Delete(System.IO.Path.Combine(folder, "log.txt"));
         System.IO.File.Delete(System.IO.Path.Combine(folder, "_current.png"));
+        System.IO.File.Delete(System.IO.Path.Combine(folder, "_start_area.png"));
     }
     catch (Exception) { }
 
@@ -131,59 +134,321 @@ startup
             "#   Lichii:                     114,56,1691,951",
             "#   Fullscreen game:            0,0,1920,1080",
             "#   OBS fullscreen projector on a second 1920x1080 monitor right of the primary: 1920,0,1920,1080",
+            "# One monitor only: capture a window instead of an area of the screen. Other windows (LiveSplit too)",
+            "# may then cover it; it only must not be minimized. Write a part of its title after \"window:\".",
+            "#   OBS windowed projector:     window: Projector",
+            "# The game picture is the largest 16:9 area in the middle of the window, as OBS shows it. For other",
+            "# windows add a second line x,y,width,height: the game picture inside the window (without title bar).",
             ""
         });
     }
 
-    // Check region.txt once and explain problems in the log
-    try
+    // region.txt: an area of the screen (x,y,width,height), or "window: part of a window title" to capture that
+    // window itself. An optional second line x,y,width,height is then the game picture inside the window
+    string areaWindow = null;                                             // null = an area of the screen
+    System.Drawing.Rectangle areaRect = System.Drawing.Rectangle.Empty;   // empty = not set
+    Func<string> readArea = () =>
     {
+        string window = null;
+        System.Drawing.Rectangle rect = System.Drawing.Rectangle.Empty;
+        string problem = null;
         foreach (string raw in System.IO.File.ReadAllLines(areaFile))
         {
             string line = raw.Trim();
             if (line == "" || line.StartsWith("#")) continue;
+            System.Text.RegularExpressions.Match named = System.Text.RegularExpressions.Regex.Match(
+                line, @"^window\s*[:=](.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (named.Success && window == null)
+            {
+                window = named.Groups[1].Value.Trim();
+                if (window == "")
+                {
+                    problem = "region.txt is invalid: write a part of the window title after \"window:\"";
+                    break;
+                }
+                continue;   // the game picture inside the window may follow
+            }
             string[] p = line.Split(',');
             int x, y, w, h;
             if (p.Length != 4 || !int.TryParse(p[0].Trim(), out x) || !int.TryParse(p[1].Trim(), out y)
                 || !int.TryParse(p[2].Trim(), out w) || !int.TryParse(p[3].Trim(), out h) || w <= 0 || h <= 0)
-                log("region.txt is invalid: expected x,y,width,height with whole numbers, width and height above 0");
-            else
-            {
-                log(string.Format("Capture region: {0},{1},{2},{3}", x, y, w, h));
-                if (!System.Windows.Forms.SystemInformation.VirtualScreen.Contains(new System.Drawing.Rectangle(x, y, w, h)))
-                    log("Warning: region.txt reaches outside the screens (or Windows scaling is not 100%): check the preview");
-                if (Math.Abs((double)w / h - 16.0 / 9.0) > 0.09)
-                    log("Warning: the region is not 16:9, it may include borders: check the preview");
-            }
+                problem = "region.txt is invalid: expected x,y,width,height with whole numbers, width and height above 0";
+            else if (window != null && (x < 0 || y < 0))
+                problem = "region.txt is invalid: x and y inside a window cannot be below 0";
+            else rect = new System.Drawing.Rectangle(x, y, w, h);
             break;
         }
+        areaWindow = problem == null ? window : null;
+        areaRect = problem == null ? rect : System.Drawing.Rectangle.Empty;
+        return problem;
+    };
+
+    // Window capture needs a few Windows functions (user32.dll). A script cannot declare them, so they are defined
+    // in a small in-memory assembly. Nothing is written to disk
+    Func<IntPtr, IntPtr, string, string, IntPtr> findWindowEx = null;
+    Func<IntPtr, System.Text.StringBuilder, int, int> getWindowText = null;
+    Func<IntPtr, uint[], uint> getWindowProcess = null;
+    Func<IntPtr, bool> isWindow = null;
+    Func<IntPtr, bool> isWindowVisible = null;
+    Func<IntPtr, bool> isIconic = null;
+    Func<IntPtr, int[], bool> getWindowRect = null;
+    Func<IntPtr, int[], bool> getClientRect = null;
+    Func<IntPtr, int[], bool> clientToScreen = null;
+    Func<IntPtr, IntPtr, uint, bool> printWindow = null;
+    Func<IntPtr, IntPtr> setThreadDpi = null;
+    string nativeError = null;
+    try
+    {
+        System.Reflection.Emit.TypeBuilder nativeType = System.AppDomain.CurrentDomain.DefineDynamicAssembly(
+                new System.Reflection.AssemblyName("OoT26Native"), System.Reflection.Emit.AssemblyBuilderAccess.Run)
+            .DefineDynamicModule("OoT26Native")
+            .DefineType("User32", System.Reflection.TypeAttributes.Public | System.Reflection.TypeAttributes.Class);
+        Action<string, System.Type, System.Type[]> import = (name, result, parameters) =>
+        {
+            System.Reflection.Emit.MethodBuilder method = nativeType.DefinePInvokeMethod(name, "user32.dll",
+                System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static
+                    | System.Reflection.MethodAttributes.PinvokeImpl | System.Reflection.MethodAttributes.HideBySig,
+                System.Reflection.CallingConventions.Standard, result, parameters,
+                System.Runtime.InteropServices.CallingConvention.Winapi, System.Runtime.InteropServices.CharSet.Unicode);
+            method.SetImplementationFlags(method.GetMethodImplementationFlags() | System.Reflection.MethodImplAttributes.PreserveSig);
+        };
+        import("FindWindowExW", typeof(IntPtr), new System.Type[] { typeof(IntPtr), typeof(IntPtr), typeof(string), typeof(string) });
+        import("GetWindowTextW", typeof(int), new System.Type[] { typeof(IntPtr), typeof(System.Text.StringBuilder), typeof(int) });
+        import("GetWindowThreadProcessId", typeof(uint), new System.Type[] { typeof(IntPtr), typeof(uint[]) });
+        import("IsWindow", typeof(bool), new System.Type[] { typeof(IntPtr) });
+        import("IsWindowVisible", typeof(bool), new System.Type[] { typeof(IntPtr) });
+        import("IsIconic", typeof(bool), new System.Type[] { typeof(IntPtr) });
+        import("GetWindowRect", typeof(bool), new System.Type[] { typeof(IntPtr), typeof(int[]) });
+        import("GetClientRect", typeof(bool), new System.Type[] { typeof(IntPtr), typeof(int[]) });
+        import("ClientToScreen", typeof(bool), new System.Type[] { typeof(IntPtr), typeof(int[]) });
+        import("PrintWindow", typeof(bool), new System.Type[] { typeof(IntPtr), typeof(IntPtr), typeof(uint) });
+        import("SetThreadDpiAwarenessContext", typeof(IntPtr), new System.Type[] { typeof(IntPtr) });
+        System.Type user32 = nativeType.CreateType();
+        findWindowEx = (Func<IntPtr, IntPtr, string, string, IntPtr>)Delegate.CreateDelegate(
+            typeof(Func<IntPtr, IntPtr, string, string, IntPtr>), user32.GetMethod("FindWindowExW"));
+        getWindowText = (Func<IntPtr, System.Text.StringBuilder, int, int>)Delegate.CreateDelegate(
+            typeof(Func<IntPtr, System.Text.StringBuilder, int, int>), user32.GetMethod("GetWindowTextW"));
+        getWindowProcess = (Func<IntPtr, uint[], uint>)Delegate.CreateDelegate(
+            typeof(Func<IntPtr, uint[], uint>), user32.GetMethod("GetWindowThreadProcessId"));
+        isWindow = (Func<IntPtr, bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, bool>), user32.GetMethod("IsWindow"));
+        isWindowVisible = (Func<IntPtr, bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, bool>), user32.GetMethod("IsWindowVisible"));
+        isIconic = (Func<IntPtr, bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, bool>), user32.GetMethod("IsIconic"));
+        getWindowRect = (Func<IntPtr, int[], bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, int[], bool>), user32.GetMethod("GetWindowRect"));
+        getClientRect = (Func<IntPtr, int[], bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, int[], bool>), user32.GetMethod("GetClientRect"));
+        clientToScreen = (Func<IntPtr, int[], bool>)Delegate.CreateDelegate(typeof(Func<IntPtr, int[], bool>), user32.GetMethod("ClientToScreen"));
+        printWindow = (Func<IntPtr, IntPtr, uint, bool>)Delegate.CreateDelegate(
+            typeof(Func<IntPtr, IntPtr, uint, bool>), user32.GetMethod("PrintWindow"));
+        setThreadDpi = (Func<IntPtr, IntPtr>)Delegate.CreateDelegate(
+            typeof(Func<IntPtr, IntPtr>), user32.GetMethod("SetThreadDpiAwarenessContext"));
+    }
+    catch (Exception e) { nativeError = e.GetType().Name; }
+
+    // Check region.txt once and explain problems in the log
+    string loadProblem = "";
+    try
+    {
+        string problem = readArea();
+        if (problem != null)
+        {
+            log(problem);
+            loadProblem = problem;
+        }
+        else if (areaWindow != null)
+        {
+            log("Capture window: title contains \"" + areaWindow + "\", game picture: " + (areaRect.IsEmpty
+                ? "largest 16:9 area in the middle of the window"
+                : string.Format("{0},{1},{2},{3} inside the window", areaRect.X, areaRect.Y, areaRect.Width, areaRect.Height)));
+            if (nativeError != null)
+                log("Warning: window capture is not possible here (" + nativeError + "): use an area of the screen in region.txt");
+        }
+        else if (!areaRect.IsEmpty)
+        {
+            log(string.Format("Capture region: {0},{1},{2},{3}", areaRect.X, areaRect.Y, areaRect.Width, areaRect.Height));
+            if (!System.Windows.Forms.SystemInformation.VirtualScreen.Contains(areaRect))
+                log("Warning: region.txt reaches outside the screens (or Windows scaling is not 100%): check the preview");
+        }
+        if (problem == null && !areaRect.IsEmpty && Math.Abs((double)areaRect.Width / areaRect.Height - 16.0 / 9.0) > 0.09)
+            log("Warning: the region is not 16:9, it may include borders: check the preview");
     }
     catch (Exception e) { log("region.txt could not be checked: " + e.GetType().Name); }
 
+    // The first visible window whose title contains the text (LiveSplit's own windows never count). A window that
+    // is not minimized is preferred
+    uint own = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+    Func<string, IntPtr> findWindow = part =>
+    {
+        IntPtr minimized = IntPtr.Zero;
+        IntPtr handle = IntPtr.Zero;
+        for (int n = 0; n < 5000; n++)
+        {
+            handle = findWindowEx(IntPtr.Zero, handle, null, null);   // next top-level window
+            if (handle == IntPtr.Zero) break;
+            if (!isWindowVisible(handle)) continue;
+            System.Text.StringBuilder title = new System.Text.StringBuilder(512);
+            getWindowText(handle, title, title.Capacity);
+            if (title.ToString().IndexOf(part, StringComparison.OrdinalIgnoreCase) < 0) continue;
+            uint[] process = new uint[1];
+            getWindowProcess(handle, process);
+            if (process[0] == own) continue;
+            if (!isIconic(handle)) return handle;
+            if (minimized == IntPtr.Zero) minimized = handle;
+        }
+        return minimized;
+    };
+
+    // Why nothing was captured (null = a picture was captured); the checks write it to the log once
+    string captureNote = null;
+    Func<string> captureProblem = () => captureNote;
+    IntPtr windowHandle = IntPtr.Zero;
+    DateTime nextWindowSearch = DateTime.MinValue;
+    string windowSeen = "";   // size of the window as last written to the log
+    DateTime nextWindowLog = DateTime.MinValue;
+    bool dpiCalls = true;     // false once Windows turned out to be too old for them
+
+    // Picture of a window, taken from the window itself and not from the screen: it does not matter what covers it.
+    // PrintWindow with "render full content" (Windows 8.1 and newer) also works for windows drawn by the graphics
+    // card, like an OBS projector. A minimized window has no picture
+    Func<System.Drawing.Bitmap> grabWindow = () =>
+    {
+        if (nativeError != null)
+        {
+            captureNote = "Window capture is not possible here (" + nativeError + "): use an area of the screen in region.txt";
+            return null;
+        }
+        if (windowHandle != IntPtr.Zero && !isWindow(windowHandle)) windowHandle = IntPtr.Zero;   // window closed
+        if (windowHandle == IntPtr.Zero)
+        {
+            if (DateTime.Now >= nextWindowSearch)
+            {
+                nextWindowSearch = DateTime.Now.AddSeconds(1);
+                windowHandle = findWindow(areaWindow);
+                windowSeen = "";
+            }
+            if (windowHandle == IntPtr.Zero)
+            {
+                captureNote = "No window with \"" + areaWindow + "\" in its title: open it (see region.txt). Waiting for it";
+                return null;
+            }
+        }
+        if (isIconic(windowHandle))
+        {
+            captureNote = "The window \"" + areaWindow + "\" is minimized: nothing can be captured. Restore it; other windows may cover it";
+            return null;
+        }
+
+        // Sizes in real pixels, also with Windows scaling above 100 % (Windows 10 1607 and newer; older: as before)
+        IntPtr oldDpi = IntPtr.Zero;
+        if (dpiCalls)
+        {
+            try
+            {
+                oldDpi = setThreadDpi(new IntPtr(-4));
+                if (oldDpi == IntPtr.Zero) oldDpi = setThreadDpi(new IntPtr(-3));
+            }
+            catch (Exception) { dpiCalls = false; }
+        }
+        try
+        {
+            int[] outer = new int[4];    // left, top, right, bottom on the screen, with title bar and borders
+            int[] inner = new int[4];    // 0, 0, width, height of the content
+            int[] origin = new int[2];   // where the content starts on the screen
+            if (!getWindowRect(windowHandle, outer) || !getClientRect(windowHandle, inner)
+                || !clientToScreen(windowHandle, origin) || inner[2] <= 0 || inner[3] <= 0
+                || outer[2] - outer[0] <= 0 || outer[3] - outer[1] <= 0)
+            {
+                captureNote = "The window \"" + areaWindow + "\" has no visible content";
+                return null;
+            }
+            System.Drawing.Rectangle content = new System.Drawing.Rectangle(
+                origin[0] - outer[0], origin[1] - outer[1], inner[2], inner[3]);
+
+            // Game picture inside the content: as set in region.txt, or the largest 16:9 area in the middle
+            // (an OBS projector shows its picture as large as it fits, centred)
+            System.Drawing.Rectangle picture = areaRect;
+            if (picture.IsEmpty)
+            {
+                int w = content.Width, h = (int)Math.Round(content.Width * 9.0 / 16.0);
+                if (h > content.Height)
+                {
+                    h = content.Height;
+                    w = (int)Math.Round(content.Height * 16.0 / 9.0);
+                }
+                picture = new System.Drawing.Rectangle((content.Width - w) / 2, (content.Height - h) / 2, w, h);
+            }
+            else if (picture.Right > content.Width || picture.Bottom > content.Height)
+            {
+                captureNote = string.Format("The area in region.txt does not fit into the window \"{0}\" (its content is {1}x{2})",
+                    areaWindow, content.Width, content.Height);
+                return null;
+            }
+            picture.Offset(content.Location);
+
+            using (System.Drawing.Bitmap whole = new System.Drawing.Bitmap(
+                outer[2] - outer[0], outer[3] - outer[1], System.Drawing.Imaging.PixelFormat.Format32bppRgb))
+            {
+                bool printed;
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(whole))
+                {
+                    IntPtr dc = g.GetHdc();
+                    try { printed = printWindow(windowHandle, dc, 2); }   // 2 = PW_RENDERFULLCONTENT
+                    finally { g.ReleaseHdc(dc); }
+                }
+                picture.Intersect(new System.Drawing.Rectangle(0, 0, whole.Width, whole.Height));
+                if (!printed || picture.Width <= 0 || picture.Height <= 0)
+                {
+                    captureNote = "The window \"" + areaWindow + "\" could not be captured";
+                    return null;
+                }
+                string seen = string.Format("content {0}x{1}, game picture {2},{3},{4},{5}", content.Width, content.Height,
+                    picture.X - content.X, picture.Y - content.Y, picture.Width, picture.Height);
+                if (seen != windowSeen && DateTime.Now >= nextWindowLog)   // not ten lines a second while it is resized
+                {
+                    windowSeen = seen;
+                    nextWindowLog = DateTime.Now.AddSeconds(2);
+                    log("Window \"" + areaWindow + "\" found: " + seen + " (check the preview)");
+                }
+                captureNote = null;
+                return whole.Clone(picture, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            }
+        }
+        finally
+        {
+            if (oldDpi != IntPtr.Zero)
+            {
+                try { setThreadDpi(oldDpi); }
+                catch (Exception) { }
+            }
+        }
+    };
+
     // region.txt is read again only when the file changes (not ten times a second)
     DateTime areaStamp = DateTime.MinValue;
-    System.Drawing.Rectangle captureArea = System.Drawing.Rectangle.Empty;
+    string areaProblem = null;
     Func<System.Drawing.Bitmap> grab = () =>
     {
         DateTime stamp = System.IO.File.GetLastWriteTimeUtc(areaFile);
         if (stamp != areaStamp)
         {
-            System.Drawing.Rectangle readArea = System.Drawing.Rectangle.Empty;
-            foreach (string raw in System.IO.File.ReadAllLines(areaFile))
-            {
-                string line = raw.Trim();
-                if (line == "" || line.StartsWith("#")) continue;
-                string[] p = line.Split(',');
-                readArea = new System.Drawing.Rectangle(
-                    int.Parse(p[0].Trim()), int.Parse(p[1].Trim()), int.Parse(p[2].Trim()), int.Parse(p[3].Trim()));
-                break;
-            }
-            captureArea = readArea;   // an invalid line throws above: it is read again on the next check
+            areaProblem = readArea();   // a file that cannot be read throws: it is read again on the next check
             areaStamp = stamp;
+            windowHandle = IntPtr.Zero;
+            nextWindowSearch = DateTime.MinValue;
         }
-        if (captureArea.IsEmpty) return null;   // not configured: capture nothing
+        if (areaProblem != null)
         {
-            System.Drawing.Rectangle r = captureArea;
+            captureNote = areaProblem;
+            return null;
+        }
+        if (areaWindow != null) return grabWindow();
+        if (areaRect.IsEmpty)
+        {
+            // not configured: capture nothing
+            captureNote = "region.txt is not set up: add a line x,y,width,height (or window: part of a window title)";
+            return null;
+        }
+        captureNote = null;
+        {
+            System.Drawing.Rectangle r = areaRect;
             System.Drawing.Bitmap shot = new System.Drawing.Bitmap(
                 r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
             try
@@ -503,6 +768,172 @@ startup
             Math.Max(1, (int)Math.Round(area.Width * width / 1669.0)),
             Math.Max(1, (int)Math.Round(area.Height * height / 933.0)));
 
+    // Grey values of a picture drawn at the given size. The pixel data is copied in one go (much faster than GetPixel)
+    Func<System.Drawing.Image, int, int, double[]> grey = (image, width, height) =>
+    {
+        double[] result = new double[width * height];
+        using (System.Drawing.Bitmap small = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+        {
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(small))
+            using (System.Drawing.Imaging.ImageAttributes edges = new System.Drawing.Imaging.ImageAttributes())
+            {
+                edges.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);   // no dark rim at the borders
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                g.DrawImage(image, new System.Drawing.Rectangle(0, 0, width, height), 0, 0, image.Width, image.Height,
+                    System.Drawing.GraphicsUnit.Pixel, edges);
+            }
+            System.Drawing.Imaging.BitmapData data = small.LockBits(new System.Drawing.Rectangle(0, 0, width, height),
+                System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            try
+            {
+                byte[] bytes = new byte[data.Stride * height];
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        int i = y * data.Stride + x * 3;
+                        result[y * width + x] = (bytes[i] + bytes[i + 1] + bytes[i + 2]) / 3.0;
+                    }
+            }
+            finally { small.UnlockBits(data); }
+        }
+        return result;
+    };
+
+    // Wider search for the Start button: a capture that crops, shifts or shrinks the picture shows the button at
+    // another place or in another size than measured (4 % smaller or larger is enough to miss it). Its grey picture
+    // is looked for up to 5 % of the picture width and 8 % of the picture height away from the measured place, in
+    // sizes from 85 % to 115 %. Result: x, y, width, height of the best place in the picture and how well it fits
+    // there (-1..1); null = no place could be compared
+    var buttonShapes = new System.Collections.Generic.Dictionary<string, double[]>();   // the button in grey, per size
+    Func<System.Drawing.Bitmap, string, System.Drawing.Rectangle, double[]> findButton = (shot, file, measured) =>
+    {
+        if (buttonShapes.Count > 300) buttonShapes.Clear();
+        // The button in grey at a size: average 0 and length 1, so a product with the picture gives the fit
+        Func<int, int, double[]> shapeFor = (w, h) =>
+        {
+            string key = file + "|" + w + "x" + h;
+            double[] shape;
+            if (buttonShapes.TryGetValue(key, out shape)) return shape;
+            using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
+            using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
+            {
+                shape = grey(image, w, h);
+            }
+            double mean = 0, length = 0;
+            for (int i = 0; i < shape.Length; i++) mean += shape[i];
+            mean /= shape.Length;
+            for (int i = 0; i < shape.Length; i++)
+            {
+                shape[i] -= mean;
+                length += shape[i] * shape[i];
+            }
+            length = Math.Sqrt(length);
+            for (int i = 0; i < shape.Length; i++) shape[i] = length > 0 ? shape[i] / length : 0;
+            buttonShapes[key] = shape;
+            return shape;
+        };
+
+        // The grey picture that is searched, with running totals of its values and their squares: the sum over any
+        // area then takes four look-ups
+        double[] picture = null, total = null, squares = null;
+        int width = 0, height = 0, stride = 0;
+        Action<System.Drawing.Image, int, int> use = (image, w, h) =>
+        {
+            width = w;
+            height = h;
+            stride = w + 1;
+            picture = grey(image, w, h);
+            total = new double[stride * (h + 1)];
+            squares = new double[stride * (h + 1)];
+            for (int y = 0; y < h; y++)
+            {
+                double rowTotal = 0, rowSquares = 0;
+                for (int x = 0; x < w; x++)
+                {
+                    double value = picture[y * w + x];
+                    rowTotal += value;
+                    rowSquares += value * value;
+                    total[(y + 1) * stride + x + 1] = total[y * stride + x + 1] + rowTotal;
+                    squares[(y + 1) * stride + x + 1] = squares[y * stride + x + 1] + rowSquares;
+                }
+            }
+        };
+        Func<double[], int, int, int, int, double> fit = (shape, w, h, left, top) =>
+        {
+            if (left < 0 || top < 0 || left + w > width || top + h > height) return -1.0;
+            double count = w * h;
+            double sum = total[(top + h) * stride + left + w] - total[top * stride + left + w]
+                - total[(top + h) * stride + left] + total[top * stride + left];
+            double spread = squares[(top + h) * stride + left + w] - squares[top * stride + left + w]
+                - squares[(top + h) * stride + left] + squares[top * stride + left] - sum * sum / count;
+            if (spread < count) return -1.0;   // an even area (black screen) fits nothing
+            double product = 0;
+            for (int y = 0; y < h; y++)
+            {
+                int row = (top + y) * width + left, shapeRow = y * w;
+                for (int x = 0; x < w; x++) product += shape[shapeRow + x] * picture[row + x];
+            }
+            return product / Math.Sqrt(spread);
+        };
+        // Every place around a centre for one size; the best one of all calls is kept
+        double bestFit = -1.0;
+        int bestW = 0, bestH = 0, bestLeft = 0, bestTop = 0;
+        Action<int, int, double, double, int, int> scan = (w, h, centreX, centreY, rangeX, rangeY) =>
+        {
+            double[] shape = shapeFor(w, h);
+            int left = (int)Math.Round(centreX - w / 2.0), top = (int)Math.Round(centreY - h / 2.0);
+            for (int dy = -rangeY; dy <= rangeY; dy++)
+                for (int dx = -rangeX; dx <= rangeX; dx++)
+                {
+                    double value = fit(shape, w, h, left + dx, top + dy);
+                    if (value <= bestFit) continue;
+                    bestFit = value;
+                    bestW = w;
+                    bestH = h;
+                    bestLeft = left + dx;
+                    bestTop = top + dy;
+                }
+        };
+
+        // Step 1: a small copy of the picture (button about 62 pixels wide), 7 sizes, every place
+        double by = Math.Min(1.0, 62.0 / measured.Width);
+        use(shot, Math.Max(1, (int)Math.Round(shot.Width * by)), Math.Max(1, (int)Math.Round(shot.Height * by)));
+        double fx = (double)width / shot.Width, fy = (double)height / shot.Height;
+        for (int size = 85; size <= 115; size += 5)
+            scan(Math.Max(4, (int)Math.Round(measured.Width * fx * size / 100.0)), Math.Max(3, (int)Math.Round(measured.Height * fy * size / 100.0)),
+                (measured.X + measured.Width / 2.0) * fx, (measured.Y + measured.Height / 2.0) * fy,
+                (int)Math.Round(width * 0.05), (int)Math.Round(height * 0.08));
+        if (bestFit < 0) return null;
+        double[] rough = new double[] { bestLeft / fx, bestTop / fy, bestW / fx, bestH / fy, bestFit };
+        if (bestFit < 0.50) return rough;   // nothing like the button here: no need to look closer
+
+        // Step 2: the surroundings of that place in a larger copy (button about 155 pixels wide). The thin frame of
+        // the button only fits when place and size are right to the pixel: every width within 6 % with the height
+        // in proportion, then the height on its own (a region that is too high or too wide changes only one of them)
+        System.Drawing.Rectangle around = System.Drawing.Rectangle.FromLTRB((int)Math.Floor(rough[0]), (int)Math.Floor(rough[1]),
+            (int)Math.Ceiling(rough[0] + rough[2]), (int)Math.Ceiling(rough[1] + rough[3]));
+        around.Inflate(around.Width / 8, around.Height / 3);
+        around.Intersect(new System.Drawing.Rectangle(0, 0, shot.Width, shot.Height));
+        by = Math.Min(1.0, 155.0 / measured.Width);
+        using (System.Drawing.Bitmap cut = shot.Clone(around, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+        {
+            use(cut, Math.Max(1, (int)Math.Round(around.Width * by)), Math.Max(1, (int)Math.Round(around.Height * by)));
+        }
+        double gx = (double)width / around.Width, gy = (double)height / around.Height;
+        double middleX = (rough[0] + rough[2] / 2.0 - around.X) * gx, middleY = (rough[1] + rough[3] / 2.0 - around.Y) * gy;
+        double roughW = rough[2] * gx, roughH = rough[3] * gy;
+        bestFit = -1.0;
+        for (int w = (int)Math.Floor(roughW * 0.94); w <= (int)Math.Ceiling(roughW * 1.06); w++)
+            scan(Math.Max(4, w), Math.Max(3, (int)Math.Round(w * roughH / roughW)), middleX, middleY, 4, 3);
+        if (bestFit < 0) return rough;
+        int fineW = bestW, fineH = bestH;
+        double fineX = bestLeft + bestW / 2.0, fineY = bestTop + bestH / 2.0;
+        for (int h = Math.Max(3, fineH - 3); h <= fineH + 3; h++)
+            if (h != fineH) scan(fineW, h, fineX, fineY, 1, 2);
+        return new double[] { around.X + bestLeft / gx, around.Y + bestTop / gy, bestW / gx, bestH / gy, bestFit };
+    };
+
     // Reset from the update block (needed for a finished run)
     Action<LiveSplit.Model.LiveSplitState> resetTimer = state =>
         new LiveSplit.Model.TimerModel { CurrentState = state }.Reset();
@@ -511,6 +942,9 @@ startup
     vars.Scale = scale;
     vars.Log = log;
     vars.Grab = grab;
+    vars.CaptureProblem = captureProblem;
+    vars.captureLogged = loadProblem;   // capture problem as last written to the log
+    vars.FindButton = findButton;
     vars.Shrink = shrink;
     vars.Compare = compare;
     vars.MapRules = mapRules;
@@ -529,6 +963,7 @@ startup
     vars.stepStarted = DateTime.MinValue;     // when the current step of a rule began
     vars.RefThreshold = refThreshold;
     vars.currentPath = System.IO.Path.Combine(folder, "_current.png");
+    vars.startAreaPath = System.IO.Path.Combine(folder, "_start_area.png");
     vars.ruleMap = null;
     vars.runSig = "";
     vars.step = 0;
@@ -584,6 +1019,7 @@ startup
     vars.startPath = System.IO.Path.Combine(folder, "start.png");
     vars.startRef = null;
     vars.startWordRef = null;
+    vars.startSize = new System.Drawing.Size(310, 82);   // size of start.png
     vars.startHit = false;
     vars.startHits = 0;
     vars.restartPending = false;
@@ -591,6 +1027,10 @@ startup
     vars.endedSince = DateTime.MinValue;
     // Area of the Start button, measured in a 1669x933 game picture; scaled to the captured size
     vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
+    // Place where the wider search found the button (setting "widestart"), also in a 1669x933 picture; empty = none
+    vars.startPlace = System.Drawing.Rectangle.Empty;
+    vars.startSeenAt = System.Drawing.Rectangle.Empty;   // where the Start button was seen at the last hit
+    vars.nextStartSearch = DateTime.MinValue;
 
     // Language of the game text. German pictures are in oot26_images, English ones with the same name in
     // oot26_images/en. Automatic (default): both are compared and the better one counts. While "English game
@@ -688,6 +1128,7 @@ update
     object gate = vars.checkLock;   // the check thread and this block never change vars at the same time
     bool optPreview = settings["preview"], optDebug = settings["debug"], optEnglish = settings["english"];
     bool optAutoreset = settings["autoreset"], optBackground = settings["background"];
+    bool optWideStart = settings["widestart"];
     bool optStart = settings.StartEnabled, optSplit = settings.SplitEnabled, optReset = settings.ResetEnabled;
     lock (gate)
     {
@@ -696,6 +1137,7 @@ update
         vars.optEnglish = optEnglish;
         vars.optAutoreset = optAutoreset;
         vars.optBackground = optBackground;
+        vars.optWideStart = optWideStart;
         vars.optStart = optStart;
         vars.optSplit = optSplit;
         vars.optReset = optReset;
@@ -827,6 +1269,11 @@ update
                         try { System.IO.File.Delete((string)vars.currentPath); }
                         catch (Exception) { }   // still open in another program: try again later
                     }
+                    if (!preview && report && System.IO.File.Exists((string)vars.startAreaPath))
+                    {
+                        try { System.IO.File.Delete((string)vars.startAreaPath); }
+                        catch (Exception) { }
+                    }
 
                     // Settings are only readable here: switch the pictures when the language setting changes
                     bool useEnglish = vars.optEnglish;
@@ -847,6 +1294,7 @@ update
                         + ", split " + ((bool)vars.optSplit ? "on" : "off") + ", reset " + ((bool)vars.optReset ? "on" : "off")
                         + ", reset after finished run " + ((bool)vars.optAutoreset ? "on" : "off") + ", own thread " + ((bool)vars.optBackground ? "on" : "off")
                         + ", English only " + (useEnglish ? "on" : "off")
+                        + ", wider start search " + ((bool)vars.optWideStart ? "on" : "off")
                         + ", debug " + (debug ? "on" : "off") + ", preview " + (preview ? "on" : "off");
                     if (options != (string)vars.options)
                     {
@@ -881,12 +1329,20 @@ update
                     {
                         if (shot == null)
                         {
-                            if (report && (string)vars.lastError != "region")
+                            // Not set up, window closed or minimized: say why once, and again when the reason changes
+                            string why = vars.CaptureProblem();
+                            if (why == null) why = "Nothing captured";
+                            if (report && why != (string)vars.captureLogged)
                             {
-                                vars.lastError = "region";
-                                vars.Log("region.txt is not set up: add a line x,y,width,height");
+                                vars.captureLogged = why;
+                                vars.Log(why);
                             }
                             return true;
+                        }
+                        if ((string)vars.captureLogged != "")
+                        {
+                            vars.captureLogged = "";
+                            vars.Log("The game picture is captured again");
                         }
 
                         if (preview && report)
@@ -950,6 +1406,7 @@ update
                                 using (System.Drawing.Bitmap image = new System.Drawing.Bitmap(stream))
                                 {
                                     vars.startRef = vars.Shrink(image);
+                                    vars.startSize = image.Size;
                                     // The middle of the button with the word "Start": other highlighted buttons look the same
                                     System.Drawing.Rectangle word = new System.Drawing.Rectangle(
                                         image.Width * 60 / 310, image.Height * 22 / 82, image.Width * 190 / 310, image.Height * 40 / 82);
@@ -960,6 +1417,7 @@ update
                                 }
                             }
                             System.Drawing.Rectangle roi = vars.Scale((System.Drawing.Rectangle)vars.startRoi, shot.Width, shot.Height);
+                            System.Drawing.Rectangle measured = roi;
                             // The thin frame of the button makes the value drop a lot when region.txt (or the capture) is a
                             // few pixels off. When the button looks close, nearby positions are tried and the best one counts
                             Func<System.Drawing.Rectangle, double> buttonAt = area =>
@@ -973,65 +1431,199 @@ update
                                     return value;
                                 }
                             };
-                            double centred = buttonAt(roi);
-                            if (centred >= 0.50 && centred < 0.90)
+                            double nearValue = 0;   // value at the place "near" gave back last
+                            Func<System.Drawing.Rectangle, double, System.Drawing.Rectangle> near = (area, value) =>
                             {
-                                int stepX = Math.Max(1, roi.Width / 100), stepY = Math.Max(1, roi.Height / 30);
-                                System.Drawing.Rectangle bestArea = roi;
-                                double bestValue = centred;
+                                int stepX = Math.Max(1, area.Width / 100), stepY = Math.Max(1, area.Height / 30);
+                                System.Drawing.Rectangle bestArea = area;
+                                double bestValue = value;
                                 for (int dy = -2; dy <= 2; dy++)
                                     for (int dx = -2; dx <= 2; dx++)
                                     {
                                         if (dx == 0 && dy == 0) continue;
                                         System.Drawing.Rectangle moved = new System.Drawing.Rectangle(
-                                            roi.X + dx * stepX, roi.Y + dy * stepY, roi.Width, roi.Height);
-                                        double value = buttonAt(moved);
-                                        if (value > bestValue) { bestValue = value; bestArea = moved; }
+                                            area.X + dx * stepX, area.Y + dy * stepY, area.Width, area.Height);
+                                        double movedValue = buttonAt(moved);
+                                        if (movedValue > bestValue) { bestValue = movedValue; bestArea = moved; }
                                     }
-                                roi = bestArea;
-                            }
-                            if (roi.X >= 0 && roi.Y >= 0 && shot.Width >= roi.Right && shot.Height >= roi.Bottom)
+                                nearValue = bestValue;
+                                return bestArea;
+                            };
+                            // Values at a place: the button, the word in its middle, and 1 if the English picture fits
+                            // better. null = the place is not inside the picture
+                            Func<System.Drawing.Rectangle, double[]> valuesAt = area =>
                             {
-                                using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                if (area.X < 0 || area.Y < 0 || shot.Width < area.Right || shot.Height < area.Bottom) return null;
+                                using (System.Drawing.Bitmap button = shot.Clone(area, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                                 {
-                                    double startScore = vars.Compare((byte[])vars.startRef, vars.Shrink(button));
-                                    double wordScore = 0;
-                                    System.Drawing.Rectangle wordArea = new System.Drawing.Rectangle(
-                                        roi.X + roi.Width * 60 / 310, roi.Y + roi.Height * 22 / 82, roi.Width * 190 / 310, roi.Height * 40 / 82);
-                                    using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                    byte[] buttonLive = vars.Shrink(button);
+                                    double startScore = vars.Compare((byte[])vars.startRef, buttonLive);
+                                    byte[] wordLive;
+                                    System.Drawing.Size startSize = (System.Drawing.Size)vars.startSize;
+                                    if (area.Size == startSize)
                                     {
-                                        wordScore = vars.Compare((byte[])vars.startWordRef, vars.Shrink(middle));
-                                    }
-                                    byte[] buttonRef = (byte[])vars.startRef;
-                                    if (vars.startEnglish != null)
-                                    {
-                                        double englishScore = vars.Compare((byte[])vars.startEnglish, vars.Shrink(button));
-                                        double englishWord = 0;
+                                        System.Drawing.Rectangle wordArea = new System.Drawing.Rectangle(
+                                            area.X + area.Width * 60 / 310, area.Y + area.Height * 22 / 82, area.Width * 190 / 310, area.Height * 40 / 82);
                                         using (System.Drawing.Bitmap middle = shot.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                                         {
-                                            englishWord = vars.Compare((byte[])vars.startEnglishWord, vars.Shrink(middle));
+                                            wordLive = vars.Shrink(middle);
                                         }
+                                    }
+                                    else
+                                    {
+                                        // The button has another size than start.png (smaller or larger capture): bring it to
+                                        // that size first and cut the word out there. Cut out of the capture directly, the
+                                        // word area is rounded to whole pixels, which moves and stretches the thin letters
+                                        // (made-up frames: word 0.62 at a 960 pixels wide capture, where 0.65 is needed)
+                                        using (System.Drawing.Bitmap sized = new System.Drawing.Bitmap(
+                                            startSize.Width, startSize.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                        {
+                                            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(sized))
+                                            {
+                                                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                                                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                                                g.DrawImage(button, new System.Drawing.Rectangle(0, 0, startSize.Width, startSize.Height));
+                                            }
+                                            System.Drawing.Rectangle wordArea = new System.Drawing.Rectangle(startSize.Width * 60 / 310,
+                                                startSize.Height * 22 / 82, startSize.Width * 190 / 310, startSize.Height * 40 / 82);
+                                            using (System.Drawing.Bitmap middle = sized.Clone(wordArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                            {
+                                                wordLive = vars.Shrink(middle);
+                                            }
+                                        }
+                                    }
+                                    double wordScore = vars.Compare((byte[])vars.startWordRef, wordLive);
+                                    double english = 0;
+                                    if (vars.startEnglish != null)
+                                    {
+                                        double englishScore = vars.Compare((byte[])vars.startEnglish, buttonLive);
+                                        double englishWord = vars.Compare((byte[])vars.startEnglishWord, wordLive);
                                         if (startScore >= 0.90 || englishScore >= 0.90)
                                             vars.NoteLanguage(wordScore, englishWord, 0.65);
                                         if (englishScore + englishWord > startScore + wordScore)
                                         {
                                             startScore = englishScore;
                                             wordScore = englishWord;
-                                            buttonRef = (byte[])vars.startEnglish;
+                                            english = 1;
                                         }
                                     }
+                                    return new double[] { startScore, wordScore, english };
+                                }
+                            };
+                            double centred = buttonAt(roi);
+                            // Setting "widestart": a place the wider search found before is checked as well
+                            bool wideStart = vars.optWideStart;
+                            System.Drawing.Rectangle learned = (System.Drawing.Rectangle)vars.startPlace;
+                            if (wideStart && !learned.IsEmpty)
+                            {
+                                System.Drawing.Rectangle other = vars.Scale(learned, shot.Width, shot.Height);
+                                double value = buttonAt(other);
+                                if (value > centred)
+                                {
+                                    centred = value;
+                                    roi = other;
+                                }
+                            }
+                            if (centred >= 0.50 && centred < 0.90) roi = near(roi, centred);
+                            double[] values = valuesAt(roi);
+                            bool startSeen = values != null && values[0] >= 0.90 && values[1] >= 0.65;
+                            // Not seen at a known place: look in a wider area, also a bit smaller and larger. With the
+                            // setting the result is used for the start; in debug mode it is only written to the log
+                            bool searched = false;
+                            string wideText = "";
+                            if (!startSeen && ((wideStart && DateTime.Now >= (DateTime)vars.nextStartSearch) || (debug && report)))
+                            {
+                                vars.nextStartSearch = DateTime.Now.AddMilliseconds(running || !learned.IsEmpty ? 1000 : 300);
+                                double[] place = null;
+                                try { place = vars.FindButton(shot, (string)vars.startPath, measured); }
+                                catch (Exception) { }   // the extra search must never stop the checks of the splits
+                                wideText = string.Format(", wider area: nothing (fit {0:0.00})", place == null ? 0.0 : place[4]);
+                                if (place != null && place[4] >= 0.60)
+                                {
+                                    System.Drawing.Rectangle found = new System.Drawing.Rectangle(
+                                        (int)Math.Round(place[0]), (int)Math.Round(place[1]),
+                                        Math.Max(1, (int)Math.Round(place[2])), Math.Max(1, (int)Math.Round(place[3])));
+                                    // The last pixel: move and resize the place by one pixel as long as the value rises
+                                    double value = buttonAt(found);
+                                    for (int round = 0; round < 4 && value < 0.97; round++)
+                                    {
+                                        System.Drawing.Rectangle bestArea = found;
+                                        double bestValue = value;
+                                        for (int change = 0; change < 8; change++)
+                                        {
+                                            int sign = change % 2 == 0 ? 1 : -1;
+                                            System.Drawing.Rectangle changed = new System.Drawing.Rectangle(
+                                                found.X + (change < 2 ? sign : 0), found.Y + (change / 2 == 1 ? sign : 0),
+                                                found.Width + (change / 2 == 2 ? sign : 0), found.Height + (change / 2 == 3 ? sign : 0));
+                                            if (changed.Width < 4 || changed.Height < 4) continue;
+                                            double changedValue = buttonAt(changed);
+                                            if (changedValue > bestValue) { bestValue = changedValue; bestArea = changed; }
+                                        }
+                                        if (bestValue <= value) break;
+                                        found = bestArea;
+                                        value = bestValue;
+                                    }
+                                    double[] foundValues = valuesAt(found);
+                                    if (foundValues != null)
+                                    {
+                                        bool foundSeen = foundValues[0] >= 0.90 && foundValues[1] >= 0.65;
+                                        // Place and size as in a 1669x933 picture, so logs of different captures can be compared
+                                        wideText = string.Format(", wider area: {0:0.00}, word {1:0.00} at {2:+0;-0;0},{3:+0;-0;0} px, size {4:0}x{5:0} %{6}",
+                                            foundValues[0], foundValues[1], (found.X - measured.X) * 1669.0 / shot.Width,
+                                            (found.Y - measured.Y) * 933.0 / shot.Height,
+                                            100.0 * found.Width / measured.Width, 100.0 * found.Height / measured.Height,
+                                            wideStart || !foundSeen ? "" : " (not used: the setting for the wider search is off)");
+                                        if (wideStart && foundSeen)
+                                        {
+                                            roi = found;
+                                            values = foundValues;
+                                            startSeen = true;
+                                            searched = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if (values != null)
+                            {
+                                using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                                {
+                                    double startScore = values[0], wordScore = values[1];
+                                    byte[] buttonRef = values[2] > 0 ? (byte[])vars.startEnglish : (byte[])vars.startRef;
                                     if (debug && report) vars.Log(string.Format(
-                                        "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65)", startScore, wordScore));
+                                        "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65){2}", startScore, wordScore, wideText));
+                                    // The preview also shows where the button is looked for: with the Start button highlighted
+                                    // it can replace start.png, if the button looks different on this capture
+                                    if (preview && report)
+                                    {
+                                        try { button.Save((string)vars.startAreaPath, System.Drawing.Imaging.ImageFormat.Png); }
+                                        catch (Exception) { }   // file locked by another program: the detection goes on
+                                    }
+                                    if (searched)
+                                    {
+                                        // Found by the wider search: remember the place (in a 1669x933 picture)
+                                        System.Drawing.Rectangle place = new System.Drawing.Rectangle(
+                                            (int)Math.Round(roi.X * 1669.0 / shot.Width), (int)Math.Round(roi.Y * 933.0 / shot.Height),
+                                            (int)Math.Round(roi.Width * 1669.0 / shot.Width), (int)Math.Round(roi.Height * 933.0 / shot.Height));
+                                        System.Drawing.Rectangle normal = (System.Drawing.Rectangle)vars.startRoi;
+                                        vars.startPlace = place;
+                                        vars.Log(string.Format("Start button found at another place than measured: {0:+0;-0;0},{1:+0;-0;0} px, size {2:0}x{3:0} % "
+                                            + "(in a 1669x933 picture). It is checked there too from now on. If region.txt does not show exactly the "
+                                            + "game picture (borders, cut edges), correct it: other checks use measured places too",
+                                            place.X - normal.X, place.Y - normal.Y, 100.0 * place.Width / normal.Width, 100.0 * place.Height / normal.Height));
+                                    }
                                     if (startScore >= 0.90 && wordScore >= 0.65)
                                     {
                                         vars.startHits = (int)vars.startHits + 1;
+                                        vars.startSeenAt = roi;
                                     }
                                     else
                                     {
-                                        // If the highlight is now on the button below, the cursor only moved down
+                                        // If the highlight is now on the button below, the cursor only moved down.
+                                        // "Below" is under the place where the Start button was seen
                                         double belowScore = 0;
+                                        System.Drawing.Rectangle seenAt = (int)vars.startHits >= 2 ? (System.Drawing.Rectangle)vars.startSeenAt : roi;
                                         System.Drawing.Rectangle below = new System.Drawing.Rectangle(
-                                            roi.X, roi.Y + roi.Height, roi.Width, roi.Height);
+                                            seenAt.X, seenAt.Y + seenAt.Height, seenAt.Width, seenAt.Height);
                                         if ((int)vars.startHits >= 2 && shot.Height >= below.Bottom)
                                         {
                                             using (System.Drawing.Bitmap next = shot.Clone(below, System.Drawing.Imaging.PixelFormat.Format24bppRgb))

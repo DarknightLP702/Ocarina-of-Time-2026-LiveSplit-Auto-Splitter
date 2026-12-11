@@ -3,6 +3,56 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## Unreleased – Single Monitor Update (2026-12-11, for issue #2)
+Not released yet: the script still calls itself 2.0.1. For issue #2 (one monitor: OBS projector and LiveSplit cover
+each other; automatic start not detected with a USB capture card).
+- Window capture: `region.txt` can name a window (`window: Projector`, a part of its title) instead of an area of the
+  screen. The window itself is read (Windows function PrintWindow with "render full content", Windows 8.1 or newer),
+  so LiveSplit or any other window may cover it; it only must not be minimized. The game picture is the largest 16:9
+  area in the middle of the window, as an OBS projector shows it, so nothing has to be measured and the window can be
+  moved and resized. A second line `x,y,width,height` sets the game picture inside the window for other programs.
+  Sizes are read in real pixels, also with Windows scaling above 100 %. LiveSplit's own windows never count.
+  The log says when the window is found (with its size), missing or minimized.
+- A script cannot declare Windows functions, so the nine functions of `user32.dll` that are needed are defined in
+  memory when the script loads. Nothing is written to disk.
+- Start button, word check: the word in the middle of the button is now cut out after the button was brought to the
+  size of `start.png`. Before, the word area was rounded to whole pixels of the capture, which shifts and stretches the
+  thin letters at some capture sizes. Made-up frames: word 0.62 at a 960 pixels wide capture (0.65 is needed), now
+  0.95; capture widths from 640 to 1920 now give 0.88 to 1.00. A capture in which the button has the size of
+  `start.png` (the 1669x933 region) is compared exactly as before.
+- Start button, wider search: new script setting **Start button: also look for it a bit shifted, smaller or larger**,
+  off by default. When the button is not seen at its measured place, the script looks for it up to 5 % of the picture
+  width and 8 % of its height away, in sizes from 85 % to 115 % (grey picture of the button in two steps, then the
+  normal comparison with the same limits 0.90 and 0.65). A place that passes is remembered until the script is
+  reloaded and written to the log (`Start button found at another place than measured`). A search took about 20 ms
+  when nothing is found (measured with Mono, not on Windows); it runs at most three times a second while the timer is
+  not running and once a second while it runs.
+- Debug mode writes the result of the wider search into the start button line every second, also with the setting
+  off, so a log from a tester shows whether the button is shifted or has another size
+  (`wider area: 0.97, word 0.95 at +8,-3 px, size 95x95 %`) or is not found at all (`wider area: nothing`).
+- Preview: `_start_area.png` shows the place where the Start button is looked for. With Start highlighted it can
+  replace `start.png` when the button looks different on a capture; its size does not matter.
+- Capture problems are written to the log once with their reason (`region.txt` not set up or invalid, window missing
+  or minimized), and `The game picture is captured again` afterwards. An invalid line in `region.txt` no longer gives
+  `Error: FormatException`.
+- Finding for the missed start in issue #2 (0.17, word 0.41), from replays of made-up frames with the unchanged
+  2.0.1: a game picture that is 5 % smaller than the region gives 0.13 / 0.37, 5 % larger 0.22 / 0.36, 4 % smaller
+  0.41 / 0.47; from 2 % smaller to 2 % larger the button is seen. A limited colour range gives 0.97 / 0.98 and still
+  starts. So the tester's values fit a game picture of another size than the region (borders, cut edges), not other
+  colours. Not confirmed on the tester's setup.
+- Tested without Windows: the blocks of the script were wrapped like LiveSplit 1.8.x does it and compiled as C# 5
+  with two compilers (Mono mcs and Roslyn), then run with Mono and stand-ins for LiveSplit's timer. Made-up frames (a
+  save prompt with `start.png` at its measured place): with the setting on, the timer starts for game pictures from
+  86 % to 114 % size, with the height alone changed by up to 8 %, and shifted by up to 80 pixels sideways and 70
+  pixels up or down; also when A is pressed after half a second. No start when the cursor moves to the button below,
+  on the title screen dialog and on every reference picture shown as a whole frame. A short run (start, Kokiri Sword,
+  forest escape with black screen) gives the same start and splits as 2.0.1, with the own thread on and off. Window capture was
+  run with a stand-in for `user32.dll`: finding the window (LiveSplit's own window and the OBS main window are
+  skipped), window sizes that are not 16:9, an area inside the window, a missing and a minimized window.
+- Not tested: nothing was run on Windows or in LiveSplit, and nothing with the game or a capture card. Open
+  questions for the first test on Windows: does PrintWindow show the picture of an OBS projector that is covered,
+  how long does it take for a large window, and does it work when OBS runs as administrator and LiveSplit does not.
+
 ## v2.0.1 – Live Run Fix Update (2026-12-10)
 Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and Twitch VOD):
 - Fire Temple split 1:42 too early: the short fade (under 1 s) in the Death Mountain Crater intro was counted as the

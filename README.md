@@ -17,10 +17,12 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
 - Death protection: the black screen after a Game Over does not count as a loading zone.
 - Splits without a rule stay manual. Rules are defined in `oot26_images/splits.txt`.
+- One monitor: the script can read a window (for example an OBS windowed projector) instead of an area of the screen,
+  so LiveSplit and other windows may cover the game picture (new, see "One monitor" below).
 
 ## Supported setups
 Mainly tested with the **Elgato 4K Capture Utility** (Nintendo Switch 2) on a 1920x1080 primary monitor; OBS
-projector only briefly (see below).
+projector only briefly (see below). Reading a window instead of the screen is new and not tested on Windows yet.
 German and English game text (English is new and little tested, see below). Other capture software, emulators and languages are untested.
 
 ## English game text (experimental, new in 1.4.0)
@@ -43,6 +45,43 @@ The script reads the screen, so OBS works through a projector window; the OBS Vi
 The Start button and Game Over areas scale with the size of the region.
 So far only the preview and the Kokiri Sword split were tested this way (capture card source, 1920x1080).
 
+## One monitor: read a window instead of the screen (new)
+With one monitor a fullscreen projector covers LiveSplit, and an area of the screen only works while nothing is on
+top of the game picture. The script can read a window itself instead: LiveSplit, Discord or any other window may then
+cover it. It only must not be minimized.
+
+1. In OBS, right-click the game capture source and open a **windowed projector**. Any size works; about 960x540 is
+   a good choice (a very large window takes longer to read; the `Performance` line in the log shows how long a check
+   takes). You can put LiveSplit on top of it.
+2. In `region.txt`, replace the line with the numbers by a part of the window title:
+
+   ```
+   window: Projector
+   ```
+
+   Use a part of the title the window shows (in the German OBS: `window: Projektor`). Upper and lower case do not
+   matter. The first visible window whose title contains the text is used; LiveSplit's own windows never count.
+3. Check it with **Save preview image**: `_current.png` shows only the game.
+
+The game picture is the largest 16:9 area in the middle of the window, which is how an OBS projector shows it, so
+nothing has to be measured and the window can be moved or resized. For the window of another program, add a second
+line with the game picture inside the window (`x,y,width,height`, counted from the top left corner of the window's
+content, without its title bar):
+
+```
+window: Name of the program
+20,60,1280,720
+```
+
+(The numbers are an example: measure them in a screenshot of that window and check the preview.)
+
+The log shows what was found, for example `Window "Projector" found: content 1280x720, game picture 0,0,1280,720`.
+If the window is closed or minimized, the log says so, and the checks go on as soon as it is back.
+
+This uses the Windows function PrintWindow with "render full content" (Windows 8.1 or newer). It is new: the code was
+run with a stand-in for the Windows functions, **not yet on Windows with OBS**. If the preview stays black or shows
+something else, go back to an area of the screen and please report it.
+
 ## Requirements
 Windows and LiveSplit with the "Scriptable Auto Splitter" component in your layout.
 
@@ -52,7 +91,8 @@ Windows and LiveSplit with the "Scriptable Auto Splitter" component in your layo
 2. In LiveSplit: Edit Layout > Scriptable Auto Splitter > select `oot26_autosplitter.asl` > OK.
 3. `oot26_images/region.txt` sets the screen area of the game picture (`x,y,width,height`). It is
    preset for the maximized Elgato 4K Capture Utility on a 1920x1080 primary monitor
-   (`125,56,1669,933`). For any other setup, change that line.
+   (`125,56,1669,933`). For any other setup, change that line. With one monitor, a window can be read instead
+   (`window: part of its title`, see "One monitor" above).
 4. To check the area, enable **Save preview image** in the script settings and open
    `oot26_images/_current.png`: only the game should be visible. Then disable it again.
 
@@ -98,10 +138,13 @@ Known problem in 2.0.1: the forest escape split can be missed; split it by hand 
 Next: tests with real runs, an own Any% profile, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy
-- Only the area in `region.txt` is read. Check it before your first run.
-- The screen is read every 100 ms while the script is loaded (start button and the current split).
-- `_current.png` is only saved while the preview is enabled. It is deleted when you disable the preview or reload the script.
-- Keep the game window in front, otherwise other windows in that area are captured.
+- Only the area in `region.txt` is read, or the window named there. Check it before your first run.
+- The screen (or that window) is read every 100 ms while the script is loaded (start button and the current split).
+- `_current.png` and `_start_area.png` are only saved while the preview is enabled. They are deleted when you disable
+  the preview or reload the script.
+- With an area of the screen, keep the game window in front, otherwise other windows in that area are captured. A
+  window named in `region.txt` is read on its own, whatever covers it. To find it, the script reads the titles of
+  the open windows; only the part you wrote in `region.txt` appears in the log.
 - `log.txt` contains no local file paths and starts fresh on every load.
 - The script sends nothing over the network.
 - Before sharing files from `oot26_images`, check that images show only the game.
@@ -109,6 +152,10 @@ Next: tests with real runs, an own Any% profile, a better forest escape and tuni
 ## Your own reference images
 If an included image does not match your setup, replace the PNG with your own image of the same
 moment, taken from your capture area (`_current.png` is a good source). Keep the file name.
+
+For the Start button, `_start_area.png` is saved next to `_current.png` while the preview is enabled: the place where
+the script looks for the button. With the save prompt open and Start highlighted, it shows your Start button; copy it
+over `start.png` if the button looks different on your capture (colours, sharpness). Its size does not matter.
 
 ## Updating
 Extracting a new release overwrites the files in `oot26_images` (images, `splits.txt`, `region.txt`).
@@ -130,6 +177,28 @@ look at the screen often enough, usually because the PC was busy (for example wh
 visible for a few seconds can be missed then. If these warnings appear with the own thread switched off, switch it on.
 The log line `Checks run in their own thread` shows that the thread is used.
 A missing image is logged as `Missing image: name.png`.
+
+### The timer does not start by itself
+Enable **Debug mode**, open the save prompt with Start highlighted and look at the log. Every second it shows a line
+like this:
+
+```
+Debug: start button 0.17 (needs 0.90), word 0.41 (needs 0.65), wider area: 0.97, word 0.95 at +8,-3 px, size 95x95 %
+```
+
+- **`wider area` with values of 0.90 and 0.65 or more:** the button is there, but at another place or in another size
+  than `region.txt` says (here 8 pixels to the right, 3 higher and 5 % smaller; pixels of a 1669x933 picture). The
+  capture then shows the game picture with borders, with cut edges or stretched. In replays of made-up frames a
+  difference of 4 % in size was already enough to miss the button.
+  Best: correct `region.txt` until `_current.png` shows exactly the game picture, because the Game Over and the
+  Shadow Temple checks use measured places too. Or switch on the script setting **Start button: also look for it a
+  bit shifted, smaller or larger** (off by default): the script then uses the place it found and writes
+  `Start button found at another place than measured` to the log. The search covers 85 % to 115 % of the size and
+  up to 5 % of the picture width and 8 % of its height around the measured place.
+- **`wider area: nothing`:** the button looks different on your capture. Make your own `start.png` from
+  `_start_area.png` (see "Your own reference images").
+- A limited colour range of the capture (black at 16 instead of 0) alone is not the reason: in a replay of made-up
+  frames the values stayed at 0.97.
 If you split manually although a rule exists, the log shows the lowest and highest value the current step reached.
 After a reload, the last log with detection data is kept as `log_previous.txt`.
 
