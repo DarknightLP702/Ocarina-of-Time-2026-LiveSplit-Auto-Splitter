@@ -1,11 +1,12 @@
-// OoT26 Autosplitter, version 2.0.2 - split rules from splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.0.3 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
 //   region.txt       game picture on screen: x,y,width,height, or a window: "window: part of its title"
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
-//   splits.txt       which split uses which images (rules matched by split name, typos are tolerated)
+//   categories/*.txt rules of one category (any.txt = Any%), picked by the Run Category or the split names
+//   splits.txt       used when no category file fits (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop; starts the timer when shown
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
@@ -26,7 +27,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.0.2";   // used for the log and the backup folder
+    string version = "2.0.3";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -69,12 +70,15 @@ startup
             var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
             string englishFolder = System.IO.Path.Combine(folder, "en");
             if (System.IO.Directory.Exists(englishFolder)) files.AddRange(System.IO.Directory.GetFiles(englishFolder));
+            string categoryBackup = System.IO.Path.Combine(folder, "categories");
+            if (System.IO.Directory.Exists(categoryBackup)) files.AddRange(System.IO.Directory.GetFiles(categoryBackup, "*.txt"));
             foreach (string file in files)
             {
                 string name = System.IO.Path.GetFileName(file);
                 string lower = name.ToLowerInvariant();
                 if (lower.StartsWith("_") || lower.StartsWith("log")) continue;
-                if (!lower.EndsWith(".png") && lower != "splits.txt" && lower != "region.txt") continue;
+                if (!lower.EndsWith(".png") && lower != "splits.txt" && lower != "region.txt"
+                    && System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(file)).ToLowerInvariant() != "categories") continue;
                 string target = System.IO.Path.Combine(backup, file.Substring(folder.Length + 1));
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
                 if (System.IO.File.Exists(target))
@@ -552,16 +556,39 @@ startup
     var ruleSteps = new System.Collections.Generic.List<string[][]>();
     var ruleLimits = new System.Collections.Generic.List<int[]>();   // seconds per step, 0 = no time limit
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
-    var ruleQuick = new System.Collections.Generic.List<bool[]>();   // true = this step needs only one hit
+    var ruleQuick = new System.Collections.Generic.List<int[]>();   // matching checks in a row a step needs, 0 = two
     var ruleHolds = new System.Collections.Generic.List<double[]>(); // seconds a step must be seen without a break
+    var ruleElse = new System.Collections.Generic.List<string[]>();   // pictures after ";": they split on their own
+    var ruleElseHits = new System.Collections.Generic.List<int>();
     var refThreshold = new System.Collections.Generic.Dictionary<string, double>();
-    string rulesFile = System.IO.Path.Combine(folder, "splits.txt");
-    if (!System.IO.File.Exists(rulesFile))
+    // Rule files: one per category in "categories" and the general splits.txt. All are read now; which one is used
+    // is decided when the splits are known
+    var ruleImages = new System.Collections.Generic.List<string>();   // every picture named in any rule file
+    var setNames = new System.Collections.Generic.List<string>();
+    var sets = new System.Collections.Generic.List<object[]>();
+    var ruleFiles = new System.Collections.Generic.List<string>();
+    string categoryFolder = System.IO.Path.Combine(folder, "categories");
+    if (System.IO.Directory.Exists(categoryFolder))
     {
-        log("splits.txt not found: no automatic splits");
+        string[] categoryFiles = System.IO.Directory.GetFiles(categoryFolder, "*.txt");
+        System.Array.Sort(categoryFiles, StringComparer.OrdinalIgnoreCase);
+        ruleFiles.AddRange(categoryFiles);
     }
-    else
+    string generalFile = System.IO.Path.Combine(folder, "splits.txt");
+    if (System.IO.File.Exists(generalFile)) ruleFiles.Add(generalFile);
+    else log("splits.txt not found: no rules for other categories");
+    foreach (string rulesFile in ruleFiles)
     {
+        string shortName = rulesFile == generalFile ? "splits.txt" : "categories/" + System.IO.Path.GetFileName(rulesFile);
+        var fileKeys = new System.Collections.Generic.List<string[]>();
+        var fileSteps = new System.Collections.Generic.List<string[][]>();
+        var fileLimits = new System.Collections.Generic.List<int[]>();
+        var fileCancels = new System.Collections.Generic.List<string[]>();
+        var fileQuick = new System.Collections.Generic.List<int[]>();
+        var fileHolds = new System.Collections.Generic.List<double[]>();
+        var fileElse = new System.Collections.Generic.List<string[]>();
+        var fileElseHits = new System.Collections.Generic.List<int>();
+        var fileThreshold = new System.Collections.Generic.Dictionary<string, double>();
         int lineNumber = 0;
         foreach (string ruleLine in System.IO.File.ReadAllLines(rulesFile))
         {
@@ -571,13 +598,49 @@ startup
             int eq = rule.IndexOf('=');
             if (eq <= 0)
             {
-                log("splits.txt line " + lineNumber + " ignored: expected words = steps");
+                log(shortName + " line " + lineNumber + " ignored: expected words = steps");
                 continue;
             }
             string[] keys = rule.Substring(0, eq).Split('|');
             for (int k = 0; k < keys.Length; k++) keys[k] = keys[k].Trim().StartsWith("@") ? keys[k].Trim() : norm(keys[k]);
+            // "steps ; image": a second way for the same split. The picture after ";" splits on its own at any step
+            string right = rule.Substring(eq + 1);
+            var otherWay = new System.Collections.Generic.List<string>();
+            int otherHits = 2;
+            int semicolon = right.IndexOf(';');
+            if (semicolon >= 0)
+            {
+                string otherText = right.Substring(semicolon + 1);
+                right = right.Substring(0, semicolon);
+                var hits = System.Text.RegularExpressions.Regex.Match(otherText, @"\*\s*([1-9])");
+                if (hits.Success)
+                {
+                    otherHits = int.Parse(hits.Groups[1].Value);
+                    otherText = otherText.Remove(hits.Index, hits.Length);
+                }
+                foreach (string part in otherText.Split('/'))
+                {
+                    string token = part.Trim().ToLowerInvariant();
+                    double threshold = 0.85;
+                    int colon = token.IndexOf(':');
+                    if (colon > 0)
+                    {
+                        double parsed;
+                        if (double.TryParse(token.Substring(colon + 1),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out parsed) && parsed > 0 && parsed <= 1)
+                            threshold = parsed;
+                        else
+                            log(shortName + " line " + lineNumber + ": threshold must be between 0 and 1, using 0.85");
+                        token = token.Substring(0, colon);
+                    }
+                    if (token == "") continue;
+                    otherWay.Add(token);
+                    fileThreshold[token] = threshold;
+                }
+            }
             // "steps ! image": seeing one of the images after "!" starts the rule over at step 1
-            string[] parts = rule.Substring(eq + 1).Split('!');
+            string[] parts = right.Split('!');
             var cancels = new System.Collections.Generic.List<string>();
             for (int c = 1; c < parts.Length; c++)
             {
@@ -592,27 +655,28 @@ startup
                         System.Globalization.CultureInfo.InvariantCulture, out parsed) && parsed > 0 && parsed <= 1)
                         threshold = parsed;
                     else
-                        log("splits.txt line " + lineNumber + ": threshold must be between 0 and 1, using 0.85");
+                        log(shortName + " line " + lineNumber + ": threshold must be between 0 and 1, using 0.85");
                     token = token.Substring(0, colon);
                 }
                 if (token == "") continue;
                 cancels.Add(token);
-                refThreshold[token] = threshold;
+                fileThreshold[token] = threshold;
             }
             string[] stepTexts = parts[0].Split(',');
             string[][] steps = new string[stepTexts.Length][];
             int[] limits = new int[stepTexts.Length];
-            bool[] quick = new bool[stepTexts.Length];
+            int[] quick = new int[stepTexts.Length];
             double[] holds = new double[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
             {
                 // "step<20": the step must happen within 20 seconds after the step before it
                 string stepText = stepTexts[n];
-                // "step*1": one matching check is enough (default: two in a row)
-                if (stepText.Contains("*1"))
+                // "step*1": one matching check is enough, "step*3": three in a row are needed (default: two)
+                var hitMatch = System.Text.RegularExpressions.Regex.Match(stepText, @"\*\s*([1-9])");
+                if (hitMatch.Success)
                 {
-                    quick[n] = true;
-                    stepText = stepText.Replace("*1", "");
+                    quick[n] = int.Parse(hitMatch.Groups[1].Value);
+                    stepText = stepText.Remove(hitMatch.Index, hitMatch.Length);
                 }
                 // "step>1.5": the step must be seen without a break for at least 1.5 seconds (a short fade does not count)
                 var holdMatch = System.Text.RegularExpressions.Regex.Match(stepText, @">\s*([0-9]+(\.[0-9]+)?)");
@@ -623,7 +687,7 @@ startup
                 }
                 else if (stepText.Contains(">"))
                 {
-                    log("splits.txt line " + lineNumber + ": minimum time needs seconds after >, ignored");
+                    log(shortName + " line " + lineNumber + ": minimum time needs seconds after >, ignored");
                     stepText = stepText.Replace(">", "");
                 }
                 int less = stepText.IndexOf('<');
@@ -633,7 +697,7 @@ startup
                     if (n > 0 && int.TryParse(stepText.Substring(less + 1).Trim(), out seconds) && seconds > 0)
                         limits[n] = seconds;
                     else
-                        log("splits.txt line " + lineNumber + ": time limit needs whole seconds above 0 and a step before it, ignored");
+                        log(shortName + " line " + lineNumber + ": time limit needs whole seconds above 0 and a step before it, ignored");
                     stepText = stepText.Substring(0, less);
                 }
                 string[] alts = stepText.Split('/');
@@ -650,32 +714,39 @@ startup
                             System.Globalization.CultureInfo.InvariantCulture, out parsed) && parsed > 0 && parsed <= 1)
                             threshold = parsed;
                         else
-                            log("splits.txt line " + lineNumber + ": threshold must be between 0 and 1, using 0.80");
+                            log(shortName + " line " + lineNumber + ": threshold must be between 0 and 1, using 0.80");
                         token = token.Substring(0, colon);
                     }
                     alts[m] = token;
                     if (token == "")
-                        log("splits.txt line " + lineNumber + ": empty step, this rule cannot finish");
-                    else if (token != "black" && token != "fullblack" && token != "white" && token != "death")
+                        log(shortName + " line " + lineNumber + ": empty step, this rule cannot finish");
+                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && token != "death")
                     {
-                        if (refThreshold.ContainsKey(token) && refThreshold[token] != threshold)
-                            log("splits.txt line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
-                        refThreshold[token] = threshold;
+                        if (fileThreshold.ContainsKey(token) && fileThreshold[token] != threshold)
+                            log(shortName + " line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
+                        fileThreshold[token] = threshold;
                     }
                 }
                 steps[n] = alts;
             }
-            ruleKeys.Add(keys);
-            ruleSteps.Add(steps);
-            ruleLimits.Add(limits);
-            ruleCancels.Add(cancels.ToArray());
-            ruleQuick.Add(quick);
-            ruleHolds.Add(holds);
+            fileKeys.Add(keys);
+            fileSteps.Add(steps);
+            fileLimits.Add(limits);
+            fileCancels.Add(cancels.ToArray());
+            fileQuick.Add(quick);
+            fileHolds.Add(holds);
+            fileElse.Add(otherWay.ToArray());
+            fileElseHits.Add(otherHits);
         }
+        foreach (string image in fileThreshold.Keys)
+            if (!ruleImages.Contains(image)) ruleImages.Add(image);
+        setNames.Add(shortName);
+        sets.Add(new object[] { fileKeys, fileSteps, fileLimits, fileCancels, fileQuick, fileHolds, fileThreshold,
+            fileElse, fileElseHits });
     }
 
     var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
-    foreach (string refName in refThreshold.Keys)
+    foreach (string refName in ruleImages)
     {
         string refFile = System.IO.Path.Combine(folder, refName + ".png");
         if (!System.IO.File.Exists(refFile))
@@ -689,7 +760,10 @@ startup
             refs[refName] = shrink(refImage);
         }
     }
-    log(string.Format("Loaded {0} split rules and {1} images", ruleKeys.Count, refs.Count));
+    var loaded = new System.Collections.Generic.List<string>();
+    for (int i = 0; i < sets.Count; i++)
+        loaded.Add(setNames[i] + " (" + ((System.Collections.Generic.List<string[]>)sets[i][0]).Count + " rules)");
+    log("Loaded " + string.Join(", ", loaded.ToArray()) + " and " + refs.Count + " images");
 
     // Smallest number of typos (edits) between a key and any part of the text
     Func<string, string, int> approx = (key, text) =>
@@ -759,6 +833,76 @@ startup
             }
         }
         return map;
+    };
+
+    // The checks read the lists above: fill them with the rules of one file (-1 = none)
+    Action<int> useRules = chosenSet =>
+    {
+        ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear();
+        ruleElse.Clear(); ruleElseHits.Clear();
+        refThreshold.Clear();
+        if (chosenSet >= 0)
+        {
+            object[] set = sets[chosenSet];
+            ruleKeys.AddRange((System.Collections.Generic.List<string[]>)set[0]);
+            ruleSteps.AddRange((System.Collections.Generic.List<string[][]>)set[1]);
+            ruleLimits.AddRange((System.Collections.Generic.List<int[]>)set[2]);
+            ruleCancels.AddRange((System.Collections.Generic.List<string[]>)set[3]);
+            ruleQuick.AddRange((System.Collections.Generic.List<int[]>)set[4]);
+            ruleElse.AddRange((System.Collections.Generic.List<string[]>)set[7]);
+            ruleElseHits.AddRange((System.Collections.Generic.List<int>)set[8]);
+            ruleHolds.AddRange((System.Collections.Generic.List<double[]>)set[5]);
+            foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[6])
+                refThreshold[pair.Key] = pair.Value;
+        }
+    };
+
+    // Pick the rule file and match its rules to the splits: 1. the Run Category of the splits fits a file name
+    // ("Any%" = any.txt), 2. else the category file that fits most split names, if that is at least two thirds and
+    // five splits, 3. else splits.txt
+    Func<string, System.Collections.Generic.List<string>, int[]> chooseRules = (category, names) =>
+    {
+        int general = setNames.IndexOf("splits.txt");
+        int chosen = -1;
+        string how = "";
+        string wanted = norm(category);
+        for (int i = 0; i < setNames.Count && chosen < 0 && wanted != ""; i++)
+        {
+            if (i == general) continue;
+            string have = norm(System.IO.Path.GetFileNameWithoutExtension(setNames[i]));
+            if (have == wanted || (have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1))
+            {
+                chosen = i;
+                how = "Run Category \"" + category + "\"";
+            }
+        }
+        if (chosen < 0)
+        {
+            int best = 0, bestSet = -1;
+            for (int i = 0; i < setNames.Count; i++)
+            {
+                if (i == general) continue;
+                useRules(i);
+                int fits = 0;
+                foreach (int rule in mapRules(names)) if (rule >= 0) fits++;
+                if (fits > best) { best = fits; bestSet = i; }
+            }
+            if (best >= 5 && best * 3 >= names.Count * 2)
+            {
+                chosen = bestSet;
+                how = best + " of " + names.Count + " split names fit";
+            }
+        }
+        if (chosen < 0)
+        {
+            chosen = general;
+            how = "no category file fits";
+        }
+        useRules(chosen);
+        if (chosen < 0) log("No rule file fits: no automatic splits");
+        else log("Rules: " + setNames[chosen] + " (" + how + ")"
+            + (chosen != general && general >= 0 ? ", splits.txt is not used" : ""));
+        return mapRules(names);
     };
 
     // Button and lettering areas were measured in a 1669x933 picture: scale them to the captured size
@@ -947,18 +1091,25 @@ startup
     vars.FindButton = findButton;
     vars.Shrink = shrink;
     vars.Compare = compare;
-    vars.MapRules = mapRules;
+    vars.ChooseRules = chooseRules;
     vars.RuleKeys = ruleKeys;
     vars.RuleSteps = ruleSteps;
     vars.RuleLimits = ruleLimits;
     vars.RuleCancels = ruleCancels;
     vars.RuleQuick = ruleQuick;
     vars.RuleHolds = ruleHolds;
+    vars.RuleElse = ruleElse;
+    vars.RuleElseHits = ruleElseHits;
+    vars.elseIndex = -1;    // split the two values below belong to
+    vars.elseHits = 0;
+    vars.elseArmed = false;
     vars.matchSince = DateTime.MinValue;      // first check of the current unbroken match
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
     var refAreas = new System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>();
     refAreas["friedhofbanner"] = new System.Drawing.Rectangle(48, 753, 384, 88);
+    // Cave exit after the forest escape: the right part of the picture (taken from a stream with splits on the left)
+    refAreas["forestescapeexit"] = new System.Drawing.Rectangle(460, 0, 1209, 780);
     vars.RefAreas = refAreas;
     vars.stepStarted = DateTime.MinValue;     // when the current step of a rule began
     vars.RefThreshold = refThreshold;
@@ -1081,7 +1232,7 @@ startup
             else englishRefs[name] = load(english);
             return german;
         };
-        foreach (string refName in refThreshold.Keys)
+        foreach (string refName in ruleImages)
         {
             string file = pick(refName);
             if (System.IO.File.Exists(file)) refs[refName] = load(file);
@@ -1306,7 +1457,10 @@ update
                     // Match the rules to the split names whenever the loaded splits change (typos are tolerated)
                     System.Collections.Generic.List<string> segmentNames = new System.Collections.Generic.List<string>();
                     for (int q = 0; q < timer.Run.Count; q++) segmentNames.Add(timer.Run[q].Name);
-                    string signature = string.Join("|", segmentNames.ToArray());
+                    string category = "";
+                    try { category = (string)timer.Run.CategoryName ?? ""; }
+                    catch (Exception) { }
+                    string signature = category + "||" + string.Join("|", segmentNames.ToArray());
                     if (signature != (string)vars.runSig)
                     {
                         vars.runSig = signature;
@@ -1314,7 +1468,7 @@ update
                         vars.step = 0;
                         vars.armed = false;
                         vars.hits = 0;
-                        int[] newMap = vars.MapRules(segmentNames);
+                        int[] newMap = vars.ChooseRules(category, segmentNames);
                         vars.ruleMap = newMap;
                         var allKeys = (System.Collections.Generic.List<string[]>)vars.RuleKeys;
                         for (int w = 0; w < segmentNames.Count; w++)
@@ -1804,10 +1958,31 @@ update
 
                             bool matched = false;
                             bool isBrightness = false;
+                            bool isBlue = false;
                             double best = 0;
                             foreach (string alt in rule[step])
                             {
-                                if (alt == "black" || alt == "fullblack" || alt == "white")
+                                if (alt == "blue")
+                                {
+                                    // Blue picture (the view into a shaft). The left edge and the bottom are left out,
+                                    // where streams often show a camera
+                                    double blue = 0, green = 0, red = 0;
+                                    for (int y = 0; y < 30; y++)
+                                        for (int x = 18; x < 64; x++)
+                                        {
+                                            int p = (y * 64 + x) * 4;
+                                            blue += live[p + 2];
+                                            green += live[p + 1];
+                                            red += live[p];
+                                        }
+                                    blue /= 30 * 46;
+                                    green /= 30 * 46;
+                                    red /= 30 * 46;
+                                    isBlue = true;
+                                    best = blue - red;
+                                    if (blue >= 25 && blue - red >= 15 && blue - green >= 5) matched = true;
+                                }
+                                else if (alt == "black" || alt == "fullblack" || alt == "white")
                                 {
                                     // Black screen: average brightness almost 0. White screen: average brightness very high.
                                     isBrightness = true;
@@ -1834,7 +2009,7 @@ update
                                 }
                             }
 
-                            // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (1 with "*1").
+                            // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (another number with "*N").
                             // This makes several black screens in a row (loading zones) count one by one.
                             if (matched)
                             {
@@ -1852,7 +2027,7 @@ update
 
                             // Value range of the current step over every check (the log lines below are only once per second)
                             string rangeText = string.Format("step {0}/{1} {2}",
-                                step + 1, rule.Length, isBrightness ? "brightness" : "similarity");
+                                step + 1, rule.Length, isBlue ? "blue" : isBrightness ? "brightness" : "similarity");
                             if ((string)vars.rangeText != rangeText)
                             {
                                 vars.rangeText = rangeText;
@@ -1865,7 +2040,8 @@ update
                                 vars.high = Math.Max((double)vars.high, best);
                             }
 
-                            int needed = ((System.Collections.Generic.List<bool[]>)vars.RuleQuick)[ruleIndex][step] ? 1 : 2;
+                            int needed = ((System.Collections.Generic.List<int[]>)vars.RuleQuick)[ruleIndex][step];
+                            if (needed == 0) needed = 2;
                             // "step>1.5": the match must also have lasted that long (short fades in cutscenes do not count)
                             double hold = ((System.Collections.Generic.List<double[]>)vars.RuleHolds)[ruleIndex][step];
                             bool advance = (int)vars.hits >= needed
@@ -1889,9 +2065,49 @@ update
                                 }
                             }
 
+                            // The second way of the rule (after ";"): not visible once, then enough hits in a row
+                            string[] other = ((System.Collections.Generic.List<string[]>)vars.RuleElse)[ruleIndex];
+                            if ((int)vars.elseIndex != index)
+                            {
+                                vars.elseIndex = index;
+                                vars.elseHits = 0;
+                                vars.elseArmed = false;
+                            }
+                            if (!fire && other.Length > 0)
+                            {
+                                double otherBest = 0;
+                                bool seen = false;
+                                foreach (string name in other)
+                                {
+                                    if (!refs.ContainsKey(name)) continue;
+                                    double score = imageScore(name);
+                                    if (score > otherBest) otherBest = score;
+                                    if (score >= thresholds[name]) seen = true;
+                                }
+                                if (!seen)
+                                {
+                                    vars.elseArmed = true;
+                                    vars.elseHits = 0;
+                                }
+                                else if ((bool)vars.elseArmed)
+                                {
+                                    vars.elseHits = (int)vars.elseHits + 1;
+                                    if ((int)vars.elseHits >= ((System.Collections.Generic.List<int>)vars.RuleElseHits)[ruleIndex])
+                                    {
+                                        vars.elseHits = 0;
+                                        vars.elseArmed = false;
+                                        vars.Act("split", index);
+                                        vars.fired = true;
+                                        vars.cooldownUntil = DateTime.Now.AddSeconds(3);
+                                        vars.Log(string.Format("Split {0}, second way: similarity {1:0.00} -> SPLIT{2}",
+                                            index + 1, otherBest, runTime()));
+                                    }
+                                }
+                            }
+
                             if (report || advance)
                                 vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
-                                    index + 1, step + 1, rule.Length, isBrightness ? "brightness" : "similarity", best,
+                                    index + 1, step + 1, rule.Length, isBlue ? "blue" : isBrightness ? "brightness" : "similarity", best,
                                     advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
                         }
                     }

@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.2
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.3
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -16,7 +16,8 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
   Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
 - Death protection: the black screen after a Game Over does not count as a loading zone.
-- Splits without a rule stay manual. Rules are defined in `oot26_images/splits.txt`.
+- Splits without a rule stay manual. Rules are defined per category in `oot26_images/categories` (`any.txt` = Any%),
+  with `oot26_images/splits.txt` for everything else (since 2.0.3). A ready-made split file is `splits/any.lss`.
 - One monitor: the script can read a window (for example an OBS windowed projector) instead of an area of the screen,
   so LiveSplit and other windows may cover the game picture (new, see "One monitor" below).
 
@@ -99,9 +100,20 @@ Windows and LiveSplit with the "Scriptable Auto Splitter" component in your layo
 Your screen size, window position or scaling may differ from this example, so always check the preview.
 
 ## How the split rules work
-`oot26_images/splits.txt` has one rule per line: `words from the split name = steps`.
+### Which rule file is used (since 2.0.3)
+1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a file name in `oot26_images/categories`:
+   `Any%` uses `any.txt`.
+2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
+3. Else `oot26_images/splits.txt`.
+
+The log line `Rules:` names the file and why. **If you changed `splits.txt` for your Any% run, move your changes to
+`categories/any.txt`**: `splits.txt` is not read when a category file is used.
+
+### Rule format
+A rule file has one rule per line: `words from the split name = steps`.
 A step is an image from the same folder (name without `.png`), `black` for a black screen, `fullblack` for a completely
-black one (the end of the fade, used by the Shadow Temple since 1.4.0) or `white` for a white screen.
+black one (the end of the fade, used by the Shadow Temple since 1.4.0), `white` for a white screen or `blue` for a blue
+picture (since 2.0.3, the view into the shaft at the forest escape).
 The word `death` is the Game Over screen. Steps must happen in order, then the split fires. Example (Chickens,
 since 2.0.1): the bottle image, then the next loading zone splits. Deaths pause all rules without a `death` step until
 the loading screen after them is over.
@@ -124,8 +136,10 @@ A time limit is written `black<20`: the step must happen within 20 seconds after
 rule starts over. The Shadow Temple uses `fullblack<70` after the "Friedhof" / "Graveyard" area name (`FriedhofBanner.png`).
 Pictures after `!` also start a rule over: `... , fullblack<70 ! TitleConfirm` keeps going back to the title screen
 from counting as the loading zone.
-A step needs two matching checks in a row; with `*1` (`image:0.85*1`) one is enough. The Kokiri Sword uses this since
+A step needs two matching checks in a row; `*1` (`image:0.85*1`) needs one, `*3` three (since 2.0.3). The Kokiri Sword uses this since
 1.4.0.
+`steps ; image` (since 2.0.3) is a second way for the same split: the image after `;` splits on its own, whichever step
+the rule is at. The forest escape uses `blue*3, black*1<4 ; ForestEscapeExit:0.85*3`.
 The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos
 are tolerated. Every rule is used once, for the first split that fits, so a second split with a similar name
 (for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
@@ -134,8 +148,9 @@ The log lists which split got which rule every time the splits are loaded.
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
-Known problem in 2.0.1: the forest escape split can be missed; split it by hand then.
-Next: tests with real runs, an own Any% profile, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
+Since 2.0.3 the forest escape splits at the black screen after the blue view into the shaft. If a camera angle shows no
+blue there, it splits at the view out of the cave, when the loading screen is over (about 3 seconds later).
+Next: tests with real runs, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy
 - Only the area in `region.txt` is read, or the window named there. Check it before your first run.
@@ -158,11 +173,11 @@ the script looks for the button. With the save prompt open and Start highlighted
 over `start.png` if the button looks different on your capture (colours, sharpness). Its size does not matter.
 
 ## Updating
-Extracting a new release overwrites the files in `oot26_images` (images, `splits.txt`, `region.txt`).
+Extracting a new release overwrites the files in `oot26_images` (images, `splits.txt`, `categories`, `region.txt`).
 Back up your own files first.
 
 ## Backup
-On every load the script copies your images (also those in `en`), `splits.txt` and `region.txt` to `oot26_backup/<version>` next to the
+On every load the script copies your images (also those in `en`), `splits.txt`, `categories` and `region.txt` to `oot26_backup/<version>` next to the
 script. If you extract a newer release into the same folder, copy your own files back from the older version folder.
 
 ## Troubleshooting

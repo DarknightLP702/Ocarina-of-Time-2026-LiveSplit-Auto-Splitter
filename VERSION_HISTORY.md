@@ -3,6 +3,25 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.0.3 – Any% Profile Update (2026-12-14)
+- Rule files per category: `oot26_images/categories/any.txt` holds the Any% rules. The file is picked by the Run
+  Category of the splits ("Any%"), else by the split names (at least two thirds and five or more get a rule), else
+  `splits.txt` is used as before. The log line `Rules:` names the file and the reason; changing the category or the
+  splits picks again. Note: with a category file, `splits.txt` is not read, so own Any% changes belong in `any.txt`.
+- `splits/any.lss`: split file with the 21 Any% splits, no times.
+- Problem report template for GitHub (`.github/ISSUE_TEMPLATE/problem-report.md`).
+- The backup on every load also covers the category files.
+- Forest escape: new rule. It splits right at the black screen after the picture has turned blue (view into the shaft;
+  `blue` and `steps ; image` are new in the rule format). For camera angles without the blue view a second way splits at
+  the view out of the cave after the loading screen (`ForestEscapeExit.png`, from the runner's own stream), about 3
+  seconds later. `*3` (three matching checks) is new as well. Reason: the old pictures matched forest ground (0.57) and
+  the dark frame of opening the menu then split (live run 2026-12-12). Real escapes had only 0.56 and 0.58.
+- All other rules and thresholds are unchanged.
+- Tested: LiveSplit 1.8.26 engine with a made-up run (own thread on and off, same results as 2.0.2), rule file choice
+  with six made-up split lists. Replays for the forest escape: two recorded escapes of the runner (stream overlay
+  painted over) and one public run split at the black screen, another public run through the second way, the recording
+  of the false split does not split. Released without a live test in the game.
+
 ## v2.0.2 – Single Monitor Update (2026-12-11)
 Contribution by David Krammer (pull request #3), released on the user's decision. For issue #2 (one monitor: OBS projector and LiveSplit cover
 each other; automatic start not detected with a USB capture card).
@@ -251,9 +270,9 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 |---|---|
 | 2.0.0 | Released: checks in an own thread, Any% split tuning from recorded runs, black level check and pause warning in the log |
 | 2.0.1 | Released: fixes from the first live run (Fire Temple counts only long black screens, Shadow Temple thresholds, Cucco without death) |
-| 2.0.2 | Current release: single monitor setups (window capture for an OBS projector, tolerant Start button, new debug lines). Not tested on Windows with a real OBS projector yet; issue #2 stays open until a tester confirms |
-| 2.0.3 | Any% profile: own rule file for Any%, so no split gets a wrong rule. Better pictures for the forest escape. A complete comparison run evaluated (log and recording, with game version). Template for problem reports on GitHub |
-| 2.0.4 and later 2.0.x | Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
+| 2.0.2 | Released: single monitor setups (window capture for an OBS projector, tolerant Start button, new debug lines). Not tested on Windows with a real OBS projector yet; issue #2 stays open until a tester confirms |
+| 2.0.3 | Released: Any% profile (own rule file for Any%), new forest escape rule, ready-made split file, template for problem reports on GitHub |
+| 2.0.4 and later 2.0.x | Forest escape at once for every camera angle. A complete comparison run evaluated (log and recording, with game version). Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
 | 2.1.0 | Direct capture from capture cards through a helper DLL. Fallback order: shared, exclusive, OBS, screen capture |
 | 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
 | 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |

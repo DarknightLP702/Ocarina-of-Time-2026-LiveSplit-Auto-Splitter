@@ -1,3 +1,5 @@
+# General rules: used when no file in "categories" fits your splits (see categories/any.txt for Any%).
+#
 # Split rules. Format:  words from the split name = steps
 # - Words: any of them (separated by |) can appear in the split name in LiveSplit. Case and umlauts do not matter,
 #   small typos are tolerated (words with 5+ letters: 1 typo, 8+ letters: 2 typos).
@@ -5,17 +7,20 @@
 # - A word like @3 fits the third split in your list, whatever it is called. Use it if names do not fit.
 # - Steps (separated by commas) must happen in order, then the split fires.
 # - A step is an image from this folder (name without .png), the word black (black screen),
-#   the word fullblack (completely black: fires at the end of the fade), the word white (white screen) or the word
+#   the word fullblack (completely black: fires at the end of the fade), the word white (white screen), the word blue (blue picture) or the word
 #   death (Game Over screen).
 # - Deaths pause all rules until the loading screen after them is over, except rules that contain a death step.
 # - Every step must be gone once before it counts, so "black, black, black" counts three separate black screens.
 # - Alternatives for one step: image1 / image2. Optional threshold: image:0.85 (default 0.80).
 # - Time limit: "black<20" must happen within 20 seconds after the step before, otherwise the rule starts over.
 # - Cancel: "steps ! image" starts the rule over when the image is seen (default threshold 0.85).
-# - Speed: a step needs two matching checks in a row. With "*1" (for example image:0.85*1) one is enough.
+# - Speed: a step needs two matching checks in a row. "*1" (for example image:0.85*1) needs one, "*3" three.
+# - Second way: "steps ; image" also splits when the image after ";" is seen, at any step (threshold 0.85, "*N" works).
 # - Minimum time: "black>1.5" must be seen without a break for 1.5 seconds (short fades in cutscenes do not count).
 kokiri | sword | schwert = kokirisword:0.85*1
-escape | forestescape = ForestEscapeDummy1:0.55 / ForestEscapeDummy2:0.55 / ForestEscapeDummy3:0.55 / ForestEscapeDummy4:0.55, black
+# Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
+# After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
+escape | forestescape = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
 wachter | waechter | guard | letter | brief = ZeldasLetter
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
 # nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long)
