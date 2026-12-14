@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.0.3
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.1.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -45,6 +45,28 @@ The script reads the screen, so OBS works through a projector window; the OBS Vi
 
 The Start button and Game Over areas scale with the size of the region.
 So far only the preview and the Kokiri Sword split were tested this way (capture card source, 1920x1080).
+
+## Capture card without any window (new in 2.1.0, experimental)
+The script can read a capture card or a virtual camera itself. Nothing has to be visible on the screen and nothing has
+to be measured. Needs `oot26_capture.dll` next to the .asl (in the release ZIP). It is not a LiveSplit component: nothing
+goes into the `Components` folder, the script loads the file itself.
+
+Add a line with a part of the device name to `oot26_images/region.txt`:
+
+```
+device: Game Capture 4K60
+125,56,1669,933
+```
+
+Several `device:` lines are tried in order (for example the card first, then `device: OBS Virtual Camera`). An area or
+`window:` line is the fallback when no device works; without one, the script waits for the device. The log names the
+opened device, or all devices it found when the name does not fit. Check the picture with **Save preview image**.
+
+Tested only with an Elgato Game Capture 4K60 Pro MK.2, where a second program could read the
+card at the same time. Not every card allows that: if the video stays black or fails in your other program, use OBS and
+its virtual camera, or a screen area. In a live run the start, the Kokiri Sword and the forest escape
+worked this way; the later splits have not been tried with it yet. The source is
+in `src/capture-helper`.
 
 ## One monitor: read a window instead of the screen (new)
 With one monitor a fullscreen projector covers LiveSplit, and an area of the screen only works while nothing is on

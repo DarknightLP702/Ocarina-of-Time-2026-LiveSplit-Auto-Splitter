@@ -3,6 +3,15 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.1.0 – Direct Capture Update (2026-12-14)
+- Capture devices can be read directly (DirectShow, part of Windows): `device: part of the name` in `region.txt`.
+  Several device lines are tried in order; an area or window line after them is the fallback. New file
+  `oot26_capture.dll` next to the script (source and build script in `src/capture-helper`, no other libraries).
+- Without a `device:` line everything works as in 2.0.3, and the DLL is not loaded.
+- Tested: helper and script with an Elgato 4K60 Pro MK.2 (1080p, no game signal): open, read, reopen, wrong name,
+  missing DLL, fallback; engine test as 2.0.3. Live in LiveSplit: timer start, restart by the Start button, Kokiri
+  Sword and forest escape. **Not tested:** the later splits with direct capture, other cards, the OBS virtual camera.
+
 ## v2.0.3 – Any% Profile Update (2026-12-14)
 - Rule files per category: `oot26_images/categories/any.txt` holds the Any% rules. The file is picked by the Run
   Category of the splits ("Any%"), else by the split names (at least two thirds and five or more get a rule), else
@@ -273,7 +282,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.0.2 | Released: single monitor setups (window capture for an OBS projector, tolerant Start button, new debug lines). Not tested on Windows with a real OBS projector yet; issue #2 stays open until a tester confirms |
 | 2.0.3 | Released: Any% profile (own rule file for Any%), new forest escape rule, ready-made split file, template for problem reports on GitHub |
 | 2.0.4 and later 2.0.x | Forest escape at once for every camera angle. A complete comparison run evaluated (log and recording, with game version). Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
-| 2.1.0 | Direct capture from capture cards through a helper DLL. Fallback order: shared, exclusive, OBS, screen capture |
+| 2.1.0 | Released: direct capture from capture cards and virtual cameras through a helper DLL (experimental), screen area or window as fallback |
 | 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
 | 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
 | 2.4.0 | Child Dungeons. Load removal only if the category rules ask for it |

@@ -1,8 +1,9 @@
-// OoT26 Autosplitter, version 2.0.3 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.1.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
-//   region.txt       game picture on screen: x,y,width,height, or a window: "window: part of its title"
+//   region.txt       where the game picture comes from: "device: part of a capture card name", an area of the screen
+//                    (x,y,width,height) or a window ("window: part of its title")
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
 //   categories/*.txt rules of one category (any.txt = Any%), picked by the Run Category or the split names
@@ -27,7 +28,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.0.3";   // used for the log and the backup folder
+    string version = "2.1.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -143,6 +144,11 @@ startup
             "#   OBS windowed projector:     window: Projector",
             "# The game picture is the largest 16:9 area in the middle of the window, as OBS shows it. For other",
             "# windows add a second line x,y,width,height: the game picture inside the window (without title bar).",
+            "# Capture card without any window (needs oot26_capture.dll next to the script): write a part of its",
+            "# name after \"device:\". Several device lines are tried in order, an area or window after them is used",
+            "# when no device works.",
+            "#   device: Game Capture 4K60",
+            "#   device: OBS Virtual Camera",
             ""
         });
     }
@@ -151,8 +157,11 @@ startup
     // window itself. An optional second line x,y,width,height is then the game picture inside the window
     string areaWindow = null;                                             // null = an area of the screen
     System.Drawing.Rectangle areaRect = System.Drawing.Rectangle.Empty;   // empty = not set
+    var deviceNames = new System.Collections.Generic.List<string>();      // "device:" lines, tried in this order
     Func<string> readArea = () =>
     {
+        deviceNames.Clear();
+        bool areaDone = false;
         string window = null;
         System.Drawing.Rectangle rect = System.Drawing.Rectangle.Empty;
         string problem = null;
@@ -160,6 +169,14 @@ startup
         {
             string line = raw.Trim();
             if (line == "" || line.StartsWith("#")) continue;
+            System.Text.RegularExpressions.Match device = System.Text.RegularExpressions.Regex.Match(
+                line, @"^device\s*[:=](.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (device.Success)
+            {
+                if (device.Groups[1].Value.Trim() != "") deviceNames.Add(device.Groups[1].Value.Trim());
+                continue;
+            }
+            if (areaDone) continue;   // only the first area counts
             System.Text.RegularExpressions.Match named = System.Text.RegularExpressions.Regex.Match(
                 line, @"^window\s*[:=](.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             if (named.Success && window == null)
@@ -180,7 +197,8 @@ startup
             else if (window != null && (x < 0 || y < 0))
                 problem = "region.txt is invalid: x and y inside a window cannot be below 0";
             else rect = new System.Drawing.Rectangle(x, y, w, h);
-            break;
+            areaDone = true;
+            if (problem != null) break;
         }
         areaWindow = problem == null ? window : null;
         areaRect = problem == null ? rect : System.Drawing.Rectangle.Empty;
@@ -257,6 +275,7 @@ startup
             log(problem);
             loadProblem = problem;
         }
+        else if (deviceNames.Count > 0 && areaWindow == null && areaRect.IsEmpty) { }   // only devices: see below
         else if (areaWindow != null)
         {
             log("Capture window: title contains \"" + areaWindow + "\", game picture: " + (areaRect.IsEmpty
@@ -271,6 +290,9 @@ startup
             if (!System.Windows.Forms.SystemInformation.VirtualScreen.Contains(areaRect))
                 log("Warning: region.txt reaches outside the screens (or Windows scaling is not 100%): check the preview");
         }
+        if (problem == null && deviceNames.Count > 0)
+            log("Capture device from region.txt: " + string.Join(", then ", deviceNames.ToArray())
+                + (areaWindow != null || !areaRect.IsEmpty ? " (the area or window is used when no device works)" : ""));
         if (problem == null && !areaRect.IsEmpty && Math.Abs((double)areaRect.Width / areaRect.Height - 16.0 / 9.0) > 0.09)
             log("Warning: the region is not 16:9, it may include borders: check the preview");
     }
@@ -425,6 +447,80 @@ startup
         }
     };
 
+    // Capture devices are read by oot26_capture.dll (next to the script). It is loaded from its bytes, so a
+    // downloaded file is not blocked and can be replaced while LiveSplit runs
+    System.Type deviceType = null;
+    string deviceDllProblem = null;
+    IDisposable deviceOpen = null;
+    Func<System.Drawing.Bitmap> deviceGrab = null;
+    DateTime nextDeviceTry = DateTime.MinValue;
+    int deviceMisses = 0;
+    string deviceNote = null;   // why the device is not used
+    string deviceNoteLogged = null;   // fallback message as last written to the log
+    Action closeDevice = () =>
+    {
+        if (deviceOpen != null) deviceOpen.Dispose();
+        deviceOpen = null;
+        deviceGrab = null;
+        deviceMisses = 0;
+    };
+    Func<System.Drawing.Bitmap> grabDevice = () =>
+    {
+        if (deviceOpen == null)
+        {
+            if (DateTime.Now < nextDeviceTry) return null;
+            nextDeviceTry = DateTime.Now.AddSeconds(10);
+            if (deviceType == null)
+            {
+                string dll = System.IO.Path.Combine(baseDir, "oot26_capture.dll");
+                try
+                {
+                    if (!System.IO.File.Exists(dll)) throw new System.IO.FileNotFoundException();
+                    deviceType = System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(dll)).GetType("OoT26.CaptureDevice", true);
+                }
+                catch (Exception e)
+                {
+                    deviceDllProblem = "oot26_capture.dll (next to the script) could not be loaded: " + e.GetType().Name;
+                    deviceNote = deviceDllProblem;
+                    return null;
+                }
+            }
+            var reasons = new System.Collections.Generic.List<string>();
+            foreach (string name in deviceNames)
+            {
+                try
+                {
+                    object opened = deviceType.GetMethod("Open").Invoke(null, new object[] { name });
+                    deviceOpen = (IDisposable)opened;
+                    deviceGrab = (Func<System.Drawing.Bitmap>)Delegate.CreateDelegate(
+                        typeof(Func<System.Drawing.Bitmap>), opened, "Grab");
+                    log("Capture device opened: " + deviceType.GetProperty("Name").GetValue(opened, null)
+                        + ", " + deviceType.GetProperty("Info").GetValue(opened, null));
+                    break;
+                }
+                catch (System.Reflection.TargetInvocationException e)
+                {
+                    reasons.Add("\"" + name + "\": " + e.InnerException.Message);
+                }
+            }
+            if (deviceOpen == null)
+            {
+                deviceNote = "Capture device not available (" + string.Join("; ", reasons.ToArray()) + ")";
+                return null;
+            }
+        }
+        System.Drawing.Bitmap picture = deviceGrab();
+        if (picture != null)
+        {
+            deviceMisses = 0;
+            return picture;
+        }
+        // No picture for a second, three times in a row: close and open again later
+        deviceNote = "The capture device delivers no picture";
+        if (++deviceMisses >= 3) closeDevice();
+        return null;
+    };
+
     // region.txt is read again only when the file changes (not ten times a second)
     DateTime areaStamp = DateTime.MinValue;
     string areaProblem = null;
@@ -437,11 +533,37 @@ startup
             areaStamp = stamp;
             windowHandle = IntPtr.Zero;
             nextWindowSearch = DateTime.MinValue;
+            closeDevice();
+            nextDeviceTry = DateTime.MinValue;
         }
         if (areaProblem != null)
         {
             captureNote = areaProblem;
             return null;
+        }
+        if (deviceNames.Count > 0)
+        {
+            System.Drawing.Bitmap picture = grabDevice();
+            if (picture != null)
+            {
+                captureNote = null;
+                deviceNoteLogged = null;
+                return picture;
+            }
+            if (areaWindow != null || !areaRect.IsEmpty)
+            {
+                // A fallback is configured: say once that it is used (without it, the reason goes to captureNote)
+                if (deviceNote != null && deviceNote != deviceNoteLogged)
+                {
+                    deviceNoteLogged = deviceNote;
+                    log(deviceNote + ": using the " + (areaWindow != null ? "window" : "screen area") + " from region.txt");
+                }
+            }
+            else
+            {
+                captureNote = deviceNote;
+                return null;
+            }
         }
         if (areaWindow != null) return grabWindow();
         if (areaRect.IsEmpty)
@@ -1086,6 +1208,7 @@ startup
     vars.Scale = scale;
     vars.Log = log;
     vars.Grab = grab;
+    vars.CloseCapture = closeDevice;
     vars.CaptureProblem = captureProblem;
     vars.captureLogged = loadProblem;   // capture problem as last written to the log
     vars.FindButton = findButton;
@@ -2225,7 +2348,11 @@ shutdown
     try
     {
         object gate = vars.checkLock;
-        lock (gate) { vars.stopWorker = true; }
+        lock (gate)
+        {
+            vars.stopWorker = true;
+            vars.CloseCapture();   // give the capture device back
+        }
     }
     catch (Exception) { }
 }
