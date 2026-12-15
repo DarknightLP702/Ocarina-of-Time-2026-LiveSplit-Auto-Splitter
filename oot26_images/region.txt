@@ -4,6 +4,7 @@
 # then cover it; it only must not be minimized. Replace the last line with a part of the window title,
 # for an OBS windowed projector:  window: Projector
 # For other windows add a second line x,y,width,height: the game picture inside the window.
-# Capture card without any window (experimental, new in 2.1.0): a line 'device: part of the device name' above
-# the area, for example  device: Game Capture 4K60  (the area or window is used when no device works).
+# Capture card: 'device: auto' finds it by itself (webcams are never opened) and reads it without any window.
+# When no card can be read, the area below is used. To pick a card: device: part of its name
+device: auto
 125,56,1669,933

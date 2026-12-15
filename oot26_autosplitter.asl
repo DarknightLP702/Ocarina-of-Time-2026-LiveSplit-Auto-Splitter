@@ -1,9 +1,9 @@
-// OoT26 Autosplitter, version 2.1.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.2.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
-//   region.txt       where the game picture comes from: "device: part of a capture card name", an area of the screen
-//                    (x,y,width,height) or a window ("window: part of its title")
+//   region.txt       where the game picture comes from: "device: auto" (find the capture card), "device: part of a
+//                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
 //   categories/*.txt rules of one category (any.txt = Any%), picked by the Run Category or the split names
@@ -14,7 +14,8 @@
 //   FriedhofBanner.png  "Friedhof" area name, compared only in the lower left corner
 //   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
 //   en\*.png         English versions of pictures with text; German and English are recognised automatically
-// Privacy: nothing is captured until region.txt is set, and nothing is sent anywhere.
+// Privacy: only what region.txt names is captured; without any line a capture card is looked for (never a webcam).
+// Nothing is sent anywhere.
 // Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only (see LICENSE). The pictures are not covered.
 
 state("LiveSplit") {}
@@ -28,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.1.0";   // used for the log and the backup folder
+    string version = "2.2.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -132,8 +133,9 @@ startup
     if (!System.IO.File.Exists(areaFile))
     {
         System.IO.File.WriteAllLines(areaFile, new string[] {
+            "# Without a line without '#' a capture card is looked for by itself (needs oot26_capture.dll next to",
+            "# the script; webcams are never opened).",
             "# Area of the game picture on your screen: x,y,width,height",
-            "# Nothing is captured until you add a line without '#'.",
             "# Examples for a 1920x1080 primary monitor, window maximized:",
             "#   Elgato 4K Capture Utility:  125,56,1669,933",
             "#   Lichii:                     114,56,1691,951",
@@ -147,6 +149,7 @@ startup
             "# Capture card without any window (needs oot26_capture.dll next to the script): write a part of its",
             "# name after \"device:\". Several device lines are tried in order, an area or window after them is used",
             "# when no device works.",
+            "#   device: auto",
             "#   device: Game Capture 4K60",
             "#   device: OBS Virtual Camera",
             ""
@@ -202,6 +205,8 @@ startup
         }
         areaWindow = problem == null ? window : null;
         areaRect = problem == null ? rect : System.Drawing.Rectangle.Empty;
+        // Nothing is set up: look for a capture card
+        if (problem == null && deviceNames.Count == 0 && window == null && rect.IsEmpty) deviceNames.Add("auto");
         return problem;
     };
 
@@ -291,7 +296,7 @@ startup
                 log("Warning: region.txt reaches outside the screens (or Windows scaling is not 100%): check the preview");
         }
         if (problem == null && deviceNames.Count > 0)
-            log("Capture device from region.txt: " + string.Join(", then ", deviceNames.ToArray())
+            log("Capture device from region.txt (\"auto\" = found by itself): " + string.Join(", then ", deviceNames.ToArray())
                 + (areaWindow != null || !areaRect.IsEmpty ? " (the area or window is used when no device works)" : ""));
         if (problem == null && !areaRect.IsEmpty && Math.Abs((double)areaRect.Width / areaRect.Height - 16.0 / 9.0) > 0.09)
             log("Warning: the region is not 16:9, it may include borders: check the preview");
@@ -486,7 +491,38 @@ startup
                 }
             }
             var reasons = new System.Collections.Generic.List<string>();
-            foreach (string name in deviceNames)
+            // "auto" stands for every capture card the helper finds
+            var tries = new System.Collections.Generic.List<string>();
+            var cards = new System.Collections.Generic.List<string>();   // those found by "auto"
+            foreach (string wanted in deviceNames)
+            {
+                if (!wanted.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!tries.Contains(wanted)) tries.Add(wanted);
+                    continue;
+                }
+                System.Reflection.MethodInfo find = deviceType.GetMethod("AutoDevices");
+                if (find == null)
+                {
+                    reasons.Add("auto: oot26_capture.dll is older than the script");
+                    continue;
+                }
+                // The OBS Virtual Camera only counts when region.txt has no area or window to fall back to
+                string[] foundCards = (string[])find.Invoke(null, new object[] { areaWindow == null && areaRect.IsEmpty });
+                foreach (string card in foundCards)
+                {
+                    cards.Add(card);
+                    if (!tries.Contains(card)) tries.Add(card);
+                }
+                if (foundCards.Length == 0)
+                {
+                    string[] all = (string[])deviceType.GetMethod("Devices").Invoke(null, null);
+                    reasons.Add("no capture card found, video devices of this PC: "
+                        + (all.Length == 0 ? "none" : string.Join(", ", all)));
+                }
+            }
+            System.Drawing.Bitmap early = null;
+            foreach (string name in tries)
             {
                 try
                 {
@@ -494,8 +530,22 @@ startup
                     deviceOpen = (IDisposable)opened;
                     deviceGrab = (Func<System.Drawing.Bitmap>)Delegate.CreateDelegate(
                         typeof(Func<System.Drawing.Bitmap>), opened, "Grab");
+                    // A card found by itself must also show something, otherwise the next one is tried
+                    if (cards.Contains(name))
+                    {
+                        for (int attempt = 0; attempt < 3 && early == null; attempt++) early = deviceGrab();
+                        if (early == null)
+                        {
+                            closeDevice();
+                            reasons.Add("\"" + name + "\": delivers no picture");
+                            continue;
+                        }
+                    }
                     log("Capture device opened: " + deviceType.GetProperty("Name").GetValue(opened, null)
                         + ", " + deviceType.GetProperty("Info").GetValue(opened, null));
+                    if (cards.Count > 1)
+                        log("Capture cards found: " + string.Join(", ", cards.ToArray())
+                            + " (to use another one, write \"device: part of its name\" into region.txt)");
                     break;
                 }
                 catch (System.Reflection.TargetInvocationException e)
@@ -508,6 +558,7 @@ startup
                 deviceNote = "Capture device not available (" + string.Join("; ", reasons.ToArray()) + ")";
                 return null;
             }
+            if (early != null) return early;
         }
         System.Drawing.Bitmap picture = deviceGrab();
         if (picture != null)
@@ -2076,6 +2127,26 @@ update
                                     vars.armed = false;
                                     vars.hits = 0;
                                     break;
+                                }
+                            }
+
+                            // After the blue view the picture only fades to black. A bright picture that is not blue means
+                            // that the view was turned away: the next black screen is something else
+                            if (step > 0 && Array.IndexOf(rule[step - 1], "blue") >= 0 && Array.IndexOf(rule[step], "black") >= 0)
+                            {
+                                double total = 0, bluish = 0;
+                                for (int p = 0; p < live.Length; p += 4)
+                                    total += live[p] + live[p + 1] + live[p + 2];
+                                for (int y = 0; y < 30; y++)
+                                    for (int x = 18; x < 64; x++)
+                                        bluish += live[(y * 64 + x) * 4 + 2] - live[(y * 64 + x) * 4];
+                                if (total / (live.Length / 4 * 3) >= 45.0 && bluish / (30 * 46) < 15.0)
+                                {
+                                    vars.Log(string.Format("Split {0}: bright picture after the blue one, back to step 1", index + 1));
+                                    step = 0;
+                                    vars.step = 0;
+                                    vars.armed = false;
+                                    vars.hits = 0;
                                 }
                             }
 

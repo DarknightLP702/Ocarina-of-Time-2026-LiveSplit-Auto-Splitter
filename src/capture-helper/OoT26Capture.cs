@@ -5,11 +5,13 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 
 namespace OoT26
@@ -25,13 +27,13 @@ namespace OoT26
         private readonly Grabber grabber = new Grabber();
         private string error;
         private int width, height;
-        private bool yuy2, bottomUp;
+        private bool yuy2, nv12, bottomUp;
 
         /// <summary>Name of the device as Windows shows it.</summary>
         public string Name { get; private set; }
 
         /// <summary>For the log: size and format of the picture.</summary>
-        public string Info { get { return string.Format("{0}x{1} {2}", width, height, yuy2 ? "YUY2" : "RGB24"); } }
+        public string Info { get { return string.Format("{0}x{1} {2}", width, height, yuy2 ? "YUY2" : nv12 ? "NV12" : "RGB24"); } }
 
         /// <summary>Names of all video devices.</summary>
         public static string[] Devices()
@@ -46,6 +48,59 @@ namespace OoT26
             thread.Start();
             thread.Join(5000);
             return names.ToArray();
+        }
+
+        // Names of capture cards. Webcams must never be opened on their own, so only known names count
+        private static readonly Regex cardName = new Regex(@"game ?capture|capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|"
+            + @"4k ?60|4k ?pro|4k ?x\b|hd ?60|signal (4k|hd)|^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
+        private static readonly Regex notACard = new Regex(@"webcam|face ?cam|kiyo|brio|\bcamera\b|virtual", RegexOptions.IgnoreCase);
+
+        /// <summary>The capture cards among these names, the ones OBS uses first. The OBS Virtual Camera is added
+        /// last and only on request: it also shows a picture (its logo) while OBS is not running.</summary>
+        public static string[] Cards(string[] names, string[] usedByObs, bool virtualCameraToo)
+        {
+            var first = new List<string>();
+            var others = new List<string>();
+            foreach (string name in names)
+            {
+                if (!cardName.IsMatch(name) || notACard.IsMatch(name)) continue;
+                if (Array.IndexOf(usedByObs, name) >= 0) first.Add(name); else others.Add(name);
+            }
+            first.AddRange(others);
+            if (virtualCameraToo)
+                foreach (string name in names)
+                    if (name.IndexOf("OBS Virtual Camera", StringComparison.OrdinalIgnoreCase) >= 0) first.Add(name);
+            return first.ToArray();
+        }
+
+        /// <summary>Names of the video devices in the OBS scene files of this PC (newest file first).</summary>
+        public static string[] ObsDevices(string sceneFolder)
+        {
+            var names = new List<string>();
+            try
+            {
+                if (!Directory.Exists(sceneFolder)) return names.ToArray();
+                var files = new DirectoryInfo(sceneFolder).GetFiles("*.json");
+                Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                foreach (FileInfo file in files)
+                    foreach (Match match in Regex.Matches(File.ReadAllText(file.FullName), "\"video_device_id\"\\s*:\\s*\"([^\":]+):"))
+                    {
+                        // OBS writes ':' and '#' inside the name as #3A and #22
+                        string name = match.Groups[1].Value.Replace("#3A", ":").Replace("#22", "#");
+                        if (!names.Contains(name)) names.Add(name);
+                    }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return names.ToArray();
+        }
+
+        /// <summary>The devices to try when the capture card is to be found automatically.</summary>
+        public static string[] AutoDevices(bool virtualCameraToo)
+        {
+            string scenes = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                @"obs-studio\basic\scenes");
+            return Cards(Devices(), ObsDevices(scenes), virtualCameraToo);
         }
 
         /// <summary>Opens the device with this name, or else the first whose name contains the text.</summary>
@@ -82,8 +137,8 @@ namespace OoT26
                 grabber.Wanted = true;
                 if (!frameReady.WaitOne(1000)) return null;
                 byte[] raw = grabber.Frame;
-                int stride = yuy2 ? width * 2 : (width * 3 + 3) / 4 * 4;
-                if (raw == null || raw.Length < stride * height) return null;
+                int stride = yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4;
+                if (raw == null || raw.Length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
                 var picture = new Bitmap(width, height, PixelFormat.Format24bppRgb);
                 BitmapData data = picture.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly,
                     PixelFormat.Format24bppRgb);
@@ -93,6 +148,7 @@ namespace OoT26
                     for (int y = 0; y < height; y++)
                     {
                         if (yuy2) ConvertRow(raw, y * stride, row);
+                        else if (nv12) ConvertNv12Row(raw, width, height, y, row);
                         else Buffer.BlockCopy(raw, (bottomUp ? height - 1 - y : y) * stride, row, 0, row.Length);
                         Marshal.Copy(row, 0, new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row.Length);
                     }
@@ -102,24 +158,38 @@ namespace OoT26
             }
         }
 
-        // YUY2 to BGR. HD video from HDMI uses the BT.709 colours with black at 16 and white at 235
+        // YUY2 to BGR: Y U Y V, two pixels share their colour
         private void ConvertRow(byte[] raw, int at, byte[] row)
         {
-            bool hd = height >= 720;
-            int rv = hd ? 459 : 409, gu = hd ? 55 : 100, gv = hd ? 136 : 208, bu = hd ? 541 : 516;
             for (int x = 0; x + 1 < width; x += 2)
             {
                 int i = at + x * 2;
-                int u = raw[i + 1] - 128, v = raw[i + 3] - 128;
-                int red = rv * v + 128, green = -gu * u - gv * v + 128, blue = bu * u + 128;
-                for (int k = 0; k < 2; k++)
-                {
-                    int c = 298 * (raw[i + 2 * k] - 16);
-                    int o = (x + k) * 3;
-                    row[o] = Clamp((c + blue) >> 8);
-                    row[o + 1] = Clamp((c + green) >> 8);
-                    row[o + 2] = Clamp((c + red) >> 8);
-                }
+                Pixels(height, raw[i], raw[i + 2], raw[i + 1], raw[i + 3], row, x * 3);
+            }
+        }
+
+        // NV12 to BGR: a plane with one Y per pixel, then one with U V for every block of 2x2 pixels
+        internal static void ConvertNv12Row(byte[] raw, int width, int height, int y, byte[] row)
+        {
+            int line = y * width, colour = width * height + y / 2 * width;
+            for (int x = 0; x + 1 < width; x += 2)
+                Pixels(height, raw[line + x], raw[line + x + 1], raw[colour + x], raw[colour + x + 1], row, x * 3);
+        }
+
+        // Two pixels. HD video from HDMI uses the BT.709 colours with black at 16 and white at 235
+        private static void Pixels(int height, int first, int second, int u, int v, byte[] row, int at)
+        {
+            bool hd = height >= 720;
+            int rv = hd ? 459 : 409, gu = hd ? 55 : 100, gv = hd ? 136 : 208, bu = hd ? 541 : 516;
+            u -= 128;
+            v -= 128;
+            int red = rv * v + 128, green = -gu * u - gv * v + 128, blue = bu * u + 128;
+            for (int k = 0; k < 2; k++)
+            {
+                int c = 298 * ((k == 0 ? first : second) - 16);
+                row[at + k * 3] = Clamp((c + blue) >> 8);
+                row[at + k * 3 + 1] = Clamp((c + green) >> 8);
+                row[at + k * 3 + 2] = Clamp((c + red) >> 8);
             }
         }
 
@@ -177,16 +247,17 @@ namespace OoT26
                 Guid video = new Guid("73646976-0000-0010-8000-00AA00389B71");      // MEDIATYPE_Video
                 Guid yuy2Type = new Guid("32595559-0000-0010-8000-00AA00389B71");
                 Guid rgbType = new Guid("e436eb7d-524f-11ce-9f53-0020af0ba770");
-                ChooseMode(builder, sourceFilter, capture, video, yuy2Type);
+                Guid nv12Type = new Guid("3231564E-0000-0010-8000-00AA00389B71");
+                ChooseMode(builder, sourceFilter, capture, video, yuy2Type, nv12Type);
 
                 var sampleGrabber = (ISampleGrabber)grabberObject;
                 int result = -1;
-                foreach (Guid subtype in new[] { yuy2Type, rgbType })
+                foreach (Guid subtype in new[] { yuy2Type, rgbType, nv12Type })
                 {
                     var wanted = new MediaType { majorType = video, subType = subtype };
                     Check(sampleGrabber.SetMediaType(wanted), "set the picture format");
                     result = builder.RenderStream(ref capture, ref video, source, grabberFilter, endFilter);
-                    if (result >= 0) { yuy2 = subtype == yuy2Type; break; }
+                    if (result >= 0) { yuy2 = subtype == yuy2Type; nv12 = subtype == nv12Type; break; }
                 }
                 Check(result, "start the video (is it in use by a program that does not share it?)");
 
@@ -197,7 +268,7 @@ namespace OoT26
                 width = Marshal.ReadInt32(connected.formatPtr, 52);
                 int signedHeight = Marshal.ReadInt32(connected.formatPtr, 56);
                 height = Math.Abs(signedHeight);
-                bottomUp = !yuy2 && signedHeight > 0;
+                bottomUp = !yuy2 && !nv12 && signedHeight > 0;
                 Marshal.FreeCoTaskMem(connected.formatPtr);
 
                 Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
@@ -220,8 +291,10 @@ namespace OoT26
             }
         }
 
-        // Picks a 1920x1080 YUY2 mode if the device has one (a 4K mode would only cost time)
-        private static void ChooseMode(ICaptureGraphBuilder2 builder, IBaseFilter source, Guid capture, Guid video, Guid yuy2Type)
+        // Picks the mode that is cheapest to read and sharp enough: 1920x1080 before 1280x720, and among equal
+        // sizes YUY2, then NV12, then the rest (compressed). Without such a mode the device keeps its own setting
+        private static void ChooseMode(ICaptureGraphBuilder2 builder, IBaseFilter source, Guid capture, Guid video,
+            Guid yuy2Type, Guid nv12Type)
         {
             object found;
             Guid configId = typeof(IAMStreamConfig).GUID;
@@ -230,6 +303,8 @@ namespace OoT26
             int count, size;
             if (config.GetNumberOfCapabilities(out count, out size) < 0) return;
             IntPtr limits = Marshal.AllocCoTaskMem(size);
+            IntPtr best = IntPtr.Zero;
+            int bestRank = 0;
             try
             {
                 for (int i = 0; i < count; i++)
@@ -237,15 +312,37 @@ namespace OoT26
                     IntPtr pointer;
                     if (config.GetStreamCaps(i, out pointer, limits) < 0) continue;
                     var type = (MediaType)Marshal.PtrToStructure(pointer, typeof(MediaType));
-                    bool fits = type.subType == yuy2Type && type.formatPtr != IntPtr.Zero && type.formatSize >= 60
-                        && Marshal.ReadInt32(type.formatPtr, 52) == 1920 && Math.Abs(Marshal.ReadInt32(type.formatPtr, 56)) == 1080;
-                    if (fits) config.SetFormat(pointer);
-                    if (type.formatPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(type.formatPtr);
-                    Marshal.FreeCoTaskMem(pointer);
-                    if (fits) break;
+                    int rank = 0;
+                    if (type.formatPtr != IntPtr.Zero && type.formatSize >= 60)
+                    {
+                        int w = Marshal.ReadInt32(type.formatPtr, 52), h = Math.Abs(Marshal.ReadInt32(type.formatPtr, 56));
+                        int sizeRank = w == 1920 && h == 1080 ? 20 : w == 1280 && h == 720 ? 10 : 0;
+                        if (sizeRank > 0)
+                            rank = sizeRank + (type.subType == yuy2Type ? 3 : type.subType == nv12Type ? 2 : 1);
+                    }
+                    if (rank > bestRank)
+                    {
+                        FreeType(best);
+                        best = pointer;
+                        bestRank = rank;
+                    }
+                    else FreeType(pointer);
                 }
+                if (best != IntPtr.Zero) config.SetFormat(best);
             }
-            finally { Marshal.FreeCoTaskMem(limits); }
+            finally
+            {
+                FreeType(best);
+                Marshal.FreeCoTaskMem(limits);
+            }
+        }
+
+        private static void FreeType(IntPtr pointer)
+        {
+            if (pointer == IntPtr.Zero) return;
+            var type = (MediaType)Marshal.PtrToStructure(pointer, typeof(MediaType));
+            if (type.formatPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(type.formatPtr);
+            Marshal.FreeCoTaskMem(pointer);
         }
 
         private static object Create(string classId)

@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.1.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.2.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -46,27 +46,37 @@ The script reads the screen, so OBS works through a projector window; the OBS Vi
 The Start button and Game Over areas scale with the size of the region.
 So far only the preview and the Kokiri Sword split were tested this way (capture card source, 1920x1080).
 
-## Capture card without any window (new in 2.1.0, experimental)
-The script can read a capture card or a virtual camera itself. Nothing has to be visible on the screen and nothing has
-to be measured. Needs `oot26_capture.dll` next to the .asl (in the release ZIP). It is not a LiveSplit component: nothing
-goes into the `Components` folder, the script loads the file itself.
+## Capture card without any window (since 2.1.0, experimental)
+The script can read a capture card itself. Nothing has to be visible on the screen and nothing has to be measured.
+Needs `oot26_capture.dll` next to the .asl (in the release ZIP). It is not a LiveSplit component: nothing goes into the
+`Components` folder, the script loads the file itself.
 
-Add a line with a part of the device name to `oot26_images/region.txt`:
+Since 2.2.0 the card is found by itself: `region.txt` in the ZIP contains
 
 ```
-device: Game Capture 4K60
+device: auto
 125,56,1669,933
 ```
 
-Several `device:` lines are tried in order (for example the card first, then `device: OBS Virtual Camera`). An area or
-`window:` line is the fallback when no device works; without one, the script waits for the device. The log names the
-opened device, or all devices it found when the name does not fit. Check the picture with **Save preview image**.
+A `region.txt` without any device, area or window line does the same. Only devices whose name shows that they are
+capture cards are opened (for example Game Capture, Cam Link, Live Gamer, Ripsaw, Magewell, the generic "USB Video"
+HDMI sticks), never webcams. Cards that OBS uses on this PC come first (read from the OBS scene files), and a card that
+delivers no picture is skipped. The log names the card that was opened and the others that were found.
 
-Tested only with an Elgato Game Capture 4K60 Pro MK.2, where a second program could read the
-card at the same time. Not every card allows that: if the video stays black or fails in your other program, use OBS and
-its virtual camera, or a screen area. In a live run the start, the Kokiri Sword and the forest escape
-worked this way; the later splits have not been tried with it yet. The source is
-in `src/capture-helper`.
+- To pick a card, or if yours is not recognised: `device: part of its name`, for example `device: Game Capture 4K60`.
+  Several `device:` lines are tried in order. The log lists all video devices when nothing fits.
+- The OBS Virtual Camera is picked by itself only when `region.txt` has no area or `window:` line. Otherwise name it:
+  `device: OBS Virtual Camera`.
+- A Cam Link or similar card with a camera on it counts as a capture card. If you use one for your face camera, name
+  your game card with `device:`.
+- An area or `window:` line is the fallback when no device works; without one, the script waits for the device.
+- Not every card can be read by two programs at once. The script usually opens the card when LiveSplit loads it: if
+  your capture program then stays black or fails, remove the `device:` line and use the screen area.
+
+Check the picture with **Save preview image**. Tested only with an Elgato Game Capture 4K60 Pro MK.2 (the automatic
+choice too), where a second program could read the card at the same time. In live runs the start, the Kokiri Sword and
+the forest escape worked this way; the later splits have not been tried with it yet. The source is in
+`src/capture-helper`.
 
 ## One monitor: read a window instead of the screen (new)
 With one monitor a fullscreen projector covers LiveSplit, and an area of the screen only works while nothing is on
@@ -112,7 +122,8 @@ Windows and LiveSplit with the "Scriptable Auto Splitter" component in your layo
 1. Download the ZIP of the latest release (see [Releases](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases)) and extract it into its own folder.
    Keep the script and the `oot26_images` folder next to each other.
 2. In LiveSplit: Edit Layout > Scriptable Auto Splitter > select `oot26_autosplitter.asl` > OK.
-3. `oot26_images/region.txt` sets the screen area of the game picture (`x,y,width,height`). It is
+3. `oot26_images/region.txt` says where the game picture comes from. A capture card is found by itself
+   (`device: auto`, see above). When no card can be read, the screen area (`x,y,width,height`) is used. It is
    preset for the maximized Elgato 4K Capture Utility on a 1920x1080 primary monitor
    (`125,56,1669,933`). For any other setup, change that line. With one monitor, a window can be read instead
    (`window: part of its title`, see "One monitor" above).
@@ -144,6 +155,9 @@ the loading screen after them is over.
 chicken = PotionBottle, black>1.5
 ```
 
+Since 2.2.0, a black step directly after a `blue` step starts over when a bright picture that is not blue comes in
+between: the forest escape only fades from blue to black.
+
 Every step must disappear once before it counts, so loading zones are counted one by one:
 
 ```
@@ -172,10 +186,11 @@ The log lists which split got which rule every time the splits are loaded.
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
 Since 2.0.3 the forest escape splits at the black screen after the blue view into the shaft. If a camera angle shows no
 blue there, it splits at the view out of the cave, when the loading screen is over (about 3 seconds later).
-Next: tests with real runs, a better forest escape and tuning (2.0.x), direct capture from capture cards (2.1.0 and 2.2.0), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
+Next: tests with real runs, a better forest escape and tuning (2.0.x), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy
-- Only the area in `region.txt` is read, or the window named there. Check it before your first run.
+- Only what `region.txt` names is read: a capture card, an area of the screen or a window. `device: auto` (also the
+  case when no line is set) looks for a capture card by its name, never a webcam. Check the picture before your first run.
 - The screen (or that window) is read every 100 ms while the script is loaded (start button and the current split).
 - `_current.png` and `_start_area.png` are only saved while the preview is enabled. They are deleted when you disable
   the preview or reload the script.

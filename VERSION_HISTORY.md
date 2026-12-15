@@ -3,6 +3,20 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.2.0 – Auto Capture Update (2026-12-15)
+- Capture cards are found by themselves: `device: auto` (in the shipped `region.txt`, and used when the file has no
+  device, area or window line). Only known capture card names are opened, never webcams; cards used in OBS come first;
+  a card without a picture is skipped. The OBS Virtual Camera is chosen only without an area or window line.
+- The helper DLL picks a fitting mode itself (1920x1080 before 1280x720; YUY2, NV12, then the rest) and reads NV12.
+- Forest escape: after the blue view the picture has to fade to black. A bright picture that is not blue in between
+  starts the rule over (live run 2026-12-14: the blue view passed several times before the real exit).
+- Tested: engine test as 2.0.3; automatic choice with a 4K60 Pro MK.2 (a Cam Link 4K present); fallback without a card
+  and with the old DLL; card name filter, OBS scene reading and NV12 conversion with made-up data; replays: two real
+  escapes split as before, the false split clip not, a made-up "turned away" clip not, a made-up fade split.
+  Live in LiveSplit: automatic card choice; forest escape after a manual start: the blue view passed many times
+  without a split, the real exit split at the black screen.
+  **Not tested:** later splits, other cards, a real NV12 device.
+
 ## v2.1.0 – Direct Capture Update (2026-12-14)
 - Capture devices can be read directly (DirectShow, part of Windows): `device: part of the name` in `region.txt`.
   Several device lines are tried in order; an area or window line after them is the fallback. New file
@@ -283,7 +297,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.0.3 | Released: Any% profile (own rule file for Any%), new forest escape rule, ready-made split file, template for problem reports on GitHub |
 | 2.0.4 and later 2.0.x | Forest escape at once for every camera angle. A complete comparison run evaluated (log and recording, with game version). Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
 | 2.1.0 | Released: direct capture from capture cards and virtual cameras through a helper DLL (experimental), screen area or window as fallback |
-| 2.2.0 | Detect all capture cards and their settings automatically (including the game capture used in OBS) |
+| 2.2.0 | Released: capture cards are found automatically, safer forest escape rule |
 | 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
 | 2.4.0 | Child Dungeons. Load removal only if the category rules ask for it |
 | 2.5.0 | All Dungeons |
