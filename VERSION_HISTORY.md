@@ -3,6 +3,15 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.4.0 – Child Dungeons Profile Update (2026-12-15)
+- New category profile Child Dungeons: `oot26_images/categories/child-dungeons.txt` and `splits/child-dungeons.lss`
+  (8 splits). Only pictures that already exist are used: Kokiri Sword, forest escape, Zelda's Letter, Saria's Song and
+  Bomb Bag. In the ready-made split file only the Kokiri Sword and the forest escape have a rule; Gohma, Bombchus,
+  Boomerang, Barinade, King Dodongo and the Ocarina of Time (end of the run) are split by hand. The split list follows
+  the N64 Child Dungeons route of ZeldaSpeedRuns (with glitches); no route or rules for the remake were found.
+- Detection and all other rules are unchanged.
+- **Not tested:** no Child Dungeons run has been recorded or played.
+
 ## v2.3.0 – Glitchless Profile Update (2026-12-15)
 - New category profile Glitchless Any%: `oot26_images/categories/glitchless-any.txt` and `splits/glitchless-any.lss`
   (25 splits). 16 splits have a rule with the pictures of the Any% route, the others are split by hand. The route order
@@ -311,7 +320,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.1.0 | Released: direct capture from capture cards and virtual cameras through a helper DLL (experimental), screen area or window as fallback |
 | 2.2.0 | Released: capture cards are found automatically, safer forest escape rule |
 | 2.3.0 | Released: Glitchless Any% profile (experimental, rule files per category exist since 2.0.3), Cucco time limit |
-| 2.4.0 | Child Dungeons. Load removal only if the category rules ask for it |
+| 2.4.0 | Released: Child Dungeons profile (experimental). Load removal only if the category rules ask for it |
 | 2.5.0 | All Dungeons |
 | 2.6.0 | 100% |
 | 2.7.0 | Further game languages |

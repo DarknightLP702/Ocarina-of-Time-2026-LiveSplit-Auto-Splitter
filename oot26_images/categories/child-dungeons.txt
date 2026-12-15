@@ -1,0 +1,13 @@
+# Rules for the Child Dungeons category. Used when the Run Category of your splits is "Child Dungeons". Then splits.txt
+# is not read. Change Child Dungeons rules here. The format is explained in any.txt.
+#
+# Experimental: no Child Dungeons run has been recorded or played with these rules yet, and there is no picture yet for
+# the bosses, the dungeon items or the end of the run. Splits without a rule stay manual: press your split key for them
+# (Gohma, Bombchus, Boomerang, Barinade, King Dodongo, Ocarina of Time).
+kokiri | sword | schwert = kokirisword:0.85*1
+# No plain "escape" here: the escape of Zelda at the end of the run is something else
+forestescape | waldflucht = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
+wachter | waechter | guard | letter | brief = ZeldasLetter
+saria = SariasSong
+# Not "bomb" alone: it also fits "Bombchus"
+bombbag | bombentasche = BombBag

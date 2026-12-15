@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.3.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.4.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -18,6 +18,10 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 - New (experimental, 2.3.0): Glitchless Any% with `categories/glitchless-any.txt` and `splits/glitchless-any.lss` (25
   splits, 16 with a rule, the others are split by hand). The route follows the N64 Glitchless Any% route; no
   Glitchless run of the remake has been tried with it yet.
+- New (experimental, 2.4.0): Child Dungeons with `categories/child-dungeons.txt` and `splits/child-dungeons.lss` (8
+  splits). Only the Kokiri Sword and the forest escape are expected to split by themselves in this list; bosses, items
+  and the end are split by hand, because there is no picture for them yet. Keep the Run Category "Child Dungeons": without
+  it `splits.txt` is used, and its rules fit some of these names wrongly. No Child Dungeons run has been tried.
 - Death protection: the black screen after a Game Over does not count as a loading zone.
 - Splits without a rule stay manual. Rules are defined per category in `oot26_images/categories` (`any.txt` = Any%),
   with `oot26_images/splits.txt` for everything else (since 2.0.3). A ready-made split file is `splits/any.lss`.
@@ -138,7 +142,7 @@ Your screen size, window position or scaling may differ from this example, so al
 ## How the split rules work
 ### Which rule file is used (since 2.0.3)
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a file name in `oot26_images/categories`:
-   `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`.
+   `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`, `Child Dungeons` uses `child-dungeons.txt`.
 2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
 3. Else `oot26_images/splits.txt`.
 
