@@ -1,0 +1,28 @@
+# Rules for the Glitchless Any% category. Used when the Run Category of your splits is "Glitchless Any%", or when at
+# least two thirds of your split names fit these rules. Then splits.txt is not read. Change Glitchless Any% rules here.
+# The format is explained in any.txt.
+#
+# Experimental: no Glitchless run has been recorded or played with these rules yet. The pictures and thresholds are
+# those of the Any% route. Splits without a rule stay manual: press your split key for them (Gohma, King Dodongo,
+# Barinade, Bolero, Volvagia, Phantom Ganon, Longshot, Morpha, Silver Gauntlets).
+kokiri | sword | schwert = kokirisword:0.85*1
+wachter | waechter | guard | letter | brief = ZeldasLetter
+saria = SariasSong
+bomb = BombBag
+hookshot | grappling | grapple = Hookshot:0.85
+hammer | megaton = MegatonHammer:0.85
+fairybow | bow | bogen = FairyBow:0.90
+dins | dinsfire | dinsfeuer = DinsFire
+# "mirrorshield" and not only "shield": the Hylian Shield is bought early in this route
+mirrorshield | spiegelschild = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+twinrova = white
+# "bongobongo" and not "bongo": the shorter word also fits "King Dodongo"
+bongobongo = white
+hover = HoverBoots
+# Not "gauntlet" alone: the Silver Gauntlets come earlier
+goldengauntlets | goldgauntlet = GoldenGauntlets:0.85
+# Trials: the picture was taken in the Any% route. If it is not seen in yours, split by hand
+trials = TrialsDummy:0.70, white
+ganondorf = Ganon:0.60 / white
+collapse | flucht = Collapse:0.70, black
+end | ende = GanonEnd:0.72*1

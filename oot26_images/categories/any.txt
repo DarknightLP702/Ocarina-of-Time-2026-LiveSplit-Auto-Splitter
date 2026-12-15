@@ -24,8 +24,9 @@ kokiri | sword | schwert = kokirisword:0.85*1
 escape | forestescape = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
 wachter | waechter | guard | letter | brief = ZeldasLetter
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
-# nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long)
-chicken | cucco | huhn | huehn = PotionBottle, black>1.5
+# nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long). Since 2.3.0 the black screen has to
+# come within 60 seconds of the bottle: without the limit a black screen 8.5 minutes later split (live 2026-12-15)
+chicken | cucco | huhn | huehn = PotionBottle, black>1.5<60
 saria = SariasSong
 bomb = BombBag
 dins | dinsfire | dinsfeuer = DinsFire

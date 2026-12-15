@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.2.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.3.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -6,7 +6,7 @@
 //                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
-//   categories/*.txt rules of one category (any.txt = Any%), picked by the Run Category or the split names
+//   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt), picked by the Run Category or the split names
 //   splits.txt       used when no category file fits (rules matched by split name, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop; starts the timer when shown
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.2.0";   // used for the log and the backup folder
+    string version = "2.3.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;

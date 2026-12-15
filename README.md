@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.2.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.3.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -15,6 +15,9 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Kokiri Sword, Escape, Wächter (Zelda's Letter), Chickens, Saria's Song, Bomb Bag, Din's Fire, Shadow Temple,
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
   Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
+- New (experimental, 2.3.0): Glitchless Any% with `categories/glitchless-any.txt` and `splits/glitchless-any.lss` (25
+  splits, 16 with a rule, the others are split by hand). The route follows the N64 Glitchless Any% route; no
+  Glitchless run of the remake has been tried with it yet.
 - Death protection: the black screen after a Game Over does not count as a loading zone.
 - Splits without a rule stay manual. Rules are defined per category in `oot26_images/categories` (`any.txt` = Any%),
   with `oot26_images/splits.txt` for everything else (since 2.0.3). A ready-made split file is `splits/any.lss`.
@@ -135,7 +138,7 @@ Your screen size, window position or scaling may differ from this example, so al
 ## How the split rules work
 ### Which rule file is used (since 2.0.3)
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a file name in `oot26_images/categories`:
-   `Any%` uses `any.txt`.
+   `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`.
 2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
 3. Else `oot26_images/splits.txt`.
 
@@ -186,7 +189,7 @@ The log lists which split got which rule every time the splits are loaded.
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.
 Since 2.0.3 the forest escape splits at the black screen after the blue view into the shaft. If a camera angle shows no
 blue there, it splits at the view out of the cave, when the loading screen is over (about 3 seconds later).
-Next: tests with real runs, a better forest escape and tuning (2.0.x), category profiles (from 2.3.0), a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
+Next: tests with real runs, a better forest escape and tuning (2.0.x), more category profiles, a LiveSplit component (3.0.0). Full plan up to 5.0.0 in `VERSION_HISTORY.md`.
 
 ## Privacy
 - Only what `region.txt` names is read: a capture card, an area of the screen or a window. `device: auto` (also the

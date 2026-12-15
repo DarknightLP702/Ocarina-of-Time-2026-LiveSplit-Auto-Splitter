@@ -3,6 +3,18 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.3.0 – Glitchless Profile Update (2026-12-15)
+- New category profile Glitchless Any%: `oot26_images/categories/glitchless-any.txt` and `splits/glitchless-any.lss`
+  (25 splits). 16 splits have a rule with the pictures of the Any% route, the others are split by hand. The route order
+  follows the N64 Glitchless Any% route of ZeldaSpeedRuns.
+- Cucco: the loading zone has to come within 60 seconds after the bottle. Without a limit a black screen 8.5 minutes
+  later split (live run 2026-12-15, the trick was not hit).
+- All other Any% rules are unchanged.
+- Tested: rule file choice in the LiveSplit 1.8.26 engine with both split files, without a category, with a misspelled
+  category and with other names; the Cucco limit with made-up videos (7 s splits, 75 s does not). **Not tested:** the
+  Cucco limit in a live run; no Glitchless run has been recorded or played; pictures and
+  thresholds are unproven for this route.
+
 ## v2.2.0 – Auto Capture Update (2026-12-15)
 - Capture cards are found by themselves: `device: auto` (in the shipped `region.txt`, and used when the file has no
   device, area or window line). Only known capture card names are opened, never webcams; cards used in OBS come first;
@@ -298,7 +310,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.0.4 and later 2.0.x | Forest escape at once for every camera angle. A complete comparison run evaluated (log and recording, with game version). Tune the remaining Any% splits, one section of the route at a time. Recognise the loading icon to tell loading zones from other black screens (may not work out) |
 | 2.1.0 | Released: direct capture from capture cards and virtual cameras through a helper DLL (experimental), screen area or window as fallback |
 | 2.2.0 | Released: capture cards are found automatically, safer forest escape rule |
-| 2.3.0 | Category profiles: own rule file per category, shared image library. First new category: Glitchless Any% |
+| 2.3.0 | Released: Glitchless Any% profile (experimental, rule files per category exist since 2.0.3), Cucco time limit |
 | 2.4.0 | Child Dungeons. Load removal only if the category rules ask for it |
 | 2.5.0 | All Dungeons |
 | 2.6.0 | 100% |
