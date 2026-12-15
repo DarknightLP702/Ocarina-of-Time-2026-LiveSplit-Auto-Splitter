@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.4.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.5.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -7,7 +7,7 @@
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
 //   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names
-//   splits.txt       used when no category file fits (rules matched by split name, typos are tolerated)
+//   splits.txt       used when no category file fits (rules matched by split name in route order, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   start.png        Start button crop; starts the timer when shown
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.4.0";   // used for the log and the backup folder
+    string version = "2.5.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -775,7 +775,12 @@ startup
                 continue;
             }
             string[] keys = rule.Substring(0, eq).Split('|');
-            for (int k = 0; k < keys.Length; k++) keys[k] = keys[k].Trim().StartsWith("@") ? keys[k].Trim() : norm(keys[k]);
+            // "@3" stays as it is, "-iron" (names with this word do not fit) keeps its "-"
+            for (int k = 0; k < keys.Length; k++)
+            {
+                string keyText = keys[k].Trim();
+                keys[k] = keyText.StartsWith("@") ? keyText : keyText.StartsWith("-") ? "-" + norm(keyText.Substring(1)) : norm(keyText);
+            }
             // "steps ; image": a second way for the same split. The picture after ";" splits on its own at any step
             string right = rule.Substring(eq + 1);
             var otherWay = new System.Collections.Generic.List<string>();
@@ -960,13 +965,71 @@ startup
         return smallest;
     };
 
-    // Assign rules to all splits of the loaded run. Every rule is used once, for the first split that fits.
-    // Keys like @3 fit the third split regardless of its name.
+    // Split name prepared for matching: letters and digits like norm, without the "-" and "{Section}" of subsplits
+    // and without text in brackets like "(Minuet)". Second value: where a word starts (after a space or other sign,
+    // at a capital letter after a small one like in "FairyBow", where letters and digits meet)
+    Func<string, object[]> prepName = raw =>
+    {
+        string body = raw.Trim();
+        if (body.StartsWith("-")) body = body.Substring(1);
+        // Curly brackets as character codes: LiveSplit's script reader counts them even inside quotes
+        string open = ((char)123).ToString(), close = ((char)125).ToString();
+        if (body.StartsWith(open) && body.IndexOf(close) > 0) body = body.Substring(body.IndexOf(close) + 1);
+        string outside = System.Text.RegularExpressions.Regex.Replace(body, @"\([^)]*\)?|\[[^\]]*\]?", " ");
+        if (norm(outside) == "") outside = body;
+        var letters = new System.Text.StringBuilder();
+        var starts = new System.Collections.Generic.List<bool>();
+        char previous = ' ';
+        bool inWord = false;
+        foreach (char ch in outside)
+        {
+            string add = norm(ch.ToString());
+            if (add == "")
+            {
+                inWord = false;
+                continue;
+            }
+            bool begins = !inWord || (char.IsLower(previous) && char.IsUpper(ch)) || (char.IsLetter(previous) != char.IsLetter(ch));
+            for (int a = 0; a < add.Length; a++)
+            {
+                letters.Append(add[a]);
+                starts.Add(begins && a == 0);
+            }
+            previous = ch;
+            inWord = true;
+        }
+        return new object[] { letters.ToString(), starts.ToArray() };
+    };
+
+    // How well a word of a rule fits a prepared split name: 0 = not at all, else 100 and more (longer words and
+    // fewer typos fit better, a word that is nearly the whole name a bit more). Words with up to 4 letters must be
+    // found without typos at the start of a word ("bow" fits "Fairy Bow", not "Elbow"; "end" not "Tower Ascend")
+    Func<string, string, bool[], int> fitScore = (word, letters, starts) =>
+    {
+        int whole = letters.Length <= word.Length + 1 ? 3 : 0;
+        if (word.Length < 5)
+        {
+            for (int at = letters.IndexOf(word, StringComparison.Ordinal); at >= 0;
+                at = letters.IndexOf(word, at + 1, StringComparison.Ordinal))
+                if (starts[at]) return 100 + 2 * word.Length + whole;
+            return 0;
+        }
+        int typos = approx(word, letters);
+        if (typos > (word.Length >= 8 ? 2 : 1)) return 0;
+        return 100 + 2 * word.Length - 3 * typos + whole;
+    };
+
+    // Assign rules to all splits of the loaded run. Every rule is used once. Keys like @3 fit the third split
+    // regardless of its name. The other rules are matched in the order of the rule file (the order of the route),
+    // so a name that fits two rules ("Escape": forest escape early, tower collapse late) gets the one that fits
+    // its place. Splits in another order than the file still get a rule that is left over, if their name fits
+    // no rule that is already used.
     Func<System.Collections.Generic.List<string>, int[]> mapRules = names =>
     {
-        int[] map = new int[names.Count];
+        int splitCount = names.Count, ruleCount = ruleKeys.Count;
+        int[] map = new int[splitCount];
         for (int q1 = 0; q1 < map.Length; q1++) map[q1] = -1;
-        bool[] used = new bool[ruleKeys.Count];
+        bool[] used = new bool[ruleCount];
 
         for (int q2 = 0; q2 < names.Count; q2++)
         {
@@ -985,24 +1048,72 @@ startup
             }
         }
 
-        for (int q3 = 0; q3 < names.Count; q3++)
+        // How well every rule fits every split (0 = not at all, or a word with "-" is in the name)
+        int[,] fit = new int[splitCount, ruleCount];
+        for (int q3 = 0; q3 < splitCount; q3++)
         {
             if (map[q3] != -1) continue;
-            string normalized = norm(names[q3]);
-            for (int r3 = 0; r3 < ruleKeys.Count; r3++)
+            object[] prepared = prepName(names[q3]);
+            string letters = (string)prepared[0];
+            bool[] starts = (bool[])prepared[1];
+            for (int r3 = 0; r3 < ruleCount; r3++)
             {
-                if (used[r3] || map[q3] != -1) continue;
+                if (used[r3]) continue;
+                bool excluded = false;
+                int best = 0;
                 foreach (string key in ruleKeys[r3])
                 {
                     if (key == "" || key.StartsWith("@")) continue;
-                    int allowed = key.Length >= 8 ? 2 : (key.Length >= 5 ? 1 : 0);
-                    if (approx(key, normalized) <= allowed)
+                    if (key.StartsWith("-"))
                     {
-                        map[q3] = r3;
-                        used[r3] = true;
-                        break;
+                        if (key.Length > 1 && letters.Contains(key.Substring(1))) excluded = true;
+                        continue;
                     }
+                    best = Math.Max(best, fitScore(key, letters, starts));
                 }
+                fit[q3, r3] = excluded ? 0 : best;
+            }
+        }
+
+        // Best assignment in the order of the rules: most splits with a rule, then the best fitting words
+        int[,] total = new int[splitCount + 1, ruleCount + 1];
+        for (int q4 = 1; q4 <= splitCount; q4++)
+            for (int r4 = 1; r4 <= ruleCount; r4++)
+            {
+                int value = Math.Max(total[q4 - 1, r4], total[q4, r4 - 1]);
+                if (fit[q4 - 1, r4 - 1] > 0) value = Math.Max(value, total[q4 - 1, r4 - 1] + fit[q4 - 1, r4 - 1]);
+                total[q4, r4] = value;
+            }
+        for (int q5 = splitCount, r5 = ruleCount; q5 > 0 && r5 > 0; )
+        {
+            if (fit[q5 - 1, r5 - 1] > 0 && total[q5, r5] == total[q5 - 1, r5 - 1] + fit[q5 - 1, r5 - 1])
+            {
+                map[q5 - 1] = r5 - 1;
+                used[r5 - 1] = true;
+                q5--;
+                r5--;
+            }
+            else if (total[q5, r5] == total[q5 - 1, r5]) q5--;
+            else r5--;
+        }
+
+        // Splits in another order than the rules: they may take a rule that is left over, unless their name also
+        // fits a rule that is already used (then the order decided, and the other meaning of the name is meant)
+        for (int q6 = 0; q6 < splitCount; q6++)
+        {
+            if (map[q6] != -1) continue;
+            int pick = -1;
+            bool taken = false;
+            for (int r6 = 0; r6 < ruleCount; r6++)
+            {
+                if (fit[q6, r6] <= 0) continue;
+                if (used[r6]) taken = true;
+                else if (pick < 0 || fit[q6, r6] > fit[q6, pick]) pick = r6;
+            }
+            if (pick >= 0 && !taken)
+            {
+                map[q6] = pick;
+                used[pick] = true;
             }
         }
         return map;

@@ -5,24 +5,24 @@
 # Experimental: no Glitchless run has been recorded or played with these rules yet. The pictures and thresholds are
 # those of the Any% route. Splits without a rule stay manual: press your split key for them (Gohma, King Dodongo,
 # Barinade, Bolero, Volvagia, Phantom Ganon, Longshot, Morpha, Silver Gauntlets).
-kokiri | sword | schwert = kokirisword:0.85*1
-wachter | waechter | guard | letter | brief = ZeldasLetter
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85*1
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
 saria = SariasSong
-bomb = BombBag
-hookshot | grappling | grapple = Hookshot:0.85
-hammer | megaton = MegatonHammer:0.85
-fairybow | bow | bogen = FairyBow:0.90
+bomb | bombbag | -chu = BombBag
+hookshot | grappling | grapple | grappin = Hookshot:0.85
+hammer | megaton | marteau = MegatonHammer:0.85
+fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.90
 dins | dinsfire | dinsfeuer = DinsFire
 # "mirrorshield" and not only "shield": the Hylian Shield is bought early in this route
 mirrorshield | spiegelschild = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 twinrova = white
-# "bongobongo" and not "bongo": the shorter word also fits "King Dodongo"
-bongobongo = white
-hover = HoverBoots
-# Not "gauntlet" alone: the Silver Gauntlets come earlier
-goldengauntlets | goldgauntlet = GoldenGauntlets:0.85
+# "bongo" with 1 typo also fits "King Dodongo", so names with "dodongo" or "king" are left out
+bongobongo | bongo | -dodongo | -king = white
+hover | -fortress = HoverBoots
+# The Silver Gauntlets come earlier: names with "silver" are left out
+goldengauntlets | goldgauntlet | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 # Trials: the picture was taken in the Any% route. If it is not seen in yours, split by hand
-trials = TrialsDummy:0.70, white
-ganondorf = Ganon:0.60 / white
-collapse | flucht = Collapse:0.70, black
-end | ende = GanonEnd:0.72*1
+trials | -enter = TrialsDummy:0.70, white
+ganondorf | -phantom | -enter | -castle | -trial | -tower = Ganon:0.60 / white
+collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
+end | ende | ganon | -phantom | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1

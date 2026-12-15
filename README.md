@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.4.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.5.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -20,8 +20,11 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Glitchless run of the remake has been tried with it yet.
 - New (experimental, 2.4.0): Child Dungeons with `categories/child-dungeons.txt` and `splits/child-dungeons.lss` (8
   splits). Only the Kokiri Sword and the forest escape are expected to split by themselves in this list; bosses, items
-  and the end are split by hand, because there is no picture for them yet. Keep the Run Category "Child Dungeons": without
-  it `splits.txt` is used, and its rules fit some of these names wrongly. No Child Dungeons run has been tried.
+  and the end are split by hand, because there is no picture for them yet. Keep the Run Category "Child Dungeons".
+  No Child Dungeons run has been tried.
+- New (2.5.0): better split name recognition. Rules are matched in route order, so "Escape", "Ganon" and similar
+  names get the right rule; Iron Boots, Silver Gauntlets, Master Sword and the like no longer take the rule of a
+  similar item. Extra splits and other routes stay manual. See "Split names" below.
 - Death protection: the black screen after a Game Over does not count as a loading zone.
 - Splits without a rule stay manual. Rules are defined per category in `oot26_images/categories` (`any.txt` = Any%),
   with `oot26_images/splits.txt` for everything else (since 2.0.3). A ready-made split file is `splits/any.lss`.
@@ -184,10 +187,26 @@ A step needs two matching checks in a row; `*1` (`image:0.85*1`) needs one, `*3`
 `steps ; image` (since 2.0.3) is a second way for the same split: the image after `;` splits on its own, whichever step
 the rule is at. The forest escape uses `blue*3, black*1<4 ; ForestEscapeExit:0.85*3`.
 The split names in LiveSplit only need to contain one of the words. Case and umlauts do not matter and small typos
-are tolerated. Every rule is used once, for the first split that fits, so a second split with a similar name
-(for example another "Escape" later in the run) is not taken by mistake. If your names do not fit at all, use `@3`
-as word: the rule then belongs to the third split in your list, whatever it is called.
+are tolerated. If your names do not fit at all, use `@3` as word: the rule then belongs to the third split in your
+list, whatever it is called.
 The log lists which split got which rule every time the splits are loaded.
+
+### Split names (since 2.5.0)
+- **Order:** the rules of a file are in the order of the route, and every rule is used once. A name that fits two
+  rules gets the one that fits its place in your list: "Escape" early in the run is the forest escape, "Escape" after
+  Ganondorf is the tower collapse. Splits in another order than the file still get a rule that is left over, as long
+  as their name fits no rule that is already used.
+- **Extra splits** (Bolero, Longshot, Iron Boots, Spirit Medallion, ...) and splits of older or easier routes simply
+  stay manual; they do not move the rules of the other splits.
+- **Words with `-`** keep a rule away from names with that word: `boots | hover | -iron` fits "Hover Boots", not
+  "Iron Boots". The shipped files use this for Iron Boots, Silver Gauntlets, Master Sword, Bombchus, Shadow Medallion,
+  "Enter Ganon's Castle", "Enter Ganondorf" and Phantom Ganon.
+- **Short words** (up to 4 letters) must start a word of the name: `bow` fits "Fairy Bow" and "FairyBow", not "Elbow";
+  `end` does not fit "Tower Ascend".
+- Text in brackets like "(Minuet)" and the section name of subsplits like "{Fire Temple}Hammer" are not read.
+- "Ganon" as the last split is the end of the run, "Ganondorf" or "Ganon 1" the fight before the collapse.
+
+The names were checked against about 1,200 split lists posted by runners (community personal-best sheet).
 
 ## Roadmap and version history
 See [VERSION_HISTORY.md](VERSION_HISTORY.md) for all changes and the planned versions.

@@ -3,6 +3,27 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.5.0 – Split Name Update (2026-12-15)
+- Rules are matched to the splits in the order of the route instead of "first split that fits". A name that fits two
+  rules gets the one that fits its place: "Escape" after Ganondorf is now the tower collapse (it got the forest escape
+  rule before), "Ganon" as the last split the end of the run (it got the Ganondorf rule). Splits in another order
+  than the rule file still get a rule that is left over, if their name fits no rule that is already used.
+- New in the rule format: words with `-` keep a rule away from names that contain them (`boots | hover | -iron`).
+  Used for Iron Boots, Silver Gauntlets, Master Sword, Kokiri Emerald, Bombchus, Ruto's Letter, Shadow Medallion and
+  shadow keys, Deku/Hylian Shield, "Enter Castle", "Enter Ganon's Castle", "Enter Ganondorf", "Enter Trials",
+  Phantom Ganon and King Dodongo (fitted "bongo" with one typo).
+- Words with up to 4 letters must start a word of the split name ("end" no longer fits "Tower Ascend").
+- Text in brackets and the "{Section}" of subsplits are not read for matching.
+- New words: `ganondorf`, `ganon` (end), `escape` (collapse), `gauntlet` (Glitchless), `bombbag`, `grappin`,
+  `marteau`, `arco`. Removed: `castle` from the collapse rule (it fitted "Enter Castle").
+- Pictures, thresholds and steps of all rules are unchanged.
+- Checked against about 1,200 split lists from the community personal-best sheet (names only, no recordings):
+  known wrong matches like the ones above went from 587 to 0; Any% names with a rule from 3,219 to 3,328 of 5,647,
+  Glitchless from 101 to 127 of 273.
+- Tested: the LiveSplit 1.8.26 engine gives the same matches as the test model for 418 split names of 60 posted runs;
+  rule file choice with the three split files as 2.4.0; engine test with and without the own thread as 2.4.0.
+  **Not tested:** a live run with the new matching.
+
 ## v2.4.0 – Child Dungeons Profile Update (2026-12-15)
 - New category profile Child Dungeons: `oot26_images/categories/child-dungeons.txt` and `splits/child-dungeons.lss`
   (8 splits). Only pictures that already exist are used: Kokiri Sword, forest escape, Zelda's Letter, Saria's Song and
@@ -321,9 +342,10 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.2.0 | Released: capture cards are found automatically, safer forest escape rule |
 | 2.3.0 | Released: Glitchless Any% profile (experimental, rule files per category exist since 2.0.3), Cucco time limit |
 | 2.4.0 | Released: Child Dungeons profile (experimental). Load removal only if the category rules ask for it |
-| 2.5.0 | All Dungeons |
-| 2.6.0 | 100% |
-| 2.7.0 | Further game languages |
+| 2.5.0 | Released: split name recognition in route order, words to leave names out (first planned as 2.4.1; All Dungeons moved to 2.6.0) |
+| 2.6.0 | All Dungeons |
+| 2.7.0 | 100% |
+| 2.8.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |
