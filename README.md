@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.6.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.6.1
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -157,6 +157,8 @@ Your screen size, window position or scaling may differ from this example, so al
    `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`, `Child Dungeons` uses `child-dungeons.txt`,
    `All Dungeons` uses `all-dungeons.txt`.
 2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
+   All Dungeons contains the rules of the smaller categories too, so by names alone it is only taken when it fits
+   three splits more than every other category file (since 2.6.1). Set the Run Category for it.
 3. Else `oot26_images/splits.txt`.
 
 The log line `Rules:` names the file and why. **If you changed `splits.txt` for your Any% run, move your changes to

@@ -3,6 +3,17 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.6.1 – Category Choice Fix (2026-12-16)
+- Fixed: without a fitting Run Category, many Any% split lists got `all-dungeons.txt` since 2.6.0, where "Shadow Temple"
+  means the end of the dungeon instead of the entrance. All Dungeons is now only chosen by split names when it fits at
+  least three splits more than every other category file. Community sheet, Any% lists that would take a category file
+  by names: `all-dungeons.txt` 0 (before 226), `any.txt` 302 (before 111). With the Run Category "Any%" nothing was wrong.
+- Because of this, All Dungeons lists without their Run Category now get `glitchless-any.txt` (22 of 24 splits of the
+  ready-made list). Set the Run Category to "All Dungeons".
+- Detection and rules are unchanged.
+- Tested: rule file choice in the LiveSplit 1.8.26 engine with all four split files; the engine test with and without
+  the own thread. **Not tested:** a live run.
+
 ## v2.6.0 – All Dungeons Profile Update (2026-12-16)
 - New category profile All Dungeons: `oot26_images/categories/all-dungeons.txt` (23 rules) and
   `splits/all-dungeons.lss` (24 splits, 22 with a rule). The order follows the All Dungeons (1.0) route of the ZSR wiki
