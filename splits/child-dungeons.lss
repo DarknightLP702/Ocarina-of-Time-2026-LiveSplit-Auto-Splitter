@@ -33,7 +33,7 @@
       <SegmentHistory />
     </Segment>
     <Segment>
-      <Name>Bombchus</Name>
+      <Name>Zelda's Letter</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -42,7 +42,25 @@
       <SegmentHistory />
     </Segment>
     <Segment>
-      <Name>Forest Escape</Name>
+      <Name>Saria's Song</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Bomb Bag</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>King Dodongo</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -61,15 +79,6 @@
     </Segment>
     <Segment>
       <Name>Barinade</Name>
-      <Icon />
-      <SplitTimes>
-        <SplitTime name="Personal Best" />
-      </SplitTimes>
-      <BestSegmentTime />
-      <SegmentHistory />
-    </Segment>
-    <Segment>
-      <Name>King Dodongo</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />

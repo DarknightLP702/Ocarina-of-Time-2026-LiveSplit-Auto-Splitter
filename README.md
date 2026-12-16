@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.5.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.6.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -16,12 +16,21 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
   Hover Boots, Bongo Bongo, Hookshot, Fire Temple, Megaton Hammer, Fairy Bow, Mirror Shield, Twinrova,
   Golden Gauntlets, Trials, Ganon, Collapse and the end. The Tower split stays manual for now.
 - New (experimental, 2.3.0): Glitchless Any% with `categories/glitchless-any.txt` and `splits/glitchless-any.lss` (25
-  splits, 16 with a rule, the others are split by hand). The route follows the N64 Glitchless Any% route; no
+  splits, 22 with a rule since 2.6.0, the others are split by hand). The route follows the N64 Glitchless Any% route; no
   Glitchless run of the remake has been tried with it yet.
-- New (experimental, 2.4.0): Child Dungeons with `categories/child-dungeons.txt` and `splits/child-dungeons.lss` (8
-  splits). Only the Kokiri Sword and the forest escape are expected to split by themselves in this list; bosses, items
-  and the end are split by hand, because there is no picture for them yet. Keep the Run Category "Child Dungeons".
-  No Child Dungeons run has been tried.
+- New (experimental, 2.4.0): Child Dungeons with `categories/child-dungeons.txt` and `splits/child-dungeons.lss` (9
+  splits since 2.6.0, following the Child Dungeons (1.0) route of the ZSR wiki). 7 of them split by themselves: the
+  Kokiri Sword, Zelda's Letter, Saria's Song, the Bomb Bag and, since 2.6.0, Gohma, King Dodongo and Barinade (the
+  white screen when you step into the blue warp after the boss). The Boomerang and the Ocarina of Time are split by
+  hand, because there is no picture for them yet. Extra splits for the Slingshot and the Goron Bracelet get a rule too.
+  Keep the Run Category "Child Dungeons". No Child Dungeons run has been tried.
+- New (experimental, 2.6.0): All Dungeons with `categories/all-dungeons.txt` and `splits/all-dungeons.lss` (24
+  splits, 22 with a rule, the others are split by hand). The route follows the All Dungeons (1.0) route of the ZSR wiki.
+  Every boss splits at the white screen of the blue warp after it; dungeon names like "Fire Temple" mean the end of
+  the dungeon here. No All Dungeons run has been tried.
+- New (2.6.0): medallion splits ("Shadow Medallion", "Spirit Medallion", "Forest Medallion"; Fire and Water in
+  Glitchless and All Dungeons) split at the white screen after the boss, and "Enter Ganondorf" splits at the black
+  screen after the view of the boss door. Not tried in a run yet.
 - New (2.5.0): better split name recognition. Rules are matched in route order, so "Escape", "Ganon" and similar
   names get the right rule; Iron Boots, Silver Gauntlets, Master Sword and the like no longer take the rule of a
   similar item. Extra splits and other routes stay manual. See "Split names" below.
@@ -145,7 +154,8 @@ Your screen size, window position or scaling may differ from this example, so al
 ## How the split rules work
 ### Which rule file is used (since 2.0.3)
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a file name in `oot26_images/categories`:
-   `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`, `Child Dungeons` uses `child-dungeons.txt`.
+   `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`, `Child Dungeons` uses `child-dungeons.txt`,
+   `All Dungeons` uses `all-dungeons.txt`.
 2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
 3. Else `oot26_images/splits.txt`.
 
@@ -285,8 +295,9 @@ Many reference images come from [AutoSplit-rs](https://github.com/TorjeAmundsen/
 and are used with permission. Thank you!
 
 In `oot26_images`: `BombBag`, `DinsFire`, `FairyBow`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `Ganon`,
-`GoldenGauntlets`, `Hookshot`, `HoverBoots`, `MegatonHammer`, `MirrorShieldAlmostNight`, `MirrorShieldDay`,
-`MirrorShieldDusk`, `MirrorShieldNight`, `PotionBottle`, `SariasSong`, `TrialsDummy` and `ZeldasLetter` (`.png`).
+`GoldenGauntlets`, `GoronBracelet`, `Hookshot`, `HoverBoots`, `MegatonHammer`, `MirrorShieldAlmostNight`, `MirrorShieldDay`,
+`MirrorShieldDusk`, `MirrorShieldNight`, `PotionBottle`, `SariasSong`, `Slingshot`, `TrialsDummy` and `ZeldasLetter` (`.png`).
+`GanonDoor.png` is made from an AutoSplit-rs screenshot and mask.
 
 The pictures show content of the game, which belongs to Nintendo.
 

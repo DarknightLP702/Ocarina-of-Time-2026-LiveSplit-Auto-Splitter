@@ -1,13 +1,23 @@
 # Rules for the Child Dungeons category. Used when the Run Category of your splits is "Child Dungeons". Then splits.txt
 # is not read. Change Child Dungeons rules here. The format is explained in any.txt.
 #
-# Experimental: no Child Dungeons run has been recorded or played with these rules yet, and there is no picture yet for
-# the bosses, the dungeon items or the end of the run. Splits without a rule stay manual: press your split key for them
-# (Gohma, Bombchus, Boomerang, Barinade, King Dodongo, Ocarina of Time).
-kokiri | sword | schwert | -master | -emerald = kokirisword:0.85*1
+# Experimental: no Child Dungeons run has been recorded or played with these rules yet. Since 2.6.0
+# splits/child-dungeons.lss follows the Child Dungeons (1.0) route of the ZSR wiki (zsr.gg/oot2026).
+# Gohma, King Dodongo and Barinade split at the white screen when you step into the blue warp after the boss (the
+# same moment AutoSplit-rs by Torje Amundsen uses). The Slingshot and Goron Bracelet pictures come from AutoSplit-rs.
+# There is no picture yet for the Boomerang and the Ocarina of Time: press your split key for them.
+kokiri | sword | schwert | -master | -emerald | -smaragd = kokirisword:0.85*1
+slingshot | schleuder | -seed | -samen | -long = Slingshot:0.85
+# Deku Tree: a split named after the dungeon means its end (the blue warp after Gohma)
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
+# The remake route has no forest escape (Deku Tree cutscene skip); the rule stays for split lists of older routes.
 # No plain "escape" here: the escape of Zelda at the end of the run is something else
 forestescape | waldflucht = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
 saria = SariasSong
+goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 # Not "bomb" alone: it also fits "Bombchus"
 bombbag | bombentasche | -chu = BombBag
+# Dodongo's Cavern and Jabu-Jabu: the blue warp after the boss, as for Gohma
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white

@@ -3,6 +3,45 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.6.0 – All Dungeons Profile Update (2026-12-16)
+- New category profile All Dungeons: `oot26_images/categories/all-dungeons.txt` (23 rules) and
+  `splits/all-dungeons.lss` (24 splits, 22 with a rule). The order follows the All Dungeons (1.0) route of the ZSR wiki
+  (zsr.gg/oot2026). Boomerang and Iron Boots are split by hand.
+- Child bosses: Gohma, King Dodongo and Barinade split at the white screen when Link steps into the blue warp after the
+  boss (`white`, the moment AutoSplit-rs by Torje Amundsen uses), in Child Dungeons and All Dungeons. Words: `gohma`,
+  `deku tree`, `emerald`/`smaragd`; `king dodongo`, `dodongo`, `kd`, `ruby`/`rubin`; `barinade`, `jabu`,
+  `sapphire`/`saphir`. "Enter ..." and "... Skip" names are left out.
+- New pictures from AutoSplit-rs (Torje Amundsen, with permission): `GoronBracelet` (rule in `child-dungeons.txt`,
+  `any.txt` and `splits.txt`; only the full name or "Armband", never "Goron Tunic") and `Slingshot` (rule in
+  `child-dungeons.txt`, not for "Longshot"). On Torje's screenshots they reach 0.99 and 0.97; the closest other item
+  picture reaches 0.79 (threshold 0.85).
+- Medallions (from AutoSplit-rs, which splits them at the same white screen): "Shadow Medallion" uses the Bongo Bongo
+  rule, "Spirit Medallion" the Twinrova rule, "Forest Medallion" / "Phantom Ganon" a new white-screen rule in Any%.
+  Glitchless Any% and All Dungeons get all bosses: Gohma, King Dodongo, Barinade, Volvagia, Phantom Ganon, Morpha
+  (with their medallions and spiritual stones). In All Dungeons "Fire / Forest / Water Temple" mean the end too.
+- "Enter Ganondorf": new picture `GanonDoor` (made from Torje Amundsen's screenshot and mask of the boss door at the
+  top of the tower, 1.00 on it, at most 0.36 on his other screenshots), then the black screen within 30 seconds.
+- Word fixes found with the community sheet: `-megaton` in the end rule ("Megaton Hammer" fitted "ganon" with one
+  typo and lost its rule in some lists), `-med` instead of `-meda` for the Shadow Temple entrance ("Shadow Med...").
+- Community sheet, new right matches: Spirit Medallion 171, Shadow Medallion 76 (+7 that took the Shadow Temple
+  entrance rule before), Forest Medallion / Phantom Ganon 30, Enter Ganondorf 43, Megaton Hammer 6. Glitchless file:
+  22 of 25 splits with a rule (before 16), All Dungeons file 22 of 24 (before 16).
+- Rule file choice without a fitting Run Category: on a tie the file with fewer rules wins (Child Dungeons names would
+  otherwise take `all-dungeons.txt`).
+- In this category a split named after a dungeon means its end: "Shadow Temple" uses the white screen after Bongo
+  Bongo (fought as child), "Spirit Temple" the one after Twinrova, "Fire / Forest / Water Temple" the one after their boss.
+- Child Dungeons: `splits/child-dungeons.lss` now follows the remake route of the ZSR wiki (Child Dungeons 1.0): Kokiri
+  Sword, Queen Gohma, Zelda's Letter, Saria's Song, Bomb Bag, King Dodongo, Boomerang, Barinade, Ocarina of Time
+  (9 splits, 7 with a rule since the boss rules). "Bombchus" and "Forest Escape" (N64 route) are gone from the split file; the forest escape
+  rule stays in `child-dungeons.txt` for older split lists.
+- Detection and all other rules are unchanged.
+- Tested: rule file choice in the LiveSplit 1.8.26 engine with all four split files; the two All Dungeons split lists
+  of the community sheet; the engine test with and without the own thread (same as before except rule and picture
+  counts); all split lists of the community sheet against the rules before (new matches checked by name; the rest are
+  lists with the same name twice, like "Trial, Trial", where the other one gets the rule now). **Not tested:** no Child Dungeons or All Dungeons run has
+  been recorded or played; whether the blue warp turns the picture white enough (`white` = brightness 215 or more) and
+  whether a white flash during a boss fight splits too early is unproven; the door picture is from one screenshot.
+
 ## v2.5.0 – Split Name Update (2026-12-15)
 - Rules are matched to the splits in the order of the route instead of "first split that fits". A name that fits two
   rules gets the one that fits its place: "Escape" after Ganondorf is now the tower collapse (it got the forest escape
@@ -343,7 +382,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.3.0 | Released: Glitchless Any% profile (experimental, rule files per category exist since 2.0.3), Cucco time limit |
 | 2.4.0 | Released: Child Dungeons profile (experimental). Load removal only if the category rules ask for it |
 | 2.5.0 | Released: split name recognition in route order, words to leave names out (first planned as 2.4.1; All Dungeons moved to 2.6.0) |
-| 2.6.0 | All Dungeons |
+| 2.6.0 | Released: All Dungeons profile (experimental), boss and medallion splits |
 | 2.7.0 | 100% |
 | 2.8.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |

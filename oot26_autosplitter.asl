@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.5.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.6.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.5.0";   // used for the log and the backup folder
+    string version = "2.6.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1162,14 +1162,18 @@ startup
         }
         if (chosen < 0)
         {
-            int best = 0, bestSet = -1;
+            // On a tie the smaller file wins: Child Dungeons names fit the All Dungeons rules as well
+            int best = 0, bestSet = -1, bestSize = 0;
             for (int i = 0; i < setNames.Count; i++)
             {
                 if (i == general) continue;
                 useRules(i);
                 int fits = 0;
                 foreach (int rule in mapRules(names)) if (rule >= 0) fits++;
-                if (fits > best) { best = fits; bestSet = i; }
+                if (fits > best || (fits == best && fits > 0 && ruleKeys.Count < bestSize))
+                {
+                    best = fits; bestSet = i; bestSize = ruleKeys.Count;
+                }
             }
             if (best >= 5 && best * 3 >= names.Count * 2)
             {

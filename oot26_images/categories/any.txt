@@ -33,16 +33,19 @@ wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
 # come within 60 seconds of the bottle: without the limit a black screen 8.5 minutes later split (live 2026-12-15)
 chicken | cucco | huhn | huehn = PotionBottle, black>1.5<60
 saria = SariasSong
+# Goron Bracelet picture from AutoSplit-rs (Torje Amundsen); only the full name, not "Goron" alone (Goron Tunic)
+goronbracelet | goronsbracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 bomb | bombbag | -chu = BombBag
 dins | dinsfire | dinsfeuer = DinsFire
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within
 # 70 seconds. Black screens without one of these before them do not count. Going back to the title screen
 # (for example to reset the jump height) starts the rule over. Live run 2026-12-10: the banner reached 0.67 and the
 # entrance view 0.82 (other area banners like Kakariko: 0.09), so the thresholds are lower than the default
-schattentempel | schatten | shadowtemple | shadow | -meda | -key | -trial | -noct = FriedhofBanner:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct = FriedhofBanner:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
 # Hover Boots item, then the white screen after Bongo Bongo
 boots | hover | -iron | -fortress = HoverBoots
-bongo | -dodongo | -king = white
+# "Shadow Medallion" is the same moment as Bongo Bongo: the white screen after the fight
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = white
 # Hookshot item, then Fire Temple = 5th loading zone after the Hookshot. Loading zones are black for 3 s and more;
 # the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple | grappin = Hookshot:0.85
@@ -51,15 +54,21 @@ feuertempel | firetemple = black>1.5, black>1.5, black>1.5, black>1.5, black>1.5
 # other scene of a whole recorded run (2026-12-09)
 hammer | megaton | marteau = MegatonHammer:0.85
 bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+# Forest Medallion (Phantom Ganon): the white screen of the blue warp after the boss
+forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = white
 schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
-twinrova | twin = white
+# "Spirit Medallion" is the same moment as Twinrova
+twinrova | twin | spiritmedallion | spiritmeda | geistamulett = white
 handschuh | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 # Trials: room image, then the white screen
 element | pruefung | trial | -enter = TrialsDummy:0.70, white
 # Turm / Tower: no rule yet, stays manual
 # Ganon 1: picture of the old version, or the long white screen after Ganondorf is defeated
+# Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
+# by Torje Amundsen), then the black screen behind the door
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
 ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = Ganon:0.60 / white
 # "escape" is also a word of the forest escape rule: the place of the split in your list decides which one is meant
 flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
 # End: the last picture is only visible for a moment, so one matching check is enough
-end | ende | ganon | -phantom | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
+end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1

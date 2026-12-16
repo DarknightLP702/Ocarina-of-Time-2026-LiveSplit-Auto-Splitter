@@ -3,26 +3,36 @@
 # The format is explained in any.txt.
 #
 # Experimental: no Glitchless run has been recorded or played with these rules yet. The pictures and thresholds are
-# those of the Any% route. Splits without a rule stay manual: press your split key for them (Gohma, King Dodongo,
-# Barinade, Bolero, Volvagia, Phantom Ganon, Longshot, Morpha, Silver Gauntlets).
+# those of the Any% route. Bosses split at the white screen of the blue warp after them
+# (since 2.6.0). Splits without a rule stay manual: press your split key for them (Bolero, Longshot, Silver Gauntlets).
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85*1
+# Bosses: the white screen when Link steps into the blue warp after the boss (as in child-dungeons.txt)
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
 saria = SariasSong
 bomb | bombbag | -chu = BombBag
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
 hookshot | grappling | grapple | grappin = Hookshot:0.85
 hammer | megaton | marteau = MegatonHammer:0.85
+volvagia | firemedallion | firemeda | feueramulett | -enter = white
 fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.90
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | -enter = white
+morpha | watermedallion | watermeda | wasseramulett | -enter = white
 dins | dinsfire | dinsfeuer = DinsFire
 # "mirrorshield" and not only "shield": the Hylian Shield is bought early in this route
 mirrorshield | spiegelschild = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
-twinrova = white
+twinrova | spiritmedallion | spiritmeda | geistamulett = white
 # "bongo" with 1 typo also fits "King Dodongo", so names with "dodongo" or "king" are left out
-bongobongo | bongo | -dodongo | -king = white
+bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = white
 hover | -fortress = HoverBoots
 # The Silver Gauntlets come earlier: names with "silver" are left out
 goldengauntlets | goldgauntlet | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 # Trials: the picture was taken in the Any% route. If it is not seen in yours, split by hand
 trials | -enter = TrialsDummy:0.70, white
+# Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
+# by Torje Amundsen), then the black screen behind the door
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
 ganondorf | -phantom | -enter | -castle | -trial | -tower = Ganon:0.60 / white
 collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
-end | ende | ganon | -phantom | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
+end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
