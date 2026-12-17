@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.6.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.7.0
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake).
 
@@ -21,13 +21,19 @@ Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (202
 - New (experimental, 2.4.0): Child Dungeons with `categories/child-dungeons.txt` and `splits/child-dungeons.lss` (9
   splits since 2.6.0, following the Child Dungeons (1.0) route of the ZSR wiki). 7 of them split by themselves: the
   Kokiri Sword, Zelda's Letter, Saria's Song, the Bomb Bag and, since 2.6.0, Gohma, King Dodongo and Barinade (the
-  white screen when you step into the blue warp after the boss). The Boomerang and the Ocarina of Time are split by
-  hand, because there is no picture for them yet. Extra splits for the Slingshot and the Goron Bracelet get a rule too.
-  Keep the Run Category "Child Dungeons". No Child Dungeons run has been tried.
+  white screen when you step into the blue warp after the boss). Since 2.7.0 the Boomerang and the Silver Scale split by
+  themselves too, and the Slingshot, Kokiri Sword, Zelda's Letter, Saria's Song and Bomb Bag have a second picture. The
+  Ocarina of Time (end of the run) is split by hand. Extra splits for the Slingshot and the Goron Bracelet get a rule too.
+  Keep the Run Category "Child Dungeons". One Child Dungeons run was played (2.7.0 build): all 8 automatic splits fired.
+  New in 2.7.0: `splits/child-dungeons-boob.lss` with the split names of the world record with BOoB (9 of 12 automatic,
+  not tried in a run; the Cucco strat splits ("CMS", "CSM", "Storage" in a name) are untested in this category).
 - New (experimental, 2.6.0): All Dungeons with `categories/all-dungeons.txt` and `splits/all-dungeons.lss` (24
   splits, 22 with a rule, the others are split by hand). The route follows the All Dungeons (1.0) route of the ZSR wiki.
   Every boss splits at the white screen of the blue warp after it; dungeon names like "Fire Temple" mean the end of
   the dungeon here. No All Dungeons run has been tried.
+- New (experimental, 2.7.0): 100% with `categories/100.txt` and `splits/100.lss` (34 splits, 24 with a rule, the others
+  are split by hand). The route follows the 100% (1.0, child Din's) route of the ZSR wiki. Set the Run Category to
+  "100%". No 100% run has been tried.
 - New (2.6.0): medallion splits ("Shadow Medallion", "Spirit Medallion", "Forest Medallion"; Fire and Water in
   Glitchless and All Dungeons) split at the white screen after the boss, and "Enter Ganondorf" splits at the black
   screen after the view of the boss door. Not tried in a run yet.
@@ -155,10 +161,10 @@ Your screen size, window position or scaling may differ from this example, so al
 ### Which rule file is used (since 2.0.3)
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a file name in `oot26_images/categories`:
    `Any%` uses `any.txt`, `Glitchless Any%` uses `glitchless-any.txt`, `Child Dungeons` uses `child-dungeons.txt`,
-   `All Dungeons` uses `all-dungeons.txt`.
+   `All Dungeons` uses `all-dungeons.txt`, `100%` uses `100.txt`.
 2. Else the category file that fits your split names, if at least two thirds of them (and five or more) get a rule.
-   All Dungeons contains the rules of the smaller categories too, so by names alone it is only taken when it fits
-   three splits more than every other category file (since 2.6.1). Set the Run Category for it.
+   All Dungeons and 100% contain the rules of the smaller categories too, so by names alone they are only taken when
+   they fit three splits more than every other category file (All Dungeons since 2.6.1). Set the Run Category for them.
 3. Else `oot26_images/splits.txt`.
 
 The log line `Rules:` names the file and why. **If you changed `splits.txt` for your Any% run, move your changes to

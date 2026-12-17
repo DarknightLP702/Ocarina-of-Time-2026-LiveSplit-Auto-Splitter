@@ -1,0 +1,37 @@
+# Rules for the 100% category. Used when the Run Category of your splits is "100%", or when at least
+# two thirds of your split names fit these rules. Then splits.txt is not read. Change 100% rules here.
+# The format is explained in any.txt.
+#
+# Experimental: no 100% run has been recorded or played with these rules yet. The pictures and thresholds are
+# those of the other profiles. The order follows the 100% (1.0, child Din's) route of the ZSR wiki (zsr.gg/oot2026).
+# Every boss splits at the white screen when you step into the blue warp after it; medallions, spiritual stones and
+# dungeon names like "Fire Temple" mean the same moment. Splits without a rule stay manual: press your split key for
+# them (Boomerang, Master Sword, Iron Boots, Longshot, arrows, Biggoron Sword, masks, songs other than Saria's,
+# skulltulas and heart pieces).
+kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85*1
+slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
+saria = SariasSong
+goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
+bombbag | bomb | bombentasche | -chu = BombBag
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
+dins | dinsfire | dinsfeuer = DinsFire
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
+hookshot | grappling | grapple | grappin = Hookshot:0.85
+hammer | megaton | marteau = MegatonHammer:0.85
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = white
+fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.90
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = white
+morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = white
+hover | boots | -iron | -fortress = HoverBoots
+bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king = white
+mirrorshield | shield | spiegelschild | schild | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+twinrova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem | -compass | -map = white
+goldengauntlets | gauntlets | gauntlet | handschuh | krafthandschuh | -silver | -silber = GoldenGauntlets:0.85
+# The route skips the trial barrier with the stored potion shop owner; then this rule never fires and you split by hand
+trials | element | pruefung | trial | -enter | -skip = TrialsDummy:0.70, white
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
+ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = Ganon:0.60 / white
+collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
+end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | -bk | -child | -endc = GanonEnd:0.72*1

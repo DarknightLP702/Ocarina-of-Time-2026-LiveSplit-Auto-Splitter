@@ -5,19 +5,27 @@
 # splits/child-dungeons.lss follows the Child Dungeons (1.0) route of the ZSR wiki (zsr.gg/oot2026).
 # Gohma, King Dodongo and Barinade split at the white screen when you step into the blue warp after the boss (the
 # same moment AutoSplit-rs by Torje Amundsen uses). The Slingshot and Goron Bracelet pictures come from AutoSplit-rs.
-# There is no picture yet for the Boomerang and the Ocarina of Time: press your split key for them.
-kokiri | sword | schwert | -master | -emerald | -smaragd = kokirisword:0.85*1
-slingshot | schleuder | -seed | -samen | -long = Slingshot:0.85
+# The Boomerang, Silver Scale and the "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner (2026-12-17, English).
+# A combined split ends with its last part: "Sword + Shield" stays manual (no picture of the shield),
+# "Goron Bracelet + Bomb Bag" splits at the Bomb Bag
+kokiri | sword | schwert | -master | -emerald | -smaragd | -shield | -schild = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+slingshot | schleuder | -seed | -samen | -long = Slingshot:0.85 / SlingshotOwn:0.85
 # Deku Tree: a split named after the dungeon means its end (the blue warp after Gohma)
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
 # The remake route has no forest escape (Deku Tree cutscene skip); the rule stays for split lists of older routes.
 # No plain "escape" here: the escape of Zelda at the end of the run is something else
 forestescape | waldflucht = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
-saria = SariasSong
-goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+saria = SariasSong / SariasSongOwn:0.85
+goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron | -bomb = GoronBracelet:0.85
 # Not "bomb" alone: it also fits "Bombchus"
-bombbag | bombentasche | -chu = BombBag
+bombbag | bombentasche | -chu = BombBag / BombBagOwn:0.85
 # Dodongo's Cavern and Jabu-Jabu: the blue warp after the boss, as for Gohma
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
+# Boomerang and Silver Scale: the moment the item is held up. The Silver Scale is also in "Silver Scale + Bug" (BOoB): the Bug is not detected, so that split stays manual
+boomerang | bumerang = Boomerang:0.85
+silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85
+# No picture for the Ocarina of Time (end of the run): its first subtitle is thin text on a moving background, too weak for a picture. Press your split key
+# Chest Minigame Storage ("CMS + PSS" of the BOoB route) is the Cucco strat under another name: the same rule as in any.txt (bottle, then a black screen within 60 seconds). Not tested in this category
+cms | csm | storage | chicken | cucco | huhn | huehn = PotionBottle, black>1.5<60

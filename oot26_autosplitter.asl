@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.6.1 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.7.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.6.1";   // used for the log and the backup folder
+    string version = "2.7.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1143,8 +1143,8 @@ startup
 
     // Pick the rule file and match its rules to the splits: 1. the Run Category of the splits fits a file name
     // ("Any%" = any.txt), 2. else the category file that fits most split names, if that is at least two thirds and
-    // five splits, 3. else splits.txt. All Dungeons holds the rules of the smaller categories too: by names
-    // alone it only counts when it fits three splits more than every smaller file
+    // five splits, 3. else splits.txt. All Dungeons and 100% hold the rules of the smaller categories too: by names
+    // alone they only count when they fit three splits more than every smaller file
     Func<string, System.Collections.Generic.List<string>, int[]> chooseRules = (category, names) =>
     {
         int general = setNames.IndexOf("splits.txt");
@@ -1175,7 +1175,7 @@ startup
                 setSizes[i] = ruleKeys.Count;
                 foreach (int rule in mapRules(names)) if (rule >= 0) fitCounts[i]++;
                 string file = norm(System.IO.Path.GetFileNameWithoutExtension(setNames[i]));
-                wide[i] = file == "alldungeons";
+                wide[i] = file == "alldungeons" || file == "100";
                 if (!wide[i]) smallBest = Math.Max(smallBest, fitCounts[i]);
             }
             int best = 0, bestSet = -1;

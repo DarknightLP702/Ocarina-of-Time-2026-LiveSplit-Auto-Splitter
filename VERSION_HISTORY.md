@@ -3,6 +3,29 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.7.0 – 100% Profile Update (2026-12-17)
+- New category profile 100%: `oot26_images/categories/100.txt` (26 rules) and `splits/100.lss` (34 splits, 24 with a
+  rule). The order follows the 100% (1.0, child Din's) route of the ZSR wiki (zsr.gg/oot2026). The rules are those of
+  the other profiles; no new pictures. Manual: Boomerang, Master Sword, Iron Boots, Longshot, Ice Arrows, Prelude,
+  Lens of Truth, Mask of Truth, Biggoron Sword, Trials Skip.
+- New split file `splits/child-dungeons-boob.lss`: 12 splits with the names of the world record with BOoB (Jabu-Jabu
+  before Dodongo's Cavern). 7 with a rule; "Sword + Shield", "CMS + PSS", "Boomerang", "Silver Scale + Bug" and the
+  Ocarina of Time are split by hand. Child Dungeons rules: a "Sword + Shield" split no longer takes the Kokiri Sword
+  rule, "Goron Bracelet + Bomb Bag" splits at the Bomb Bag. Checked with the test model only, not in LiveSplit.
+- The Chicken rule (bottle, then a black screen) also reacts to the names "CMS", "CSM" and "Storage" (Chest Minigame Storage is the same strat under another name) in `any.txt` and `splits.txt`, and the Child Dungeons rule file has it too, so "CMS + PSS" of the BOoB list is automatic. Tested with the test model only; not tested in a Child Dungeons run. No split name of the 829 lists of the route sheet contains these words.
+- New pictures `Boomerang.png`, `SilverScale.png` (item held up) and second pictures `SlingshotOwn.png`, `KokiriSwordOwn.png`,
+  `ZeldasLetterOwn.png`, `SariasSongOwn.png`, `BombBagOwn.png` (next to the ones of AutoSplit-rs, either splits), cut from a Child Dungeons run of the project owner (English game, 2026-12-17). Rules: Boomerang
+  and Silver Scale ("Silver Scale + Bug" stays manual). With the replay tool on that recording they split within about
+  0.3 s of the manual presses; not tested on other runs. The Ocarina of Time (end) stays manual: its first subtitle is thin
+  text on a moving background and too weak for a picture.
+- Includes the category choice fix of 2.6.1. 100% follows the same rule as All Dungeons: by split names alone it only
+  counts when it fits three splits more than every smaller category file. 100% lists without their Run Category now
+  get `glitchless-any.txt` (23 of 34 splits of the ready-made list).
+- Detection and all other rules are unchanged.
+- Tested: rule file choice in the LiveSplit 1.8.26 engine with all five split files; the engine test with and without
+  the own thread; the 100% split lists of the community sheet (names only). **Not tested:** no 100% run has been
+  recorded or played.
+
 ## v2.6.1 – Category Choice Fix (2026-12-16)
 - Fixed: without a fitting Run Category, many Any% split lists got `all-dungeons.txt` since 2.6.0, where "Shadow Temple"
   means the end of the dungeon instead of the entrance. All Dungeons is now only chosen by split names when it fits at
@@ -394,7 +417,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.4.0 | Released: Child Dungeons profile (experimental). Load removal only if the category rules ask for it |
 | 2.5.0 | Released: split name recognition in route order, words to leave names out (first planned as 2.4.1; All Dungeons moved to 2.6.0) |
 | 2.6.0 | Released: All Dungeons profile (experimental), boss and medallion splits |
-| 2.7.0 | 100% |
+| 2.7.0 | Released: 100% profile (experimental), BOoB split file, own pictures for Child Dungeons |
 | 2.8.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
