@@ -3,6 +3,24 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.8.0 – Cleanup Update (2026-12-17)
+- Run Category: the word order, brackets and the word "All" no longer matter. "Any% Glitchless" and "Any% (Glitchless)"
+  use `glitchless-any.txt`, "All Child Dungeons" uses `child-dungeons.txt`. The exact name still wins over a name with
+  a typo. A category that fits no file ("Any% No BOoB") still goes by the split names as before.
+- All Dungeons and 100%: the Boomerang split now has a rule (`Boomerang.png` of 2.7.0); before it was manual although
+  the split files contain it. All Dungeons 23 of 24 automatic, 100% 25 of 34.
+- The own pictures of 2.7.0 (`KokiriSwordOwn`, `ZeldasLetterOwn`, `SariasSongOwn`, `BombBagOwn`, in 100% also
+  `SlingshotOwn`) are second pictures in every category now, not only in Child Dungeons. Either picture splits.
+- Documentation: the README is much shorter (features, categories table, quick start, settings). Details moved to
+  `docs/setup.md`, `docs/rules.md` (with why there is one rule file per category) and `docs/troubleshooting.md`, with
+  two pictures in `docs/images` from the project owner's own recording.
+- Detection is unchanged.
+- Tested: the engine test with and without the own thread (only the version and the rule counts differ from 2.7.0);
+  rule file choice in the LiveSplit 1.8.26 engine with all six split files, the new category spellings and a Child
+  Dungeons list with the project owner's names. **Not tested:** the own pictures in Any%, Glitchless, All Dungeons and
+  100% runs (on the Child Dungeons recording they matched only at the right moments); the Boomerang in an All Dungeons
+  or 100% run.
+
 ## v2.7.0 – 100% Profile Update (2026-12-17)
 - New category profile 100%: `oot26_images/categories/100.txt` (26 rules) and `splits/100.lss` (34 splits, 24 with a
   rule). The order follows the 100% (1.0, child Din's) route of the ZSR wiki (zsr.gg/oot2026). The rules are those of
@@ -418,7 +436,8 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.5.0 | Released: split name recognition in route order, words to leave names out (first planned as 2.4.1; All Dungeons moved to 2.6.0) |
 | 2.6.0 | Released: All Dungeons profile (experimental), boss and medallion splits |
 | 2.7.0 | Released: 100% profile (experimental), BOoB split file, own pictures for Child Dungeons |
-| 2.8.0 | Further game languages |
+| 2.8.0 | Released: category names in any word order, Boomerang in All Dungeons and 100%, own pictures in every category, shorter README with `docs/` |
+| 2.9.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |

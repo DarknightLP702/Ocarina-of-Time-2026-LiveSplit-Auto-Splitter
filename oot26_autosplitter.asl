@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.7.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.8.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.7.0";   // used for the log and the backup folder
+    string version = "2.8.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1141,6 +1141,27 @@ startup
         }
     };
 
+    // Words of a category name in a fixed order, without "all": "Any% Glitchless" and "Glitchless Any%" give the
+    // same, "All Child Dungeons" fits child-dungeons
+    Func<string, string> categoryWords = text =>
+    {
+        var wordList = new System.Collections.Generic.List<string>();
+        var wordText = new System.Text.StringBuilder();
+        foreach (char letter in text + " ")
+        {
+            if (char.IsLetterOrDigit(letter))
+            {
+                wordText.Append(letter);
+                continue;
+            }
+            string oneWord = norm(wordText.ToString());
+            wordText.Length = 0;
+            if (oneWord != "" && oneWord != "all") wordList.Add(oneWord);
+        }
+        wordList.Sort(StringComparer.Ordinal);
+        return string.Join(" ", wordList.ToArray());
+    };
+
     // Pick the rule file and match its rules to the splits: 1. the Run Category of the splits fits a file name
     // ("Any%" = any.txt), 2. else the category file that fits most split names, if that is at least two thirds and
     // five splits, 3. else splits.txt. All Dungeons and 100% hold the rules of the smaller categories too: by names
@@ -1151,14 +1172,23 @@ startup
         int chosen = -1;
         string how = "";
         string wanted = norm(category);
-        for (int i = 0; i < setNames.Count && chosen < 0 && wanted != ""; i++)
+        string wantedWords = categoryWords(category);
+        // First the same name or the same words in another order, then names with one typo
+        for (int pass = 0; pass < 2 && chosen < 0 && wanted != ""; pass++)
         {
-            if (i == general) continue;
-            string have = norm(System.IO.Path.GetFileNameWithoutExtension(setNames[i]));
-            if (have == wanted || (have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1))
+            for (int i = 0; i < setNames.Count && chosen < 0; i++)
             {
-                chosen = i;
-                how = "Run Category \"" + category + "\"";
+                if (i == general) continue;
+                string fileName = System.IO.Path.GetFileNameWithoutExtension(setNames[i]);
+                string have = norm(fileName);
+                bool fits = pass == 0
+                    ? have == wanted || (wantedWords != "" && categoryWords(fileName) == wantedWords)
+                    : have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1;
+                if (fits)
+                {
+                    chosen = i;
+                    how = "Run Category \"" + category + "\"";
+                }
             }
         }
         if (chosen < 0)

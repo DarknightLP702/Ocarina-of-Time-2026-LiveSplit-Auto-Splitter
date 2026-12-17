@@ -5,12 +5,14 @@
 # Experimental: no Glitchless run has been recorded or played with these rules yet. The pictures and thresholds are
 # those of the Any% route. Bosses split at the white screen of the blue warp after them
 # (since 2.6.0). Splits without a rule stay manual: press your split key for them (Bolero, Longshot, Silver Gauntlets).
-kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85*1
+# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
+# (2026-12-17, English). Since 2.8.0 they are used in every category.
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 # Bosses: the white screen when Link steps into the blue warp after the boss (as in child-dungeons.txt)
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
-saria = SariasSong
-bomb | bombbag | -chu = BombBag
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+saria = SariasSong / SariasSongOwn:0.85
+bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
 hookshot | grappling | grapple | grappin = Hookshot:0.85

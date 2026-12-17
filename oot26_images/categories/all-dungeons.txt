@@ -6,15 +6,18 @@
 # those of the Any% route. The order follows the All Dungeons (1.0) route of the ZSR wiki (zsr.gg/oot2026).
 # Every boss splits at the white screen when you step into the blue warp after it (as in child-dungeons.txt); the
 # medallions and spiritual stones mean the same moment. Splits without a rule stay manual: press your split key for
-# them (Boomerang, Iron Boots). Dungeon names like "Fire Temple" mean the end of the dungeon in this
+# them (Iron Boots). Dungeon names like "Fire Temple" mean the end of the dungeon in this
 # category (the white screen after the boss).
-kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85*1
+# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
+# (2026-12-17, English). Since 2.8.0 they are used in every category.
+kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
-saria = SariasSong
-bombbag | bomb | bombentasche | -chu = BombBag
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+saria = SariasSong / SariasSongOwn:0.85
+bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
 dins | dinsfire | dinsfeuer = DinsFire
+boomerang | bumerang = Boomerang:0.85
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
 hover | boots | -iron | -fortress = HoverBoots
 # Bongo Bongo is fought as child: Link becomes adult after a white screen, as in Any%. A split named after the

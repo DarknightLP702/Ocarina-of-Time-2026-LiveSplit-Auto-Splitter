@@ -6,17 +6,20 @@
 # those of the other profiles. The order follows the 100% (1.0, child Din's) route of the ZSR wiki (zsr.gg/oot2026).
 # Every boss splits at the white screen when you step into the blue warp after it; medallions, spiritual stones and
 # dungeon names like "Fire Temple" mean the same moment. Splits without a rule stay manual: press your split key for
-# them (Boomerang, Master Sword, Iron Boots, Longshot, arrows, Biggoron Sword, masks, songs other than Saria's,
+# them (Master Sword, Iron Boots, Longshot, arrows, Biggoron Sword, masks, songs other than Saria's,
 # skulltulas and heart pieces).
-kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85*1
-slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85
+# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
+# (2026-12-17, English). Since 2.8.0 they are used in every category.
+kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
-saria = SariasSong
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+saria = SariasSong / SariasSongOwn:0.85
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
-bombbag | bomb | bombentasche | -chu = BombBag
+bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
 dins | dinsfire | dinsfeuer = DinsFire
+boomerang | bumerang = Boomerang:0.85
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
 hookshot | grappling | grapple | grappin = Hookshot:0.85
 hammer | megaton | marteau = MegatonHammer:0.85

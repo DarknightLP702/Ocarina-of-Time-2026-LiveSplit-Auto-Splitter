@@ -23,19 +23,21 @@
 # - Speed: a step needs two matching checks in a row. "*1" (for example image:0.85*1) needs one, "*3" three.
 # - Second way: "steps ; image" also splits when the image after ";" is seen, at any step (threshold 0.85, "*N" works).
 # - Minimum time: "black>1.5" must be seen without a break for 1.5 seconds (short fades in cutscenes do not count).
-kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85*1
+# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
+# (2026-12-17, English). Since 2.8.0 they are used in every category.
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 # Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
 # After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
 forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter
+wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
 # nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long). Since 2.3.0 the black screen has to
 # come within 60 seconds of the bottle: without the limit a black screen 8.5 minutes later split (live 2026-12-15)
 chicken | cucco | huhn | huehn | cms | csm | storage = PotionBottle, black>1.5<60
-saria = SariasSong
+saria = SariasSong / SariasSongOwn:0.85
 # Goron Bracelet picture from AutoSplit-rs (Torje Amundsen); only the full name, not "Goron" alone (Goron Tunic)
 goronbracelet | goronsbracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
-bomb | bombbag | -chu = BombBag
+bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
 dins | dinsfire | dinsfeuer = DinsFire
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within
 # 70 seconds. Black screens without one of these before them do not count. Going back to the title screen
