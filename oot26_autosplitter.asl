@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.8.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.8.1 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.8.0";   // used for the log and the backup folder
+    string version = "2.8.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -2310,6 +2310,7 @@ update
                             bool matched = false;
                             bool isBrightness = false;
                             bool isBlue = false;
+                            string blueDetail = "";
                             double best = 0;
                             foreach (string alt in rule[step])
                             {
@@ -2332,6 +2333,8 @@ update
                                     isBlue = true;
                                     best = blue - red;
                                     if (blue >= 25 && blue - red >= 15 && blue - green >= 5) matched = true;
+                                    // All three parts for the log, so a log shows which one is missing
+                                    blueDetail = string.Format(" (blue {0:0} needs 25, minus green {1:0} needs 5)", blue, blue - green);
                                 }
                                 else if (alt == "black" || alt == "fullblack" || alt == "white")
                                 {
@@ -2457,9 +2460,9 @@ update
                             }
 
                             if (report || advance)
-                                vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}",
-                                    index + 1, step + 1, rule.Length, isBlue ? "blue" : isBrightness ? "brightness" : "similarity", best,
-                                    advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
+                                vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
+                                    index + 1, step + 1, rule.Length, isBlue ? "blue minus red (needs 15)" : isBrightness ? "brightness" : "similarity", best,
+                                    blueDetail, advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
                         }
                     }
 

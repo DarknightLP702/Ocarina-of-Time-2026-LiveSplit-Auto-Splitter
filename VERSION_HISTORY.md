@@ -3,6 +3,14 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.8.1 – Forest Escape Log Update (2026-12-17)
+- Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
+  (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the
+  second way (`ForestEscapeExit`) splits; replays of real escapes reached 20 to 117 for blue minus red, so a darker
+  capture can stay below. With these values a log shows which part is missing. Detection and thresholds are unchanged.
+- Checked: engine test (own thread on and off) and rule choice test as the 2.8.0 ZIP; replay of a made-up video
+  (grey, blue, black): split at the black screen, log shows all three values. Not tested in play.
+
 ## v2.8.0 – Cleanup Update (2026-12-17)
 - Run Category: the word order, brackets and the word "All" no longer matter. "Any% Glitchless" and "Any% (Glitchless)"
   use `glitchless-any.txt`, "All Child Dungeons" uses `child-dungeons.txt`. The exact name still wins over a name with
@@ -437,6 +445,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.6.0 | Released: All Dungeons profile (experimental), boss and medallion splits |
 | 2.7.0 | Released: 100% profile (experimental), BOoB split file, own pictures for Child Dungeons |
 | 2.8.0 | Released: category names in any word order, Boomerang in All Dungeons and 100%, own pictures in every category, shorter README with `docs/` |
+| 2.8.1 | Released: forest escape log shows all blue values |
 | 2.9.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
