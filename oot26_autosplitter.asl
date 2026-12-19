@@ -143,12 +143,14 @@ startup
             "#   OBS fullscreen projector on a second 1920x1080 monitor right of the primary: 1920,0,1920,1080",
             "# One monitor only: capture a window instead of an area of the screen. Other windows (LiveSplit too)",
             "# may then cover it; it only must not be minimized. Write a part of its title after \"window:\".",
-            "#   OBS windowed projector:     window: Projector",
+            "#   OBS windowed projector:     window: Projector   (or the name of the source, in any OBS language)",
             "# The game picture is the largest 16:9 area in the middle of the window, as OBS shows it. For other",
             "# windows add a second line x,y,width,height: the game picture inside the window (without title bar).",
             "# Capture card without any window (needs oot26_capture.dll next to the script): write a part of its",
             "# name after \"device:\". Several device lines are tried in order, an area or window after them is used",
-            "# when no device works.",
+            "# when no device works. While OBS has the card, no other program can read it: start the Virtual Camera",
+            "# in OBS (Output Type: Source, your game capture). \"auto\" then reads it, unless an own area or window",
+            "# is set here.",
             "#   device: auto",
             "#   device: Game Capture 4K60",
             "#   device: OBS Virtual Camera",
@@ -457,6 +459,8 @@ startup
     System.Type deviceType = null;
     string deviceDllProblem = null;
     IDisposable deviceOpen = null;
+    // region.txt of the ZIP has this area (Elgato 4K Capture Utility) below "device: auto"
+    System.Drawing.Rectangle exampleArea = new System.Drawing.Rectangle(125, 56, 1669, 933);
     Func<System.Drawing.Bitmap> deviceGrab = null;
     DateTime nextDeviceTry = DateTime.MinValue;
     int deviceMisses = 0;
@@ -492,9 +496,10 @@ startup
                 // Only the .asl replaced after an update: the old DLL still works, but without the newer fixes
                 Version helper = deviceType.Assembly.GetName().Version;
                 log("Capture helper " + helper.ToString(3) + " loaded");
-                if (helper < new Version(2, 3))
-                    log("Warning: oot26_capture.dll is older than the script (needs 2.3.0, from the ZIP of version " + version
-                        + "). Capture cards that refuse 1920x1080 are not tried with less data");
+                if (helper < new Version(2, 4))
+                    log("Warning: oot26_capture.dll is older than the script (needs 2.4.0, from the ZIP of version " + version
+                        + "). " + (helper < new Version(2, 3) ? "Capture cards that refuse 1920x1080 are not tried with less data. " : "")
+                        + "The OBS Virtual Camera is not used by itself while OBS has the capture card");
             }
             var reasons = new System.Collections.Generic.List<string>();
             // "auto" stands for every capture card the helper finds
@@ -513,8 +518,14 @@ startup
                     reasons.Add("auto: oot26_capture.dll is older than the script");
                     continue;
                 }
-                // The OBS Virtual Camera only counts when region.txt has no area or window to fall back to
-                string[] foundCards = (string[])find.Invoke(null, new object[] { areaWindow == null && areaRect.IsEmpty });
+                // The OBS Virtual Camera counts when region.txt has no area or window of the user's own to fall back to:
+                // none at all, or still the example area of the ZIP. An own area or window is the user's choice and
+                // wins. Helper 2.4 leaves the camera out while it is not started in OBS; an older helper would open
+                // it with its logo, so there it only counts without any fallback, as before
+                bool ownFallback = areaWindow != null || !(areaRect.IsEmpty || areaRect == exampleArea);
+                if (deviceType.Assembly.GetName().Version < new Version(2, 4))
+                    ownFallback = areaWindow != null || !areaRect.IsEmpty;
+                string[] foundCards = (string[])find.Invoke(null, new object[] { !ownFallback });
                 foreach (string card in foundCards)
                 {
                     cards.Add(card);
@@ -616,10 +627,11 @@ startup
                     log(deviceNote + ": using the " + (areaWindow != null ? "window" : "screen area") + " from region.txt");
                     // region.txt of the ZIP has this area for the Elgato 4K Capture Utility below "device: auto". With
                     // another program (or an OBS projector) it does not show the game picture, and nothing splits
-                    if (areaWindow == null && areaRect == new System.Drawing.Rectangle(125, 56, 1669, 933))
+                    if (areaWindow == null && areaRect == exampleArea)
                         log("Warning: 125,56,1669,933 is the example area of region.txt (Elgato 4K Capture Utility, maximized,"
                             + " 1920x1080). If the game picture is shown elsewhere, write its area into region.txt and check"
-                            + " _current.png (setting \"Save preview image\")");
+                            + " _current.png (setting \"Save preview image\"). With OBS: start its Virtual Camera (Output Type:"
+                            + " Source, the game capture), it is then read instead of the card");
                 }
             }
             else

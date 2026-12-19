@@ -11,7 +11,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 
 namespace OoT26
@@ -28,6 +28,7 @@ namespace OoT26
         private string error;
         private int width, height;
         private bool yuy2, nv12, bottomUp;
+        private bool virtualCamera;   // the OBS Virtual Camera: it only counts while OBS sends its picture
 
         /// <summary>Name of the device as Windows shows it.</summary>
         public string Name { get; private set; }
@@ -63,8 +64,13 @@ namespace OoT26
         private static readonly Regex notACard = new Regex(@"webcam|face ?cam|kiyo|brio|\bcamera\b|virtual", RegexOptions.IgnoreCase);
 
         /// <summary>The capture cards among these names, the ones OBS uses first. The OBS Virtual Camera is added
-        /// last and only on request: it also shows a picture (its logo) while OBS is not running.</summary>
+        /// last, only on request and not while it is known to be off (it then shows its logo, not the game).</summary>
         public static string[] Cards(string[] names, string[] usedByObs, bool virtualCameraToo)
+        {
+            return Cards(names, usedByObs, virtualCameraToo, VirtualCameraState());
+        }
+
+        internal static string[] Cards(string[] names, string[] usedByObs, bool virtualCameraToo, int virtualCameraState)
         {
             var first = new List<string>();
             var others = new List<string>();
@@ -74,11 +80,54 @@ namespace OoT26
                 if (Array.IndexOf(usedByObs, name) >= 0) first.Add(name); else others.Add(name);
             }
             first.AddRange(others);
-            if (virtualCameraToo)
+            if (virtualCameraToo && virtualCameraState != 0)
                 foreach (string name in names)
-                    if (name.IndexOf("OBS Virtual Camera", StringComparison.OrdinalIgnoreCase) >= 0) first.Add(name);
+                    if (IsVirtualCamera(name)) first.Add(name);
             return first.ToArray();
         }
+
+        private static bool IsVirtualCamera(string name)
+        {
+            return name != null && name.IndexOf("OBS Virtual Camera", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>Whether OBS sends its picture to the OBS Virtual Camera: 1 = yes, 0 = no (the camera is not started
+        /// in OBS and shows its logo), -1 = cannot be told. OBS keeps the pictures in shared memory with this name
+        /// while its virtual camera runs (shared-memory-queue.c of OBS); the third number in it is 2 when pictures
+        /// are sent. Any number of programs may read it.</summary>
+        public static int VirtualCameraState()
+        {
+            try
+            {
+                IntPtr handle = OpenFileMapping(FileMapRead, false, "OBSVirtualCamVideo");
+                if (handle == IntPtr.Zero) return Marshal.GetLastWin32Error() == 2 ? 0 : -1;   // 2 = there is none
+                try
+                {
+                    IntPtr view = MapViewOfFile(handle, FileMapRead, 0, 0, new UIntPtr(12));
+                    if (view == IntPtr.Zero) return -1;
+                    try { return Marshal.ReadInt32(view, 8) == 2 ? 1 : 0; }
+                    finally { UnmapViewOfFile(view); }
+                }
+                finally { CloseHandle(handle); }
+            }
+            catch (Exception) { return -1; }
+        }
+
+        private const uint FileMapRead = 4;
+
+        [DllImport("kernel32.dll", EntryPoint = "OpenFileMappingW", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr OpenFileMapping(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, string name);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr MapViewOfFile(IntPtr mapping, uint access, uint offsetHigh, uint offsetLow, UIntPtr bytes);
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool UnmapViewOfFile(IntPtr view);
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
 
         /// <summary>Names of the video devices in the OBS scene files of this PC (newest file first).</summary>
         public static string[] ObsDevices(string sceneFolder)
@@ -140,6 +189,8 @@ namespace OoT26
             lock (gate)
             {
                 if (stop.WaitOne(0)) return null;
+                // The virtual camera was stopped in OBS: what it delivers now is its logo
+                if (virtualCamera && VirtualCameraState() == 0) return null;
                 frameReady.Reset();
                 grabber.Wanted = true;
                 if (!frameReady.WaitOne(1000)) return null;
@@ -272,6 +323,9 @@ namespace OoT26
                 if (found == null)
                     throw new InvalidOperationException("no video device with this name. Found: " + string.Join(", ", names.ToArray()));
                 Name = foundName;
+                virtualCamera = IsVirtualCamera(foundName);
+                if (virtualCamera && VirtualCameraState() == 0)
+                    throw new InvalidOperationException("the virtual camera is not started in OBS (Start Virtual Camera)");
 
                 running = StartAny(found, foundName);
                 opened.Set();
@@ -320,8 +374,9 @@ namespace OoT26
             lock (knownStage) knownStage[name] = -1;
             string all = string.Join("; ", problems.ToArray());
             string hint = all.Contains("800705AA")
-                ? " (0x800705AA: the card is in use by a program that does not share it, for example OBS, or its USB"
-                  + " connection is too slow: connect it directly to a USB 3 port of the PC)"
+                ? " (0x800705AA: the card is in use by a program that does not share it, for example OBS: start the"
+                  + " Virtual Camera in OBS and it is read instead. Or its USB connection is too slow: connect it directly"
+                  + " to a USB 3 port of the PC)"
                 : " (is it in use by a program that does not share it?)";
             throw new InvalidOperationException(all + hint);
         }
@@ -373,6 +428,10 @@ namespace OoT26
             Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
             Check(sampleGrabber.SetCallback(grabber, 1), "set up the frame reader");
             graph.Control = (IMediaControl)graph.GraphObject;
+            // The OBS Virtual Camera stamps its pictures with the time of the clock, not with the time since the start.
+            // The end of the graph waits for the time on a picture, so it would hold the first one for good and no
+            // picture would ever be read. Without a clock every picture is passed on as it comes
+            if (virtualCamera) ((IMediaFilter)graph.GraphObject).SetSyncSource(IntPtr.Zero);
             Check(graph.Control.Run(), "start the capture with " + what);
 
             width = newWidth;
@@ -402,6 +461,14 @@ namespace OoT26
         private static bool Uncompressed(Guid format)
         {
             return format == Yuy2Type || format == Nv12Type || format == RgbType || format == Rgb32Type;
+        }
+
+        // Only formats known to be compressed count as such. Others that are not in the list above (P010, UYVY, ...)
+        // are not chosen at all: Windows often has no converter for them
+        private static bool Compressed(Guid format)
+        {
+            string name = FormatName(format).ToUpperInvariant();
+            return name == "MJPG" || name == "H264" || name == "HEVC" || name == "H265";
         }
 
         private static string FormatName(Guid format)
@@ -445,7 +512,8 @@ namespace OoT26
                     if (config.GetStreamCaps(i, out pointer, limits) < 0) continue;
                     var type = (MediaType)Marshal.PtrToStructure(pointer, typeof(MediaType));
                     long rank = 0;
-                    if (type.formatPtr != IntPtr.Zero && type.formatSize >= 60 && Uncompressed(type.subType) != stage.Compressed)
+                    if (type.formatPtr != IntPtr.Zero && type.formatSize >= 60
+                        && (stage.Compressed ? Compressed(type.subType) : Uncompressed(type.subType)))
                     {
                         int w = Marshal.ReadInt32(type.formatPtr, 52), h = Math.Abs(Marshal.ReadInt32(type.formatPtr, 56));
                         // The area counts first, so 1920x1080 beats 1280x720; the format only breaks ties
@@ -597,6 +665,17 @@ namespace OoT26
         [PreserveSig] int Run();
         [PreserveSig] int Pause();
         [PreserveSig] int Stop();
+    }
+
+    [ComImport, Guid("56a86899-0ad4-11ce-b03a-0020af0ba770"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMediaFilter
+    {
+        [PreserveSig] int GetClassID(out Guid classId);
+        [PreserveSig] int Stop();
+        [PreserveSig] int Pause();
+        [PreserveSig] int Run(long start);
+        [PreserveSig] int GetState(int milliseconds, out int state);
+        [PreserveSig] int SetSyncSource(IntPtr clock);
     }
 
     [ComImport, Guid("93E5A4E0-2D50-11d2-ABFA-00A0C9C6E38D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

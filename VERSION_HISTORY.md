@@ -25,6 +25,28 @@ screen area used instead did not split.
   (C# 5); the version check gives the warning with the 2.2 DLL and none with 2.3; format names, card detection of the
   reported device and the step order tested. **Not tested** on Windows, in LiveSplit or with a capture card.
 
+### v2.8.2 Fix 1 (2026-12-19)
+Issue #4 again: the card worked alone, but not while OBS was open (0x800705AA on every try). A card that OBS has open
+cannot be read by a second program; the picture has to come from OBS.
+- Capture helper 2.4: knows whether the OBS Virtual Camera is started (OBS keeps its pictures in shared memory while
+  it runs). `device: auto` reads it when no card can be read, also when `region.txt` still has the example area
+  `125,56,1669,933`. An area or window of your own still wins.
+- Capture helper: a virtual camera that is not started is no longer read (it shows the OBS logo). The area or window
+  of `region.txt` is used until it is started, also with `device: OBS Virtual Camera`; when it is stopped while
+  running, the script changes over within a second.
+- Capture helper: P010 counted as a compressed picture, so the 1280x720 step chose it instead of MJPG and failed
+  (0x80004005). Only MJPG, H264 and HEVC count as compressed now; formats the helper cannot read are skipped.
+- Capture helper 2.4.1: the virtual camera was opened but delivered no picture (`The capture device delivers no
+  picture`, first test of 2.4.0). OBS stamps its pictures with the time of the clock, and the end of the capture
+  waited for that time. The virtual camera is now read without a clock.
+- Script: warns when `oot26_capture.dll` is older than 2.4; with an older DLL the virtual camera is chosen as before.
+- Docs and `region.txt`: OBS setup with the virtual camera, colour settings, projector window by source name.
+- Checked: the helper is built with `build.ps1` on Windows (GitHub runner). Tested there: the virtual camera check
+  and the card order with made-up shared memory; reading the installed OBS Virtual Camera with a stand-in for the
+  picture OBS sends (2.4.0: no picture in 5 tries, 2.4.1: 5 of 5, right size and brightness; no picture and no
+  opening once it is stopped). **Not tested** in LiveSplit, with a running OBS or with a capture card; the script
+  change is not compiled.
+
 ## v2.8.1 – Forest Escape Log Update (2026-12-17)
 - Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
   (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the

@@ -39,12 +39,18 @@ The log says why, for example `"Live Gamer ULTRA S GC553Pro": could not start th
   example `device: Live Gamer`.
 - **Error `0x800705AA`** ("insufficient system resources") has two usual causes:
   1. **Another program has the card open** and does not share it, most often OBS. Then the card cannot be read
-     directly while OBS runs. Use the OBS Virtual Camera instead (`device: OBS Virtual Camera`, started in OBS, best
-     with **Output Type: Source** set to the game capture so that no layout is in the picture), or an
-     [area of the screen](setup.md#2-an-area-of-the-screen) with a projector.
+     directly while OBS runs; this is how Windows and the card work, not an error of the script. Start the
+     **Virtual Camera** in OBS with **Output Type: Source** set to the game capture (so that no layout is in the
+     picture). Since capture helper 2.4, `device: auto` reads it by itself when the card cannot be read and
+     `region.txt` has no area or window of your own; the log then says `Capture device opened: OBS Virtual Camera`.
+     Otherwise write `device: OBS Virtual Camera`. Or use a
+     [projector window](setup.md#3-a-window-one-monitor) or an [area of the screen](setup.md#2-an-area-of-the-screen).
+     Start OBS before LiveSplit: a card the script already reads may stay black in OBS.
   2. **The USB connection is too slow** for 1920x1080 at 60 fps (USB 2 port, hub, front panel). Connect the card to a
      USB 3 port directly on the PC. Since version 2.8.2 (capture helper 2.3) the helper also tries 30 fps, a
      compressed picture (MJPG) and 1280x720 by itself, and the log shows which one it started (`card set to ...`).
+- **`the virtual camera is not started in OBS`:** click **Start Virtual Camera** in OBS. Until then the area or
+  window of `region.txt` is used, and the script looks again every 10 seconds.
 - **The splits still do not work with the fallback area:** `region.txt` of the ZIP has `device: auto` and below it
   `125,56,1669,933`, the area of the Elgato 4K Capture Utility. With another program or a projector, replace that
   line with the area of your game picture (see [Setup](setup.md#2-an-area-of-the-screen)) and check `_current.png`.
