@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.8.1 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.8.2 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Data folder "oot26_images" next to this .asl file:
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -29,7 +29,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.8.1";   // used for the log and the backup folder
+    string version = "2.8.2";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -489,6 +489,12 @@ startup
                     deviceNote = deviceDllProblem;
                     return null;
                 }
+                // Only the .asl replaced after an update: the old DLL still works, but without the newer fixes
+                Version helper = deviceType.Assembly.GetName().Version;
+                log("Capture helper " + helper.ToString(3) + " loaded");
+                if (helper < new Version(2, 3))
+                    log("Warning: oot26_capture.dll is older than the script (needs 2.3.0, from the ZIP of version " + version
+                        + "). Capture cards that refuse 1920x1080 are not tried with less data");
             }
             var reasons = new System.Collections.Generic.List<string>();
             // "auto" stands for every capture card the helper finds
@@ -608,6 +614,12 @@ startup
                 {
                     deviceNoteLogged = deviceNote;
                     log(deviceNote + ": using the " + (areaWindow != null ? "window" : "screen area") + " from region.txt");
+                    // region.txt of the ZIP has this area for the Elgato 4K Capture Utility below "device: auto". With
+                    // another program (or an OBS projector) it does not show the game picture, and nothing splits
+                    if (areaWindow == null && areaRect == new System.Drawing.Rectangle(125, 56, 1669, 933))
+                        log("Warning: 125,56,1669,933 is the example area of region.txt (Elgato 4K Capture Utility, maximized,"
+                            + " 1920x1080). If the game picture is shown elsewhere, write its area into region.txt and check"
+                            + " _current.png (setting \"Save preview image\")");
                 }
             }
             else
