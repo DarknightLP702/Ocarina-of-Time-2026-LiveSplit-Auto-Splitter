@@ -3,6 +3,28 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.8.2 – Capture Card Fix Update (2026-12-19)
+Fixes issue #4: an AVerMedia Live Gamer ULTRA S GC553Pro was found but could not be started (error 0x800705AA), and the
+screen area used instead did not split.
+- Capture helper 2.3 (`oot26_capture.dll`): a card that refuses to start was given up after one try. The failing step
+  was the start of the capture itself, which was never tried again. The helper now tries 1920x1080, then 30 fps, then a
+  compressed picture (MJPG), then the same at 1280x720, then the card's own setting, each in a new graph. The log shows
+  the picture it started (`card set to 1920x1080 YUY2 30 fps`).
+- Capture helper: a compressed picture chosen by the helper is read through a decoder as RGB24.
+- Capture helper: all tries only run on the first opening of a load. When none worked, the retries every 10 s make one
+  quick try, so the screen area fallback is not slowed down. A card that worked starts at the step that worked.
+- Capture helper: the log explains 0x800705AA (card used by another program such as OBS, or USB too slow).
+- Script: logs the version of the capture helper and warns when `oot26_capture.dll` is older than the script (only the
+  `.asl` replaced after an update).
+- Script: when the card fails and the fallback is still the example area of `region.txt` (`125,56,1669,933`, Elgato 4K
+  Capture Utility), the log says so. In issue #4 this area did not show the game picture (start button found 23 px
+  off at 115 %, the Kokiri Sword reached 0.74 of 0.85).
+- `docs/troubleshooting.md`: section for `Capture device not available`, new log lines in the table.
+- Detection, rules and pictures are unchanged.
+- Checked: the script compiles (every block in a stub class, Mono `mcs`, same warnings as 2.8.1); the helper compiles
+  (C# 5); the version check gives the warning with the 2.2 DLL and none with 2.3; format names, card detection of the
+  reported device and the step order tested. **Not tested** on Windows, in LiveSplit or with a capture card.
+
 ## v2.8.1 – Forest Escape Log Update (2026-12-17)
 - Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
   (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the
@@ -446,6 +468,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.7.0 | Released: 100% profile (experimental), BOoB split file, own pictures for Child Dungeons |
 | 2.8.0 | Released: category names in any word order, Boomerang in All Dungeons and 100%, own pictures in every category, shorter README with `docs/` |
 | 2.8.1 | Released: forest escape log shows all blue values |
+| 2.8.2 | Released: capture cards that refuse 1920x1080 are tried with less data (issue #4), warnings for an old DLL and the example area |
 | 2.9.0 | Further game languages |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
