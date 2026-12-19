@@ -55,6 +55,17 @@ cannot be read by a second program; the picture has to come from OBS.
 - Not tested in play. Other bright scenes of the game are not measured; a `white` split that comes too early would
   show in the log as `brightness 2xx -> SPLIT`.
 
+### v2.8.2 Fix 3 (2026-12-19)
+- Black screens on a capture whose black is not 0: the forest escape split came about 5 seconds late on a tester's
+  capture (through the OBS Virtual Camera). The blue step was seen, but the black screen after it measured 7.0 and
+  `black` needed below 6, so only the second way (the view out of the cave) split. The black level check already
+  measures how dark the black screens of a capture get (5.8 to 7.2 there). `black` now also counts an evenly dark
+  picture up to 6 above that level, `fullblack` up to 1.5 above it.
+- Captures whose black screens go below 1 are checked exactly as before. The measured level needs one black screen
+  of half a second after the script loaded (any loading screen while the timer runs).
+- The `Black level` warning says that the steps count from the measured level.
+- Not tested in play; the script change is not compiled.
+
 ## v2.8.1 – Forest Escape Log Update (2026-12-17)
 - Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
   (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the

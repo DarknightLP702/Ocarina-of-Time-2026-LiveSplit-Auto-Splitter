@@ -1896,10 +1896,9 @@ update
                                 if (!(bool)vars.blackWarned && (int)vars.blackCount >= 3 && (double)vars.blackBest >= 1.0)
                                 {
                                     vars.blackWarned = true;
-                                    vars.Log(string.Format("Warning: black screens only reach {0:0.00} on this capture. {1}",
-                                        (double)vars.blackBest, (double)vars.blackBest < 6.0
-                                        ? "Steps with \"fullblack\" (below 1) cannot happen: use \"black\" in splits.txt or set the capture to full colour range"
-                                        : "Steps with \"black\" and \"fullblack\" cannot happen: check colour range and brightness of the capture"));
+                                    vars.Log(string.Format("Warning: black screens only reach {0:0.00} on this capture. Steps with"
+                                        + " \"black\" and \"fullblack\" count from this level. If splits at black screens come late or"
+                                        + " not at all, check colour range and brightness of the capture", (double)vars.blackBest));
                                 }
                             }
                             vars.blackChecks = 0;
@@ -2369,8 +2368,14 @@ update
                                         sum += live[p] + live[p + 1] + live[p + 2];
                                     double mean = sum / (live.Length / 4 * 3);
                                     best = mean;
-                                    if (alt == "black" && mean < 6.0) matched = true;
-                                    if (alt == "fullblack" && mean < 1.0) matched = true;   // the fade to black is over
+                                    // A capture whose black is not 0 (colour range, brightness): the black level check
+                                    // above measured how dark its black screens get (blackBest). There an evenly dark
+                                    // picture counts as black up to the same distance above that level. Captures with
+                                    // a black below 1 are checked as before
+                                    bool raised = evenlyDark && (int)vars.blackCount >= 1 && (double)vars.blackBest >= 1.0;
+                                    if (alt == "black" && (mean < 6.0 || (raised && mean < (double)vars.blackBest + 6.0))) matched = true;
+                                    // the fade to black is over
+                                    if (alt == "fullblack" && (mean < 1.0 || (raised && mean < (double)vars.blackBest + 1.5))) matched = true;
                                     // 205: the white of the blue warp measured 211 for five seconds through OBS on a
                                     // tester's capture (below the 215 used before), the brightest picture below it 134
                                     if (alt == "white" && mean >= 205.0) matched = true;
