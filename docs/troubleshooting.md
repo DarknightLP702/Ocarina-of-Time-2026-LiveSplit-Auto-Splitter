@@ -12,7 +12,7 @@ detection data is kept as `log_previous.txt`.
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
-| `Black level ...` | how dark black screens get on your capture |
+| `Black level ...` | how dark black screens get on your capture; `black` steps count from that level |
 | `Warning: no check for 5.0 s` / `far fewer checks than normal` | LiveSplit or the PC was busy, splits can be missed |
 | `Capture device opened: ... (card set to 1920x1080 YUY2 30 fps)` | the card is read directly, in this picture |
 | `Capture device not available (...)` | the card could not be read, see [below](#the-capture-card-is-not-used-capture-device-not-available) |
