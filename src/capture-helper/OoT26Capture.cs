@@ -11,7 +11,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 
 namespace OoT26
@@ -33,7 +33,14 @@ namespace OoT26
         public string Name { get; private set; }
 
         /// <summary>For the log: size and format of the picture.</summary>
-        public string Info { get { return string.Format("{0}x{1} {2}", width, height, yuy2 ? "YUY2" : nv12 ? "NV12" : "RGB24"); } }
+        public string Info
+        {
+            get
+            {
+                string read = string.Format("{0}x{1} {2}", width, height, yuy2 ? "YUY2" : nv12 ? "NV12" : "RGB24");
+                return mode == null ? read : read + " (card set to " + mode + ")";
+            }
+        }
 
         /// <summary>Names of all video devices.</summary>
         public static string[] Devices()
@@ -107,7 +114,7 @@ namespace OoT26
         public static CaptureDevice Open(string text)
         {
             var device = new CaptureDevice(text);
-            if (!device.opened.WaitOne(10000)) device.error = "the device did not answer within 10 s";
+            if (!device.opened.WaitOne(20000)) device.error = "the device did not answer within 20 s";
             if (device.error != null)
             {
                 string why = device.error;
@@ -204,10 +211,51 @@ namespace OoT26
             if (thread != null && thread != Thread.CurrentThread) thread.Join(5000);
         }
 
+        private static readonly Guid CaptureCategory = new Guid("fb6c4281-0353-11d1-905f-0000c0cc16ba");   // PIN_CATEGORY_CAPTURE
+        private static readonly Guid VideoType = new Guid("73646976-0000-0010-8000-00AA00389B71");         // MEDIATYPE_Video
+        private static readonly Guid Yuy2Type = new Guid("32595559-0000-0010-8000-00AA00389B71");
+        private static readonly Guid RgbType = new Guid("e436eb7d-524f-11ce-9f53-0020af0ba770");           // RGB24
+        private static readonly Guid Rgb32Type = new Guid("e436eb7e-524f-11ce-9f53-0020af0ba770");
+        private static readonly Guid Nv12Type = new Guid("3231564E-0000-0010-8000-00AA00389B71");
+        private const long ThirtyFps = 333333;   // time per frame in 100 ns
+
+        // One way to start the card. Height 0 = the picture the device chooses itself, read in Format
+        private sealed class Stage
+        {
+            public int Height;
+            public bool Slow;          // at most 30 frames per second (half the data of 60)
+            public bool Compressed;    // MJPG and the like: little data over USB, decoded by Windows
+            public Guid Format;        // only for Height 0
+        }
+
+        // Largest picture first. Less data per second, step by step: a card can refuse a picture with error 0x800705AA
+        // ("insufficient system resources") when its USB connection cannot carry it. The autosplitter checks about
+        // ten pictures a second, so 30 fps loses nothing
+        private static readonly Stage[] Stages =
+        {
+            new Stage { Height = 1080 },
+            new Stage { Height = 1080, Slow = true },
+            new Stage { Height = 1080, Slow = true, Compressed = true },
+            new Stage { Height = 720 },
+            new Stage { Height = 720, Slow = true },
+            new Stage { Height = 720, Slow = true, Compressed = true },
+            new Stage { Format = Yuy2Type },
+            new Stage { Format = RgbType },
+            new Stage { Format = Nv12Type },
+        };
+
+        // Per device name: the stage that worked last time, or -1 when none did. All stages are only tried on the first
+        // opening; the script opens the device again every 10 s while it fails, and that must stay quick
+        private static readonly Dictionary<string, int> knownStage = new Dictionary<string, int>();
+
+        // A stage that would ask for the same as the one before (the card sends 30 fps or less anyway)
+        private sealed class SameAsBefore : Exception { }
+
+        private string mode;   // for Info: the picture as started
+
         private void Run(string text)
         {
-            object graphObject = null, builderObject = null, source = null, grabberObject = null, nullObject = null;
-            IMediaControl control = null;
+            Graph running = null;
             try
             {
                 IMoniker found = null, partly = null;
@@ -225,56 +273,7 @@ namespace OoT26
                     throw new InvalidOperationException("no video device with this name. Found: " + string.Join(", ", names.ToArray()));
                 Name = foundName;
 
-                Guid baseFilterId = typeof(IBaseFilter).GUID;
-                found.BindToObject(null, null, ref baseFilterId, out source);
-
-                graphObject = Create("e436ebb3-524f-11ce-9f53-0020af0ba770");       // FilterGraph
-                builderObject = Create("BF87B6E1-8C27-11d0-B3F0-00AA003761C5");     // CaptureGraphBuilder2
-                grabberObject = Create("C1F400A0-3F08-11d3-9F0B-006008039E37");     // SampleGrabber
-                nullObject = Create("C1F400A4-3F08-11d3-9F0B-006008039E37");        // NullRenderer
-                var graph = (IFilterGraph)graphObject;
-                var builder = (ICaptureGraphBuilder2)builderObject;
-                Check(builder.SetFiltergraph(graph), "set up the capture");
-                // Casting asks the object for its filter interface; DirectShow needs exactly that pointer
-                var sourceFilter = (IBaseFilter)source;
-                var grabberFilter = (IBaseFilter)grabberObject;
-                var endFilter = (IBaseFilter)nullObject;
-                Check(graph.AddFilter(sourceFilter, "source"), "add the device");
-                Check(graph.AddFilter(grabberFilter, "grabber"), "add the frame reader");
-                Check(graph.AddFilter(endFilter, "null"), "add the end of the capture");
-
-                Guid capture = new Guid("fb6c4281-0353-11d1-905f-0000c0cc16ba");    // PIN_CATEGORY_CAPTURE
-                Guid video = new Guid("73646976-0000-0010-8000-00AA00389B71");      // MEDIATYPE_Video
-                Guid yuy2Type = new Guid("32595559-0000-0010-8000-00AA00389B71");
-                Guid rgbType = new Guid("e436eb7d-524f-11ce-9f53-0020af0ba770");
-                Guid nv12Type = new Guid("3231564E-0000-0010-8000-00AA00389B71");
-                ChooseMode(builder, sourceFilter, capture, video, yuy2Type, nv12Type);
-
-                var sampleGrabber = (ISampleGrabber)grabberObject;
-                int result = -1;
-                foreach (Guid subtype in new[] { yuy2Type, rgbType, nv12Type })
-                {
-                    var wanted = new MediaType { majorType = video, subType = subtype };
-                    Check(sampleGrabber.SetMediaType(wanted), "set the picture format");
-                    result = builder.RenderStream(ref capture, ref video, source, grabberFilter, endFilter);
-                    if (result >= 0) { yuy2 = subtype == yuy2Type; nv12 = subtype == nv12Type; break; }
-                }
-                Check(result, "start the video (is it in use by a program that does not share it?)");
-
-                var connected = new MediaType();
-                Check(sampleGrabber.GetConnectedMediaType(connected), "read the picture format");
-                if (connected.formatPtr == IntPtr.Zero || connected.formatSize < 60)
-                    throw new InvalidOperationException("unknown picture format");
-                width = Marshal.ReadInt32(connected.formatPtr, 52);
-                int signedHeight = Marshal.ReadInt32(connected.formatPtr, 56);
-                height = Math.Abs(signedHeight);
-                bottomUp = !yuy2 && !nv12 && signedHeight > 0;
-                Marshal.FreeCoTaskMem(connected.formatPtr);
-
-                Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
-                Check(sampleGrabber.SetCallback(grabber, 1), "set up the frame reader");
-                control = (IMediaControl)graphObject;
-                Check(control.Run(), "start the capture");
+                running = StartAny(found, foundName);
                 opened.Set();
                 stop.WaitOne();
             }
@@ -285,26 +284,159 @@ namespace OoT26
             }
             finally
             {
-                if (control != null) control.Stop();
-                foreach (object item in new[] { nullObject, grabberObject, source, builderObject, graphObject })
-                    if (item != null && Marshal.IsComObject(item)) Marshal.ReleaseComObject(item);
+                if (running != null) running.Release();
             }
         }
 
-        // Picks the mode that is cheapest to read and sharp enough: 1920x1080 before 1280x720, and among equal
-        // sizes YUY2, then NV12, then the rest (compressed). Without such a mode the device keeps its own setting
-        private static void ChooseMode(ICaptureGraphBuilder2 builder, IBaseFilter source, Guid capture, Guid video,
-            Guid yuy2Type, Guid nv12Type)
+        // Starts the first stage the card accepts. Every try builds its own graph: a graph that failed to start is not
+        // reliable to reuse
+        private Graph StartAny(IMoniker found, string name)
         {
+            int first = 0, last = Stages.Length - 1, known;
+            lock (knownStage)
+                if (knownStage.TryGetValue(name, out known))
+                {
+                    if (known >= 0) first = known;   // start where it worked, the stages after it stay as fallback
+                    else last = 0;                   // nothing worked before: one quick try (OBS closed, other USB port, ...)
+                }
+            var problems = new List<string>();
+            for (int i = first; i <= last; i++)
+            {
+                if (stop.WaitOne(0)) throw new InvalidOperationException("closed while opening");
+                var graph = new Graph();
+                try
+                {
+                    StartGraph(found, Stages[i], graph);
+                    lock (knownStage) knownStage[name] = i;
+                    return graph;
+                }
+                catch (SameAsBefore) { graph.Release(); }
+                catch (Exception e)
+                {
+                    graph.Release();
+                    if (!problems.Contains(e.Message)) problems.Add(e.Message);
+                }
+            }
+            lock (knownStage) knownStage[name] = -1;
+            string all = string.Join("; ", problems.ToArray());
+            string hint = all.Contains("800705AA")
+                ? " (0x800705AA: the card is in use by a program that does not share it, for example OBS, or its USB"
+                  + " connection is too slow: connect it directly to a USB 3 port of the PC)"
+                : " (is it in use by a program that does not share it?)";
+            throw new InvalidOperationException(all + hint);
+        }
+
+        // Builds a graph for one stage and starts it. Throws when the card refuses; the caller releases the graph then
+        private void StartGraph(IMoniker found, Stage stage, Graph graph)
+        {
+            Guid baseFilterId = typeof(IBaseFilter).GUID;
+            object source;
+            found.BindToObject(null, null, ref baseFilterId, out source);
+            graph.Source = source;
+
+            graph.GraphObject = Create("e436ebb3-524f-11ce-9f53-0020af0ba770");       // FilterGraph
+            graph.BuilderObject = Create("BF87B6E1-8C27-11d0-B3F0-00AA003761C5");     // CaptureGraphBuilder2
+            graph.GrabberObject = Create("C1F400A0-3F08-11d3-9F0B-006008039E37");     // SampleGrabber
+            graph.NullObject = Create("C1F400A4-3F08-11d3-9F0B-006008039E37");        // NullRenderer
+            var filterGraph = (IFilterGraph)graph.GraphObject;
+            var builder = (ICaptureGraphBuilder2)graph.BuilderObject;
+            Check(builder.SetFiltergraph(filterGraph), "set up the capture");
+            // Casting asks the object for its filter interface; DirectShow needs exactly that pointer
+            var sourceFilter = (IBaseFilter)graph.Source;
+            var grabberFilter = (IBaseFilter)graph.GrabberObject;
+            var endFilter = (IBaseFilter)graph.NullObject;
+            Check(filterGraph.AddFilter(sourceFilter, "source"), "add the device");
+            Check(filterGraph.AddFilter(grabberFilter, "grabber"), "add the frame reader");
+            Check(filterGraph.AddFilter(endFilter, "null"), "add the end of the capture");
+
+            // The format the frame reader asks for: YUY2 and NV12 are read as they come, everything else as RGB24
+            // (Windows puts a decoder or converter in between)
+            Guid readAs = stage.Format;
+            string what = "the picture the device chooses";
+            if (stage.Height > 0) what = ChooseMode(builder, sourceFilter, stage, out readAs);
+
+            var sampleGrabber = (ISampleGrabber)graph.GrabberObject;
+            var wanted = new MediaType { majorType = VideoType, subType = readAs };
+            Check(sampleGrabber.SetMediaType(wanted), "set the picture format");
+            Guid capture = CaptureCategory, video = VideoType;
+            Check(builder.RenderStream(ref capture, ref video, graph.Source, grabberFilter, endFilter),
+                "connect the video with " + what);
+
+            var connected = new MediaType();
+            Check(sampleGrabber.GetConnectedMediaType(connected), "read the picture format");
+            if (connected.formatPtr == IntPtr.Zero || connected.formatSize < 60)
+                throw new InvalidOperationException("unknown picture format");
+            int newWidth = Marshal.ReadInt32(connected.formatPtr, 52);
+            int signedHeight = Marshal.ReadInt32(connected.formatPtr, 56);
+            Marshal.FreeCoTaskMem(connected.formatPtr);
+
+            Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
+            Check(sampleGrabber.SetCallback(grabber, 1), "set up the frame reader");
+            graph.Control = (IMediaControl)graph.GraphObject;
+            Check(graph.Control.Run(), "start the capture with " + what);
+
+            width = newWidth;
+            height = Math.Abs(signedHeight);
+            yuy2 = readAs == Yuy2Type;
+            nv12 = readAs == Nv12Type;
+            bottomUp = !yuy2 && !nv12 && signedHeight > 0;
+            mode = stage.Height > 0 ? what : null;
+        }
+
+        // The COM objects of one DirectShow graph
+        private sealed class Graph
+        {
+            public object Source, GraphObject, BuilderObject, GrabberObject, NullObject;
+            public IMediaControl Control;
+
+            public void Release()
+            {
+                if (Control != null) Control.Stop();
+                Control = null;
+                foreach (object item in new[] { NullObject, GrabberObject, Source, BuilderObject, GraphObject })
+                    if (item != null && Marshal.IsComObject(item)) Marshal.ReleaseComObject(item);
+                NullObject = GrabberObject = Source = BuilderObject = GraphObject = null;
+            }
+        }
+
+        private static bool Uncompressed(Guid format)
+        {
+            return format == Yuy2Type || format == Nv12Type || format == RgbType || format == Rgb32Type;
+        }
+
+        private static string FormatName(Guid format)
+        {
+            if (format == Yuy2Type) return "YUY2";
+            if (format == Nv12Type) return "NV12";
+            if (format == RgbType) return "RGB24";
+            if (format == Rgb32Type) return "RGB32";
+            // FourCC formats keep their four letters in the first bytes of the GUID (MJPG, H264, ...)
+            byte[] bytes = format.ToByteArray();
+            var text = new System.Text.StringBuilder();
+            for (int i = 0; i < 4; i++) text.Append(bytes[i] >= 32 && bytes[i] < 127 ? (char)bytes[i] : '?');
+            return text.ToString();
+        }
+
+        // Sets the card to the largest picture of the stage (at most 1920 wide): among equal sizes YUY2, then NV12, then
+        // RGB; in a compressed stage only compressed formats. Gives back the format to read and a text for the log.
+        // Throws when the card has no such picture or does not take it
+        private static string ChooseMode(ICaptureGraphBuilder2 builder, IBaseFilter source, Stage stage, out Guid readAs)
+        {
+            readAs = RgbType;
+            string kind = stage.Compressed ? "a compressed picture" : "a picture";
             object found;
             Guid configId = typeof(IAMStreamConfig).GUID;
-            if (builder.FindInterface(ref capture, ref video, source, ref configId, out found) < 0 || found == null) return;
+            Guid capture = CaptureCategory, video = VideoType;
+            if (builder.FindInterface(ref capture, ref video, source, ref configId, out found) < 0 || found == null)
+                throw new InvalidOperationException("the card does not let its picture be chosen");
             var config = (IAMStreamConfig)found;
             int count, size;
-            if (config.GetNumberOfCapabilities(out count, out size) < 0) return;
+            if (config.GetNumberOfCapabilities(out count, out size) < 0)
+                throw new InvalidOperationException("the card does not list its pictures");
             IntPtr limits = Marshal.AllocCoTaskMem(size);
             IntPtr best = IntPtr.Zero;
-            int bestRank = 0;
+            long bestRank = 0;
+            Guid bestFormat = Guid.Empty;
             try
             {
                 for (int i = 0; i < count; i++)
@@ -312,23 +444,42 @@ namespace OoT26
                     IntPtr pointer;
                     if (config.GetStreamCaps(i, out pointer, limits) < 0) continue;
                     var type = (MediaType)Marshal.PtrToStructure(pointer, typeof(MediaType));
-                    int rank = 0;
-                    if (type.formatPtr != IntPtr.Zero && type.formatSize >= 60)
+                    long rank = 0;
+                    if (type.formatPtr != IntPtr.Zero && type.formatSize >= 60 && Uncompressed(type.subType) != stage.Compressed)
                     {
                         int w = Marshal.ReadInt32(type.formatPtr, 52), h = Math.Abs(Marshal.ReadInt32(type.formatPtr, 56));
-                        int sizeRank = w == 1920 && h == 1080 ? 20 : w == 1280 && h == 720 ? 10 : 0;
-                        if (sizeRank > 0)
-                            rank = sizeRank + (type.subType == yuy2Type ? 3 : type.subType == nv12Type ? 2 : 1);
+                        // The area counts first, so 1920x1080 beats 1280x720; the format only breaks ties
+                        if (w > 0 && w <= 1920 && h > 0 && h <= stage.Height)
+                            rank = (long)w * h * 4 + (type.subType == Yuy2Type ? 3 : type.subType == Nv12Type ? 2 : 1);
                     }
                     if (rank > bestRank)
                     {
                         FreeType(best);
                         best = pointer;
                         bestRank = rank;
+                        bestFormat = type.subType;
                     }
                     else FreeType(pointer);
                 }
-                if (best != IntPtr.Zero) config.SetFormat(best);
+                if (best == IntPtr.Zero)
+                    throw new InvalidOperationException("the card offers no " + kind.Substring(2) + " of up to " + stage.Height + " lines");
+
+                var chosen = (MediaType)Marshal.PtrToStructure(best, typeof(MediaType));
+                int width = Marshal.ReadInt32(chosen.formatPtr, 52), height = Math.Abs(Marshal.ReadInt32(chosen.formatPtr, 56));
+                // VIDEOINFOHEADER: time per frame (100 ns) at byte 40
+                long perFrame = Marshal.ReadInt64(chosen.formatPtr, 40);
+                if (stage.Slow)
+                {
+                    // An uncompressed stage that already gets 30 fps or less would only repeat the stage before
+                    if (perFrame >= ThirtyFps - 1000 && !stage.Compressed) throw new SameAsBefore();
+                    if (perFrame < ThirtyFps) Marshal.WriteInt64(chosen.formatPtr, 40, ThirtyFps);
+                    perFrame = Math.Max(perFrame, ThirtyFps);
+                }
+                string what = string.Format("{0}x{1} {2}{3}", width, height, FormatName(bestFormat),
+                    perFrame > 0 ? string.Format(" {0:0} fps", 10000000.0 / perFrame) : "");
+                Check(config.SetFormat(best), "choose " + what);
+                readAs = bestFormat == Yuy2Type || bestFormat == Nv12Type ? bestFormat : RgbType;
+                return what;
             }
             finally
             {
