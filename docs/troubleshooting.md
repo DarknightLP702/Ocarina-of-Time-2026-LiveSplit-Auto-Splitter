@@ -6,7 +6,7 @@ detection data is kept as `log_previous.txt`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 2.8.1: script starting` | the script was loaded |
+| `Version 2.8.2: script starting` | the script was loaded |
 | `Rules: categories/any.txt (Run Category "Any%")` | which rule file is used and why |
 | `Split 3 "Letter": rule "wachter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
@@ -14,6 +14,10 @@ detection data is kept as `log_previous.txt`.
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
 | `Black level ...` | how dark black screens get on your capture |
 | `Warning: no check for 5.0 s` / `far fewer checks than normal` | LiveSplit or the PC was busy, splits can be missed |
+| `Capture device opened: ... (card set to 1920x1080 YUY2 30 fps)` | the card is read directly, in this picture |
+| `Capture device not available (...)` | the card could not be read, see [below](#the-capture-card-is-not-used-capture-device-not-available) |
+| `Warning: oot26_capture.dll is older than the script` | only the `.asl` was updated: copy `oot26_capture.dll` from the same ZIP |
+| `Warning: 125,56,1669,933 is the example area of region.txt` | the card failed and the fallback area is still the Elgato example: set your own area |
 
 ## The timer does not start
 Tick **Debug mode**, open the save prompt with Start highlighted and look at the log. Every second it shows a line like:
@@ -27,6 +31,25 @@ Debug: start button 0.17 (needs 0.90), word 0.41 (needs 0.65), wider area: 0.97,
   shifted, smaller or larger**.
 - **`wider area: nothing`:** the button looks different on your capture. Make your own `start.png` from
   `_start_area.png` (see [Setup](setup.md#own-reference-pictures)).
+
+## The capture card is not used (`Capture device not available`)
+The log says why, for example `"Live Gamer ULTRA S GC553Pro": could not start the capture (error 0x800705AA)`.
+
+- **`no video device with this name. Found: ...`:** write a part of one of the listed names into `device:`, for
+  example `device: Live Gamer`.
+- **Error `0x800705AA`** ("insufficient system resources") has two usual causes:
+  1. **Another program has the card open** and does not share it, most often OBS. Then the card cannot be read
+     directly while OBS runs. Use the OBS Virtual Camera instead (`device: OBS Virtual Camera`, started in OBS, best
+     with **Output Type: Source** set to the game capture so that no layout is in the picture), or an
+     [area of the screen](setup.md#2-an-area-of-the-screen) with a projector.
+  2. **The USB connection is too slow** for 1920x1080 at 60 fps (USB 2 port, hub, front panel). Connect the card to a
+     USB 3 port directly on the PC. Since version 2.8.2 (capture helper 2.3) the helper also tries 30 fps, a
+     compressed picture (MJPG) and 1280x720 by itself, and the log shows which one it started (`card set to ...`).
+- **The splits still do not work with the fallback area:** `region.txt` of the ZIP has `device: auto` and below it
+  `125,56,1669,933`, the area of the Elgato 4K Capture Utility. With another program or a projector, replace that
+  line with the area of your game picture (see [Setup](setup.md#2-an-area-of-the-screen)) and check `_current.png`.
+- The DLL is not updated by the script: after an update, use the `oot26_capture.dll` of the new ZIP (or build it with
+  `src/capture-helper/build.ps1`). The log warns when it is older than the script.
 
 ## A split is missed or comes too early
 1. Check `_current.png`: only the game, no borders, no overlay on top of the game picture.
