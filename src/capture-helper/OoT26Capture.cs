@@ -11,7 +11,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 
 namespace OoT26
@@ -428,6 +428,10 @@ namespace OoT26
             Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
             Check(sampleGrabber.SetCallback(grabber, 1), "set up the frame reader");
             graph.Control = (IMediaControl)graph.GraphObject;
+            // The OBS Virtual Camera stamps its pictures with the time of the clock, not with the time since the start.
+            // The end of the graph waits for the time on a picture, so it would hold the first one for good and no
+            // picture would ever be read. Without a clock every picture is passed on as it comes
+            if (virtualCamera) ((IMediaFilter)graph.GraphObject).SetSyncSource(IntPtr.Zero);
             Check(graph.Control.Run(), "start the capture with " + what);
 
             width = newWidth;
@@ -661,6 +665,17 @@ namespace OoT26
         [PreserveSig] int Run();
         [PreserveSig] int Pause();
         [PreserveSig] int Stop();
+    }
+
+    [ComImport, Guid("56a86899-0ad4-11ce-b03a-0020af0ba770"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMediaFilter
+    {
+        [PreserveSig] int GetClassID(out Guid classId);
+        [PreserveSig] int Stop();
+        [PreserveSig] int Pause();
+        [PreserveSig] int Run(long start);
+        [PreserveSig] int GetState(int milliseconds, out int state);
+        [PreserveSig] int SetSyncSource(IntPtr clock);
     }
 
     [ComImport, Guid("93E5A4E0-2D50-11d2-ABFA-00A0C9C6E38D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
