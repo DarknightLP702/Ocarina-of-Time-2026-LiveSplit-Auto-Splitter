@@ -22,8 +22,15 @@ needs `oot26_capture.dll` next to the `.asl` (it is in the ZIP; it is not a Live
   Magewell, "USB Video" HDMI sticks, ...), **never webcams**. Cards that OBS uses on this PC come first.
 - To pick a card, or if yours is not found: `device: part of its name`, for example `device: Game Capture 4K60`.
   Several `device:` lines are tried in order. The log lists all video devices when nothing fits.
-- The OBS Virtual Camera is only picked by itself when there is no area or `window:` line. Otherwise name it:
-  `device: OBS Virtual Camera`.
+- **With OBS:** while OBS has the card open, most cards cannot be read by a second program (see below). Start the
+  **Virtual Camera** in OBS: next to **Start Virtual Camera** click the gear, **Output Type: Source**, and choose your
+  game capture, so that no layout, webcam or alert is in the picture. `device: auto` then reads the virtual camera
+  when the card cannot be read. OBS can start it by itself with the launch parameter `--startvirtualcam`.
+- The OBS Virtual Camera is picked by itself only while it is started in OBS, and only when `region.txt` has no area
+  or `window:` line of your own (none, or still the example `125,56,1669,933`). With your own area or window, name
+  it: `device: OBS Virtual Camera`. While it is not started, the area or window is used.
+- For the virtual camera keep the OBS defaults in **Settings > Advanced > Video**: Color Space **Rec. 709**, Color
+  Range **Limited**. Other values change brightness and colours of the picture the script gets.
 - A Cam Link with your face camera counts as a capture card too: then name your game card with `device:`.
 - Not every card can be read by two programs at once. If your capture program stays black after LiveSplit loaded the
   script, remove the `device:` line and use an area of the screen.
@@ -55,7 +62,9 @@ not be minimized.
    ```
    window: Projector
    ```
-   In the German OBS: `window: Projektor`. Case does not matter; LiveSplit's own windows never count.
+   In the German OBS: `window: Projektor`. In any language the name of the source works too, for example
+   `window: Game Capture` (OBS calls the window "Projector - Source: Game Capture"). Case does not matter;
+   LiveSplit's own windows never count.
 3. Check the preview.
 
 The game picture is the largest 16:9 area in the middle of the window, as an OBS projector shows it, so the window may

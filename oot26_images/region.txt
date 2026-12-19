@@ -2,9 +2,11 @@
 # OBS fullscreen projector on a second 1920x1080 monitor right of the primary: 1920,0,1920,1080
 # One monitor only: capture a window instead of an area of the screen. Other windows (LiveSplit too) may
 # then cover it; it only must not be minimized. Replace the last line with a part of the window title,
-# for an OBS windowed projector:  window: Projector
+# for an OBS windowed projector:  window: Projector   (or the name of the source, in any OBS language)
 # For other windows add a second line x,y,width,height: the game picture inside the window.
 # Capture card: 'device: auto' finds it by itself (webcams are never opened) and reads it without any window.
 # When no card can be read, the area below is used. To pick a card: device: part of its name
+# OBS: while OBS has the card, no other program can read it. Start the Virtual Camera in OBS (Output Type: Source,
+# your game capture); 'device: auto' then reads it. The area below only fits the Elgato 4K Capture Utility.
 device: auto
 125,56,1669,933
