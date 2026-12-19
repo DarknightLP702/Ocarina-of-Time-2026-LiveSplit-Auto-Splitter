@@ -2371,7 +2371,9 @@ update
                                     best = mean;
                                     if (alt == "black" && mean < 6.0) matched = true;
                                     if (alt == "fullblack" && mean < 1.0) matched = true;   // the fade to black is over
-                                    if (alt == "white" && mean >= 215.0) matched = true;
+                                    // 205: the white of the blue warp measured 211 for five seconds through OBS on a
+                                    // tester's capture (below the 215 used before), the brightest picture below it 134
+                                    if (alt == "white" && mean >= 205.0) matched = true;
                                 }
                                 else if (alt == "death")
                                 {

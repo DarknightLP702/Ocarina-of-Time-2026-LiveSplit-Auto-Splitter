@@ -47,6 +47,14 @@ cannot be read by a second program; the picture has to come from OBS.
   opening once it is stopped). **Not tested** in LiveSplit, with a running OBS or with a capture card; the script
   change is not compiled.
 
+### v2.8.2 Fix 2 (2026-12-19)
+- White screen (`white`, the blue warp after a boss): counts from brightness 205 instead of 215. On a tester's capture
+  (GC553Pro through the OBS Virtual Camera) the white of the warp after Queen Gohma stayed at 211 for five seconds, so
+  the split only came at the brighter white of the cutscene after it (235), about 25 seconds late. In that log nothing
+  else between the timer start and the split was brighter than 134 (the log has one value a second).
+- Not tested in play. Other bright scenes of the game are not measured; a `white` split that comes too early would
+  show in the log as `brightness 2xx -> SPLIT`.
+
 ## v2.8.1 – Forest Escape Log Update (2026-12-17)
 - Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
   (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the
