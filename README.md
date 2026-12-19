@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.8.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.8.2
 
 Image-based LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It looks at the game
 picture from your capture card and starts and splits the timer for you. Splits without a rule stay manual.
