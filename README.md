@@ -22,7 +22,7 @@ Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first col
 | Run Category | Split file | Automatic splits | Played with it |
 |---|---|---|---|
 | `Any%` | `any.lss` | 21 of 21 | yes |
-| `Glitchless Any%` | `glitchless-any.lss` | 22 of 25 | not yet |
+| `Glitchless Any%` | `glitchless-any.lss` | 23 of 38 | not yet |
 | `Child Dungeons` | `child-dungeons.lss` | 8 of 9 | yes (one run, all automatic splits fired) |
 | `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 | not yet |
 | `All Dungeons` | `all-dungeons.lss` | 23 of 24 | not yet |

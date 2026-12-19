@@ -66,6 +66,18 @@ cannot be read by a second program; the picture has to come from OBS.
 - The `Black level` warning says that the steps count from the measured level.
 - Not tested in play; the script change is not compiled.
 
+### v2.8.2 Fix 4 (2026-12-19)
+- `splits/glitchless-any.lss`: new split list from BerryCowGamez in the order of the route (worked out by Sora): 38
+  splits instead of 25. Spellings tidied ("Ruto's Letter", "Master Sword", "Farore's Wind", "Iron Boots", "Gerudo
+  Card"), no times in the file.
+- `categories/glitchless-any.txt`: rules in the order of that route (Din's Fire and Morpha before the Fairy Bow) and
+  a Boomerang rule with the picture of the All Dungeons route. 23 of the 38 splits are automatic; the 15 others are
+  manual (songs, Ruto's Letter, Ocarina of Time, Master Sword, Farore's Wind, Iron Boots, Longshot, Gerudo Card,
+  Silver Gauntlets, 1st Shadow Key, Enter Forest Temple, Enter Castle).
+- Checked: the rule matching of the script rebuilt and run on the new list, on the old list of 25 (still 22
+  automatic) and on the tester's own spelling (23): every automatic split gets its own rule, no new name takes the
+  rule of another split. Not played.
+
 ## v2.8.1 – Forest Escape Log Update (2026-12-17)
 - Log: the blue step of the forest escape now writes all three values it checks: blue minus red (needs 15), blue
   (needs 25) and blue minus green (needs 5). Before only the first was written. Reason: on a tester's setup only the
