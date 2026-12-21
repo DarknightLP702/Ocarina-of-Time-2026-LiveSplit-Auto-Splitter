@@ -3,6 +3,96 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.9.0 – Glitchless and Language Update (2026-12-21)
+
+- New own pictures from the project owner's clean feed (2026-12-20, English): `DinsFireOwn2.png`, `FaroresWindOwn2.png`
+  (both are cuts of the held-up crystal, compared only in that area through `refAreas`, because the whole pictures look
+  alike: 0.96 on each other; with the area 0.64 to 0.69 on each other against 0.88 to 0.94 on their own moment) and
+  `MasterSwordOwn2.png`. Added as second pictures in the rules. Replay: all three split at their moment. The old
+  `DinsFire.png` (the fairy fountain scene, 0.95, about 5 seconds before the item) is no longer used in the Din's Fire rules; the
+  file stays in the folder. Din's Fire now splits at the item (replay 1:21.6).
+- Ganondorf split: the white screen after the fight is now only counted after a warm picture (new rule word `warm`:
+  red minus blue of the whole picture at least 25, then `white<3`); the `Ganon` picture stays as second way. Reason: the white
+  after Farore's Wind in Ganon's Castle is the same white (226/228/226, 5 s) and split Ganondorf early in the replay. The
+  explosion before the real white reaches 62, the cool castle before the Farore's Wind white stays below 0. Replay: the fight
+  recording splits at the white, the Farore's Wind recording does not. Known: Farore's Wind in a warm (red) room would still
+  pass (Fire Temple, 52). Trials Skip is not changed (it needs its picture first, 0.35 at most in the castle recording).
+- Language pictures for the area name "Graveyard" (small text, lower left): `fr/`, `es/`, `ja/` and `it/GraveyardBanner.png`, made from the project owner's clean feed. Area `graveyardbanner` is now 500x116 (before 384x88): the old one cut off long words ("Cementerio") and the line with the ornament under the text. Each picture reaches 0.93 to 0.94 on its own recording and 0.58 or less on the other languages. `de` and `en` were padded with transparency to the new size (same content, not re-tested live). New: `GraveyardBannerBig.png` (the big framed area name of the first visit, own area `graveyardbannerbig`) in the same four languages, used as a further way in the Shadow Temple rule of `any.txt`/`splits.txt` (threshold 0.62; own recording 0.75 to 0.84 with a wide mask around the letters, other languages 0.47 or less). German and English pictures for the big banner are still missing.
+- New picture layout: the pictures with text (`start`, `GameOver`, `GraveyardBanner`, `GraveyardBannerBig`, `TitleConfirm`) now sit in one folder per language. English (`en`) is the base and the main picture, the German ones moved to `de`. The old place (next to the item pictures) still works as German, so updating over an old install keeps working. The log names the language of the main picture. Checked: engine test (own thread and window), category test (same results as before), replays of Din's Fire and the Portuguese recording, and an old-layout copy (timer starts).
+- The picture names are English now: `FriedhofBanner` and `FriedhofBannerBig` became `GraveyardBanner` and `GraveyardBannerBig` (every language folder). An own `splits.txt` that still uses the old names keeps working: the script reads them as the new names.
+- Spanish (Spain, `es/`): `start.png`, `TitleConfirm.png` (0.97 on a second recording) added; the graveyard pictures scored 0.93 (small) and 0.81 (big frame) on that independent recording, French picture 0.43 at most.
+- German (`de/`): `GraveyardBanner.png` rebuilt from a new recording (wide area, mask like the other languages: own 0.93) and `GraveyardBannerBig.png` added (0.77); other languages score 0.46 at most on them. Menu pictures of the Spanish and German recordings are kept in `local/research/menus` (local, not part of the release).
+- Italian (`it/`): `start.png` ("Inizia") and `TitleConfirm.png` added from a new recording; the earlier graveyard pictures scored 0.94 (small) and 0.81 (big frame) on it, French 0.54 at most.
+- French (`fr/`): `start.png` ("Commencer") and `TitleConfirm.png` added from a new recording; the earlier graveyard pictures scored 0.93 (small) and 0.79 (big frame) on it, other languages 0.57 at most (Italian small banner).
+- Japanese (`ja/`): `start.png` and `TitleConfirm.png` added from a new recording.
+- English (`en/`): `GraveyardBanner.png` rebuilt and `GraveyardBannerBig.png` added from a new recording (0.93 and 0.83 own, other languages 0.46 at most). The timer start works on that recording.
+- Hookshot: new picture `HookshotOwn.png` (whole picture, 320x180, item held up) next to the small AutoSplit-rs one, in the Any%, Glitchless, All Dungeons and 100% rules (`Hookshot:0.85 / HookshotOwn:0.85`). On a new recording 0.94 (old) and 0.99 (new); on 28 other recordings 0.62 and 0.59 at most.
+- Removed the unused picture `BoomerangOwn.png` (no rule read it; the Boomerang split uses `Boomerang.png`).
+- Any% Fire Temple: new rule "Bolero of Fire learned, then the next loading screen with the small triforce (lower right) within 90 seconds" (`BoleroGlow.png` = the blue glowing ocarina in Link's hands, `LoadingTriforce.png`, area 1570,840,80,60) instead of five black screens after the Hookshot. Replay of a new English recording splits at the loading screen (115 s); on 3 other recordings no split (most similar 0.78). The triforce lights up piece by piece, so it scores only 0.81 even on its own picture and the threshold is 0.65. Not tested in a real run; if the Bolero is not recognised this split stays manual.
+- Megaton Hammer: new picture `MegatonHammerOwn.png` (whole picture, 320x180) next to the AutoSplit-rs one in the Any%, Glitchless, All Dungeons and 100% rules (`MegatonHammer:0.85 / MegatonHammerOwn:0.85`). On a new recording 0.95 (old) and 1.00 (new, its own source); on 27 other recordings 0.65 and 0.63 at most.
+- Glitchless Any%: rules for the Requiem of Spirit (`RequiemGlow.png`: the blue glowing ocarina in Link's hands, threshold 0.88; own recording 0.98, Minuet 0.78, Bolero 0.67, others 0.67 at most) and the Silver Gauntlets (`SilverGauntletsOwn.png`, held up, 0.85; own 0.99, 5 other scenes 0.67 at most). Replay: both split at the right moment, no split on the Minuet recording or on another item scene. All 38 splits of the list now have a rule; not tested in a real run.
+- Spanish (Latin America, `es-419/`): `start.png` ("Comenzar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.85) and `GraveyardBannerBig.png` (0.67), from one recording. The graveyard texts read the same as in `es`.
+- Portuguese (`pt/`; two recordings, with the Switch set to Portuguese, show the same text, which uses "tela inicial", so the game seems to have one Portuguese): `start.png` (button "Começar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.83) and `GraveyardBannerBig.png` (0.66), all from one clean feed recording. The replay recognises "Game language recognised: Portuguese" at the save prompt. The recording did not confirm the new game, so the timer start itself is not tested in Portuguese. The German and English TitleConfirm pictures already reach 0.96 to 0.98 on the Portuguese dialog (blurred background), so that picture matters little.
+- New picture `RutoLetterOwn.png` (Link holds up the bottle with the letter, from the project owner's clean feed, area cut like Din's Fire) and a rule for Glitchless Ruto's Letter. Replay: splits when the bottle is held up (7.8 s); below 0.6 on the other recordings. 36 of 38 splits automatic.
+- Glitchless Any%: the Ocarina of Time split now splits by picture (`OcarinaOfTimeOwn`). In `splits/glitchless-any.lss` the split is renamed to "Ocarina of Time - Zelda" (no brackets, they are ignored) so it stays apart from the Child Dungeons split "Ocarina of Time". Own Glitchless lists must use that name for the rule to apply. Replay: splits at the scene; the picture stays below 0.7 on the other recordings. 35 of 38 splits automatic.
+- 100% and All Dungeons: Master Sword, Iron Boots, Longshot and Prelude of Light (100%) and Iron Boots (All Dungeons) now split by picture, using the existing Own pictures from the Glitchless profile (not yet tested in a 100% run).
+- New picture `EnterCastleOwn2.png` (the castle hall right after the loading screen, from the project owner's clean feed
+  recording 2026-12-20) as second picture of the "Enter Castle" rule of the Glitchless Any% list. Replay: splits at the hall,
+  best 0.41 and 0.52 on other recordings.
+- Boss splits: the white screen of the warp is now only counted after the strong blue of its light beam (new rule word
+  `warpblue`, blue minus red of at least 55, then `white<3`). Reason (issue #4, BerryCowGamez): the white screen after
+  Farore's Wind (warping back) is as bright and as white as the boss warp and split Morpha and other bosses early.
+  Measured with clean feed recordings: boss warp 100 to 120 for several seconds (55 to 73 in the red Fire Temple boss room), a blue room (Zora's Domain) 45 near the white,
+  Farore's Wind in Jabu-Jabu at most 13. Replay test: the warp splits, both Farore's Wind recordings do not. Not tested
+  on the tester's capture.
+- Game languages: every language folder in `oot26_images` (`en`, `de`, `fr`, `es`, `it`, `nl`, `pt`, `ru`, `ja`, `zh`, `ko`,
+  `pl`, `th`, also with a dash or underscore like `es-419` or `pt_br`) is compared together with the German pictures and the best one counts.
+  Before only `en` was. The log names the languages found and the one recognised. The backup copies all these folders.
+- Only `start.png`, `GameOver.png`, `GraveyardBanner.png` and `TitleConfirm.png` contain text; item pictures work in
+  every language (except the new `SilverScale.png`, which shows the English subtitle at the bottom).
+- New `SilverScale.png`: the moment the scale is held up (before: Link standing in the dark water). Whole-run scan of the Child
+  Dungeons run: 0.99 at the real moment, highest value elsewhere 0.77 (threshold 0.85); replay splits at the hold-up.
+- Checked: engine test (own thread on and off) and rule choice test identical to 2.8.0 apart from the new log line.
+  Replay of the English graveyard recording: Shadow Temple split at the same moment with the pictures in `en` and with
+  the same pictures moved to `fr` (log: "Game language recognised: French"). Same recording with the real `start.png`,
+  `GameOver.png` and text pictures only in `fr` and wrong main pictures: timer start at 5:53 and Game Over 0.78 as
+  with the normal pictures. "English game text only" with an extra `fr` folder: only the English pictures are used,
+  same split.
+- New pictures from a tester's Glitchless Any% setup (English game, 2026-12-20; the `DinsFireOwn` picture is a second
+  picture of the Din's Fire rule in every category, next to the old `DinsFire.png`, either splits, threshold 0.85). In that
+  run the old picture never matched (highest 0.45) and the split had to be pressed by hand. Also added without a rule
+  yet (the splits stay manual): `ShadowKeyOwn`, `LongshotOwn`, `GerudoPassOwn`, `IronBootsOwn`, `FaroresWindOwn`,
+  `BoleroOwn`, `MasterSwordOwn`, `OcarinaOfTimeOwn`, `BoomerangOwn`, `NocturneOwn`, `EnterForestOwn`, `PreludeOwn`,
+  `EnterCastleOwn`. Checked only against the 14 stills: `DinsFireOwn` reaches 1.00 on its own still, 0.92 on the
+  Farore's Wind still (same fairy fountain scene, so Farore's Wind must not come before Din's Fire while that split
+  waits) and at most 0.73 on the other 12. Not tested in a whole run or in play.
+- Glitchless Any%: rules for the pictures above in `categories/glitchless-any.txt`, in the order of the route: Master
+  Sword, Bolero of Fire, Farore's Wind (threshold 0.90), Iron Boots, Longshot (0.88), Gerudo Card (0.90), Enter Forest
+  Temple, Nocturne of Shadow, Prelude of Light, 1st Shadow Key (0.90), Enter Castle. 34 of the 38 splits are automatic
+  now (before 23 incl. the Din's Fire picture that never matched); Ruto's Letter, Ocarina of Time, Requiem of Spirit
+  and Silver Gauntlets stay manual. `OcarinaOfTimeOwn.png` has no rule on purpose: a Child Dungeons list has a split
+  with the same name, and a list without Run Category then took the Glitchless file. Checked: rule file choice test
+  (same results as before for every category and spelling, except that All Dungeons names without a Run Category fit
+  24 of 24 instead of 23 of 24 here, as before the Glitchless file wins there). **Not tested** in a whole run or in
+  play: the pictures are English game stills of one tester and show the English subtitle.
+- Contains 2.8.2 (capture card fixes, white screen and black level fixes, new Glitchless Any% split list) and 2.8.1 (forest escape log values).
+- README: new sections "Game languages" (English and German are the mainly tested languages; French, Spanish, Spanish
+  (Latin America), Italian, Japanese and Portuguese are ready for Any% and get more pictures over time) and "Files in the
+  folder" (where the log is), an "Updating" note, current split counts, Glitchless Any% marked as played, credits for
+  the tester's pictures.
+- New folder `oot26_logs` next to the script for `log.txt`, `log_previous.txt`, `_current.png` and `_start_area.png`
+  (before in `oot26_images` between the pictures), so the log is easy to find. A log from the old place is moved there
+  once on the first load (the last log with detection data becomes `log_previous.txt`); old preview pictures in
+  `oot26_images` are deleted. If the folder cannot be created, the old place is used. Docs, issue template and the
+  test tools use the new place. Checked: engine test (log in the new folder), a test with old files in `oot26_images`
+  (moved, old place empty), category test unchanged.
+- GitHub: the v2.8.2 release title no longer repeats the version (GitHub shows the tag next to it): now "Capture Card
+  Fix Update", like 2.7.0 to 2.8.1.
+- README and setup: the description no longer says "image-based" first; it explains that the script reads the video
+  signal of the capture card itself (or the OBS Virtual Camera while OBS holds the card), at the same time as OBS shows
+  it, and that an area of the screen or a window is only a fallback.
+- Not tested in a whole run: the new rules of this version and the languages other than English and German.
+
 ## v2.8.2 – Capture Card Fix Update (2026-12-19)
 Fixes issue #4: an AVerMedia Live Gamer ULTRA S GC553Pro was found but could not be started (error 0x800705AA), and the
 screen area used instead did not split.
@@ -522,7 +612,8 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.8.0 | Released: category names in any word order, Boomerang in All Dungeons and 100%, own pictures in every category, shorter README with `docs/` |
 | 2.8.1 | Released: forest escape log shows all blue values |
 | 2.8.2 | Released: capture cards that refuse 1920x1080 are tried with less data (issue #4), warnings for an old DLL and the example area |
-| 2.9.0 | Further game languages |
+| 2.9.0 | Released: game languages (en, de, fr, es, es-419, it, ja, pt), all Glitchless Any% splits automatic, boss warp and Ganondorf checks, own log folder |
+| 2.10.0 | Category detection reworked, several routes per category supported |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |

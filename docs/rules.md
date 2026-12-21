@@ -9,7 +9,7 @@ The same split name means different moments in different categories, so one file
 | Split name | Any% | All Dungeons / 100% |
 |---|---|---|
 | Shadow Temple | entering the temple (area name, then the fade) | end of the temple (white screen after Bongo Bongo) |
-| Fire Temple | five loading zones to the entrance | end of the temple (white screen after Volvagia) |
+| Fire Temple | Bolero of Fire learned (blue glowing ocarina), then the loading screen with the small triforce | end of the temple (white screen after Volvagia) |
 
 The files also differ in the order of the route, which decides names like "Escape" (forest escape early, tower
 collapse late). Splits without a rule are split by hand; they do not move the other rules.

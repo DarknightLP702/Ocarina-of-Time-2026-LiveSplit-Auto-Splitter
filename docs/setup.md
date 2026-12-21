@@ -1,14 +1,16 @@
 # Setup
 
 `oot26_images/region.txt` says where the game picture comes from. Lines starting with `#` are notes. There are three
-ways; the release uses the first one with the second as fallback:
+ways. Use the first one: the script reads the capture card itself (or the OBS Virtual Camera) while OBS or your
+capture program shows the same picture. Areas of the screen and windows are only a fallback. The release uses the
+first one with the second as fallback:
 
 ```
 device: auto
 125,56,1669,933
 ```
 
-After every change: tick **Save preview image** in the script settings, open `oot26_images/_current.png` and check
+After every change: tick **Save preview image** in the script settings, open `oot26_logs/_current.png` and check
 that it shows only the game (no borders, no other windows). Then untick it again.
 
 ![Preview check: only the game picture](images/preview-check.jpg)
@@ -35,7 +37,8 @@ needs `oot26_capture.dll` next to the `.asl` (it is in the ZIP; it is not a Live
 - Not every card can be read by two programs at once. If your capture program stays black after LiveSplit loaded the
   script, remove the `device:` line and use an area of the screen.
 
-Tested with an Elgato Game Capture 4K60 Pro MK.2. The source of the DLL is in `src/capture-helper`.
+Tested with an Elgato Game Capture 4K60 Pro MK.2 (read directly) and in a tester's whole Glitchless Any% run through
+the OBS Virtual Camera. The source of the DLL is in `src/capture-helper`.
 
 ## 2. An area of the screen
 `x,y,width,height` of the game picture on your screen, in pixels:
@@ -73,9 +76,18 @@ top left corner of the window content: `20,60,1280,720`.
 
 Not tested on Windows with OBS yet. If the preview stays black, use an area of the screen and please report it.
 
-## English game text
-German and English are recognised automatically: pictures in `oot26_images/en` are compared together with the German
-ones and the better one counts. Leave **English game text only** off normally.
+## Game language
+Only a few pictures contain game text: `start.png` (Start button), `GameOver.png`, `GraveyardBanner.png` (area name before
+the Shadow Temple, also `GraveyardBannerBig.png` for the big frame of the first visit) and `TitleConfirm.png` (back to the title screen). Item pictures have no text and work in every language.
+
+English is the main language, in `oot26_images/en`. German is the folder `de`. Every language folder in `oot26_images` is compared
+together with it and the best picture counts, so the language is recognised automatically (the log says which one). Folder names:
+`en`, `de`, `fr`, `es`, `it`, `nl`, `pt`, `ru`, `ja`, `zh`, `ko`, `pl`, `th`; a second version of a language can get a dash or
+underscore, e.g. `es-419` or `pt-br`. A picture missing in the English folder is not an error: the next language that has
+it takes its place. Before 2.9.0 the German pictures lay next to the item pictures; that old place still works.
+
+Included: English (`en`), German (`de`), French, Spanish (Latin America `es-419`), Italian, Japanese and Portuguese (`fr`, `es-419`, `it`, `ja`, `pt`). For another language, put your own pictures of the same moments with the same file names into
+its folder. Leave **English game text only** off normally; it only uses the English pictures.
 
 ## Own reference pictures
 If a picture does not match your capture, replace the PNG with your own picture of the same moment (`_current.png`

@@ -1,19 +1,22 @@
-// OoT26 Autosplitter, version 2.8.2 - split rules from categories/*.txt or splits.txt + automatic timer start
-// Data folder "oot26_images" next to this .asl file:
+// OoT26 Autosplitter, version 2.9.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
-//   region.txt       where the game picture comes from: "device: auto" (find the capture card), "device: part of a
-//                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
 //   _current.png     preview image, only saved while enabled in the script settings
 //   _start_area.png  the place where the Start button is looked for, saved together with the preview image
+// Data folder "oot26_images" next to this .asl file:
+//   region.txt       where the game picture comes from: "device: auto" (find the capture card), "device: part of a
+//                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
 //   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names
 //   splits.txt       used when no category file fits (rules matched by split name in route order, typos are tolerated)
 //   *.png            reference images used by splits.txt
+//   Pictures with text, one folder per language (en\ is the base, de\ German, fr\, es\, it\, ja\, pt\ ... the same):
 //   start.png        Start button crop; starts the timer when shown
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
-//   FriedhofBanner.png  "Friedhof" area name, compared only in the lower left corner
+//   GraveyardBanner.png  "Graveyard" area name (small text with the line and ornament under it), compared only in the lower left corner
+//   GraveyardBannerBig.png  the same area name in the big frame of the first visit
 //   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
-//   en\*.png         English versions of pictures with text; German and English are recognised automatically
+//                    All languages with pictures are recognised automatically (English is the main one)
 // Privacy: only what region.txt names is captured; without any line a capture card is looked for (never a webcam).
 // Nothing is sent anywhere.
 // Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only (see LICENSE). The pictures are not covered.
@@ -24,12 +27,12 @@ startup
 {
     settings.Add("preview", false, "Save preview image _current.png (for setup only)");
     settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
-    settings.Add("english", false, "English game text only (off: German and English are recognised automatically)");
+    settings.Add("english", false, "English game text only (off: all game languages with pictures are recognised automatically)");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.8.2";   // used for the log and the backup folder
+    string version = "2.9.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -70,8 +73,13 @@ startup
             System.IO.Directory.CreateDirectory(backup);
             int copied = 0;
             var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
-            string englishFolder = System.IO.Path.Combine(folder, "en");
-            if (System.IO.Directory.Exists(englishFolder)) files.AddRange(System.IO.Directory.GetFiles(englishFolder));
+            // Pictures in the language folders (en, fr, es ...); folders with a dash ("es-419") count too
+            foreach (string subFolder in System.IO.Directory.GetDirectories(folder))
+            {
+                string subName = System.IO.Path.GetFileName(subFolder).Split('-', '_')[0].ToLowerInvariant();
+                if (System.Array.IndexOf(new string[] { "en", "fr", "es", "it", "nl", "pt", "ru", "ja", "zh", "ko", "pl", "th" }, subName) >= 0)
+                    files.AddRange(System.IO.Directory.GetFiles(subFolder));
+            }
             string categoryBackup = System.IO.Path.Combine(folder, "categories");
             if (System.IO.Directory.Exists(categoryBackup)) files.AddRange(System.IO.Directory.GetFiles(categoryBackup, "*.txt"));
             foreach (string file in files)
@@ -97,21 +105,50 @@ startup
         catch (Exception e) { backupNote = "Backup failed: " + e.GetType().Name; }
     }
 
+    // Since 2.9.0 the log and the preview pictures are in their own folder oot26_logs next to the script,
+    // so they are easy to find. Before they were in oot26_images; those old files are moved once.
+    string logFolder = System.IO.Path.Combine(baseDir, "oot26_logs");
+    try { System.IO.Directory.CreateDirectory(logFolder); }
+    catch (Exception) { logFolder = folder; }   // no write access: keep the old place
+    try
+    {
+        if (logFolder != folder)
+        {
+            string oldPrevious = System.IO.Path.Combine(folder, "log_previous.txt");
+            string newPrevious = System.IO.Path.Combine(logFolder, "log_previous.txt");
+            if (System.IO.File.Exists(oldPrevious))
+            {
+                if (!System.IO.File.Exists(newPrevious)) System.IO.File.Copy(oldPrevious, newPrevious);
+                System.IO.File.Delete(oldPrevious);
+            }
+            string oldPlaceLog = System.IO.Path.Combine(folder, "log.txt");
+            if (System.IO.File.Exists(oldPlaceLog))
+            {
+                if (!System.IO.File.Exists(System.IO.Path.Combine(logFolder, "log.txt")) && System.IO.File.ReadAllText(oldPlaceLog).Contains(", step "))
+                    System.IO.File.Copy(oldPlaceLog, newPrevious, true);
+                System.IO.File.Delete(oldPlaceLog);
+            }
+            System.IO.File.Delete(System.IO.Path.Combine(folder, "_current.png"));
+            System.IO.File.Delete(System.IO.Path.Combine(folder, "_start_area.png"));
+        }
+    }
+    catch (Exception) { }
+
     // Keep the last log that contains detection data, so a reload after a run does not lose it
     try
     {
-        string oldLog = System.IO.Path.Combine(folder, "log.txt");
+        string oldLog = System.IO.Path.Combine(logFolder, "log.txt");
         if (System.IO.File.Exists(oldLog) && System.IO.File.ReadAllText(oldLog).Contains(", step "))
-            System.IO.File.Copy(oldLog, System.IO.Path.Combine(folder, "log_previous.txt"), true);
+            System.IO.File.Copy(oldLog, System.IO.Path.Combine(logFolder, "log_previous.txt"), true);
     }
     catch (Exception) { }
 
     // Start with a clean log and remove any old preview image
     try
     {
-        System.IO.File.Delete(System.IO.Path.Combine(folder, "log.txt"));
-        System.IO.File.Delete(System.IO.Path.Combine(folder, "_current.png"));
-        System.IO.File.Delete(System.IO.Path.Combine(folder, "_start_area.png"));
+        System.IO.File.Delete(System.IO.Path.Combine(logFolder, "log.txt"));
+        System.IO.File.Delete(System.IO.Path.Combine(logFolder, "_current.png"));
+        System.IO.File.Delete(System.IO.Path.Combine(logFolder, "_start_area.png"));
     }
     catch (Exception) { }
 
@@ -119,13 +156,13 @@ startup
     {
         try
         {
-            System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "log.txt"),
+            System.IO.File.AppendAllText(System.IO.Path.Combine(logFolder, "log.txt"),
                 DateTime.Now.ToString("HH:mm:ss") + "  " + text + System.Environment.NewLine);
         }
         catch (Exception) { }   // a log file held by another program must not stop the detection
     };
     log("Version " + version + ": script starting");
-    log("Data folder: oot26_images");
+    log("Data folder: oot26_images, log folder: " + (logFolder == folder ? "oot26_images" : "oot26_logs"));
     if (backupNote != null) log(backupNote);
     if (!found) log("Script path not found, data folder is next to LiveSplit.exe. " + lookupError);
 
@@ -836,6 +873,7 @@ startup
                             log(shortName + " line " + lineNumber + ": threshold must be between 0 and 1, using 0.85");
                         token = token.Substring(0, colon);
                     }
+                    if (token.StartsWith("friedhofbanner")) token = "graveyardbanner" + token.Substring(14);
                     if (token == "") continue;
                     otherWay.Add(token);
                     fileThreshold[token] = threshold;
@@ -919,10 +957,11 @@ startup
                             log(shortName + " line " + lineNumber + ": threshold must be between 0 and 1, using 0.80");
                         token = token.Substring(0, colon);
                     }
+                    if (token.StartsWith("friedhofbanner")) token = "graveyardbanner" + token.Substring(14);   // old name of the picture (until 2.8)
                     alts[m] = token;
                     if (token == "")
                         log(shortName + " line " + lineNumber + ": empty step, this rule cannot finish");
-                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && token != "death")
+                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && token != "warpblue" && token != "warm" && token != "death")
                     {
                         if (fileThreshold.ContainsKey(token) && fileThreshold[token] != threshold)
                             log(shortName + " line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
@@ -953,7 +992,8 @@ startup
         string refFile = System.IO.Path.Combine(folder, refName + ".png");
         if (!System.IO.File.Exists(refFile))
         {
-            log("Missing image: " + refName + ".png");
+            // Pictures with text come from the language folders (see setLanguage below)
+            if (!refName.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) && !refName.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase)) log("Missing image: " + refName + ".png");
             continue;
         }
         using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
@@ -1462,14 +1502,26 @@ startup
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
     var refAreas = new System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>();
-    refAreas["friedhofbanner"] = new System.Drawing.Rectangle(48, 753, 384, 88);
+    refAreas["graveyardbanner"] = new System.Drawing.Rectangle(40, 745, 500, 116);   // was 48,753,384,88 until 2.9.0: too small for long words and the ornament
+    // The big framed area name of the first visit (text in the middle at the bottom; the frame itself is the same everywhere)
+    refAreas["graveyardbannerbig"] = new System.Drawing.Rectangle(634, 740, 400, 90);
+    // Fire Temple (Any%): Link's hands with the blue glowing ocarina (Bolero learned), and the small triforce of the loading screen (lower right)
+    refAreas["boleroglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);
+    refAreas["requiemglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);   // same area: Link's hands with the glowing ocarina
+    refAreas["loadingtriforce"] = new System.Drawing.Rectangle(1570, 840, 80, 60);
     // Cave exit after the forest escape: the right part of the picture (taken from a stream with splits on the left)
     refAreas["forestescapeexit"] = new System.Drawing.Rectangle(460, 0, 1209, 780);
+    // The held-up crystal of Din's Fire and Farore's Wind (the pictures are cuts of that area): the whole pictures look alike (0.96)
+    // and differ only by the colour of the crystal
+    refAreas["dinsfireown2"] = new System.Drawing.Rectangle(600, 0, 470, 560);
+    refAreas["faroreswindown2"] = new System.Drawing.Rectangle(600, 0, 470, 560);
+    // The held-up bottle with the letter (Ruto's Letter): only the bottle and Link, without the subtitle text
+    refAreas["rutoletterown"] = new System.Drawing.Rectangle(600, 100, 470, 520);
     vars.RefAreas = refAreas;
     vars.stepStarted = DateTime.MinValue;     // when the current step of a rule began
     vars.RefThreshold = refThreshold;
-    vars.currentPath = System.IO.Path.Combine(folder, "_current.png");
-    vars.startAreaPath = System.IO.Path.Combine(folder, "_start_area.png");
+    vars.currentPath = System.IO.Path.Combine(logFolder, "_current.png");
+    vars.startAreaPath = System.IO.Path.Combine(logFolder, "_start_area.png");
     vars.ruleMap = null;
     vars.runSig = "";
     vars.step = 0;
@@ -1507,7 +1559,17 @@ startup
     vars.blackWarned = false;
     // Death protection: the "GAME OVER" lettering, area measured in a 1669x933 game picture
     vars.deathRef = null;
-    string deathFile = System.IO.Path.Combine(folder, "GameOver.png");
+    // Pictures with text: oot26_images\en first, then de, the old place (next to the .asl data) last
+    Func<string, string> findPicture = pictureName =>
+    {
+        foreach (string place in new string[] { "en", "de", "" })
+        {
+            string candidate = System.IO.Path.Combine(System.IO.Path.Combine(folder, place), pictureName + ".png");
+            if (System.IO.File.Exists(candidate)) return candidate;
+        }
+        return System.IO.Path.Combine(folder, pictureName + ".png");
+    };
+    string deathFile = findPicture("GameOver");
     if (System.IO.File.Exists(deathFile))
     {
         using (System.IO.MemoryStream deathStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(deathFile)))
@@ -1522,7 +1584,7 @@ startup
     vars.deathHits = 0;
     vars.aliveHits = 0;
     vars.deathSeen = DateTime.MinValue;
-    vars.startPath = System.IO.Path.Combine(folder, "start.png");
+    vars.startPath = findPicture("start");
     vars.startRef = null;
     vars.startWordRef = null;
     vars.startSize = new System.Drawing.Size(310, 82);   // size of start.png
@@ -1538,10 +1600,50 @@ startup
     vars.startSeenAt = System.Drawing.Rectangle.Empty;   // where the Start button was seen at the last hit
     vars.nextStartSearch = DateTime.MinValue;
 
-    // Language of the game text. German pictures are in oot26_images, English ones with the same name in
-    // oot26_images/en. Automatic (default): both are compared and the better one counts. While "English game
-    // text only" is enabled, an English picture replaces the German one. Without one the German picture stays
+    // Language of the game text. Pictures with text are in a folder per language (oot26_images/en, /de, /fr, /es ...)
+    // under the same name. English is the base: its picture is the main one, the others are kept as more pictures.
+    // Automatic (default): all are compared and the best one counts. While "English game text only" is enabled, the
+    // English picture replaces the others and the other languages are left out. Without a picture in the English folder
+    // the next language that has one takes its place. A picture next to the images (the place of the German pictures
+    // before 2.9.0) still counts as German when de/ has none
     string englishPictures = System.IO.Path.Combine(folder, "en");
+    // Folder name -> language name for the log. Only these folders count; "es-419" or "pt_br" style names count as their
+    // first part ("Spanish (es-419)"), so two versions of one language can sit next to each other
+    var languageNames = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "en", "English" }, { "de", "German" }, { "fr", "French" }, { "es", "Spanish" }, { "it", "Italian" }, { "nl", "Dutch" },
+        { "pt", "Portuguese" }, { "ru", "Russian" }, { "ja", "Japanese" }, { "zh", "Chinese" }, { "ko", "Korean" },
+        { "pl", "Polish" }, { "th", "Thai" }
+    };
+    // Language folders found next to the pictures, as { folder path, language name }; English first
+    var languageFolders = new System.Collections.Generic.List<string[]>();
+    if (System.IO.Directory.Exists(folder))
+    {
+        var folderPaths = new System.Collections.Generic.List<string>(System.IO.Directory.GetDirectories(folder));
+        folderPaths.Sort(StringComparer.OrdinalIgnoreCase);
+        foreach (string folderPath in folderPaths)
+        {
+            string folderName = System.IO.Path.GetFileName(folderPath);
+            string firstPart = folderName.Split('-', '_')[0];
+            string languageName;
+            if (!languageNames.TryGetValue(firstPart, out languageName)) continue;
+            if (!firstPart.Equals(folderName, StringComparison.OrdinalIgnoreCase)) languageName += " (" + folderName + ")";
+            string[] entry = new string[] { folderPath, languageName };
+            if (folderName.Equals("en", StringComparison.OrdinalIgnoreCase)) languageFolders.Insert(0, entry);
+            else languageFolders.Add(entry);
+        }
+    }
+    // German right after English
+    for (int g = 0; g < languageFolders.Count; g++)
+    {
+        if (!System.IO.Path.GetFileName(languageFolders[g][0]).Equals("de", StringComparison.OrdinalIgnoreCase)) continue;
+        string[] germanEntry = languageFolders[g];
+        languageFolders.RemoveAt(g);
+        bool englishFirst = languageFolders.Count > 0 && System.IO.Path.GetFileName(languageFolders[0][0]).Equals("en", StringComparison.OrdinalIgnoreCase);
+        languageFolders.Insert(englishFirst ? 1 : 0, germanEntry);
+        break;
+    }
+    vars.LanguageFolders = languageFolders;
     Func<string, byte[]> load = file =>
     {
         using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
@@ -1561,31 +1663,72 @@ startup
             return shrink(middle);
         }
     };
-    var englishRefs = new System.Collections.Generic.Dictionary<string, byte[]>();   // second pictures in automatic mode
-    vars.EnglishRefs = englishRefs;
+    // Pictures of the other languages in automatic mode: picture name -> list of { language, picture }
+    var otherRefs = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object[]>>();
+    vars.OtherRefs = otherRefs;
+    var deathOthers = new System.Collections.Generic.List<object[]>();   // { language, Game Over picture }
+    vars.DeathOthers = deathOthers;
+    var startOthers = new System.Collections.Generic.List<object[]>();   // { language, button, word in the middle }
+    vars.StartOthers = startOthers;
+    var mainOf = new System.Collections.Generic.Dictionary<string, string>();   // picture name -> language of its main picture
+    vars.MainOf = mainOf;
     Action<bool> setLanguage = englishOnly =>
     {
         var available = new System.Collections.Generic.List<string>();
-        englishRefs.Clear();
-        vars.deathRefEnglish = null;
-        vars.startEnglish = null;
-        vars.startEnglishWord = null;
-        // The picture to use as the main one; in automatic mode an English one is kept as second picture
+        otherRefs.Clear();
+        deathOthers.Clear();
+        startOthers.Clear();
+        mainOf.Clear();
+        // The picture to use as the main one; in automatic mode the ones of other languages are kept as more pictures
         Func<string, string> pick = name =>
         {
-            string german = System.IO.Path.Combine(folder, name + ".png");
+            string legacy = System.IO.Path.Combine(folder, name + ".png");   // where the German pictures were before 2.9.0
             string english = System.IO.Path.Combine(englishPictures, name + ".png");
-            if (!System.IO.File.Exists(english)) return german;
-            available.Add(name);
-            if (englishOnly || !System.IO.File.Exists(german)) return english;
-            if (name == "GameOver") vars.deathRefEnglish = load(english);
-            else if (name == "start")
+            string germanFile = System.IO.Path.Combine(folder, "de", name + ".png");
+            if (englishOnly)
             {
-                vars.startEnglish = load(english);
-                vars.startEnglishWord = loadWord(english);
+                if (System.IO.File.Exists(english))
+                {
+                    available.Add("en/" + name);
+                    mainOf[name] = "English";
+                    return english;
+                }
+                mainOf[name] = "German";
+                return System.IO.File.Exists(germanFile) ? germanFile : legacy;
             }
-            else englishRefs[name] = load(english);
-            return german;
+            // { file, language }: English, German, ... in the order of the language folders; the old place counts as German
+            var candidates = new System.Collections.Generic.List<string[]>();
+            foreach (string[] language in languageFolders)
+                candidates.Add(new string[] { System.IO.Path.Combine(language[0], name + ".png"), language[1], System.IO.Path.GetFileName(language[0]) + "/" + name });
+            // Pictures without text (items ...) are the same in every language: the one next to the images is the main one
+            bool textPicture = name.Equals("start", StringComparison.OrdinalIgnoreCase) || name.Equals("GameOver", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) || name.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase);
+            if (!textPicture) candidates.Insert(0, new string[] { legacy, "", "" });
+            else if (!System.IO.File.Exists(germanFile))
+            {
+                bool englishFirst = languageFolders.Count > 0 && System.IO.Path.GetFileName(languageFolders[0][0]).Equals("en", StringComparison.OrdinalIgnoreCase);
+                candidates.Insert(englishFirst ? 1 : 0, new string[] { legacy, "German", name });
+            }
+            string main = "";
+            foreach (string[] candidate in candidates)
+            {
+                if (!System.IO.File.Exists(candidate[0])) continue;
+                if (candidate[2] != "") available.Add(candidate[2]);
+                if (main == "")
+                {
+                    main = candidate[0];   // the first language with a picture is the main one
+                    mainOf[name] = candidate[1];
+                    continue;
+                }
+                if (name == "GameOver") deathOthers.Add(new object[] { candidate[1], load(candidate[0]) });
+                else if (name == "start") startOthers.Add(new object[] { candidate[1], load(candidate[0]), loadWord(candidate[0]) });
+                else
+                {
+                    if (!otherRefs.ContainsKey(name)) otherRefs[name] = new System.Collections.Generic.List<object[]>();
+                    otherRefs[name].Add(new object[] { candidate[1], load(candidate[0]) });
+                }
+            }
+            return main == "" ? legacy : main;
         };
         foreach (string refName in ruleImages)
         {
@@ -1600,25 +1743,45 @@ startup
         vars.startWordRef = null;
         vars.startHits = 0;
         vars.language = "";   // last recognised language
-        log("Game text: " + (englishOnly ? "English only" : "automatic (German / English)") + ", English pictures: "
-            + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
-        // The Start button reads the same in both languages, so no English start.png is expected
-        foreach (string textPicture in new string[] { "FriedhofBanner", "TitleConfirm" })
+        var languageList = new System.Collections.Generic.List<string>();
+        bool germanFolder = false;
+        foreach (string[] language in languageFolders) if (language[1] == "German") germanFolder = true;
+        if (!germanFolder) languageList.Add("German");
+        foreach (string[] language in languageFolders) languageList.Add(language[1]);
+        log("Game text: " + (englishOnly ? "English only" : "automatic (" + string.Join(" / ", languageList.ToArray()) + ")")
+            + ", pictures in language folders: " + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
+        foreach (string textPicture in new string[] { "start", "GraveyardBanner", "TitleConfirm" })
             if (!System.IO.File.Exists(System.IO.Path.Combine(englishPictures, textPicture + ".png")))
-                log("Missing image: en/" + textPicture + ".png, only the German picture is used");
+                log("Missing image: en/" + textPicture + ".png, the picture of another language is the main one");
     };
-    // Log the language once a picture matches clearly better in one of them
-    Action<double, double, double> noteLanguage = (german, english, needed) =>
+    // Log the language once a picture matches clearly better in one of them: the value of the main picture
+    // against the best of the other languages
+    Action<string, double, string, double, double> noteLanguage = (pictureName, mainScore, otherLanguage, otherScore, needed) =>
     {
         string seen = "";
-        if (english >= needed && english > german + 0.05) seen = "English";
-        else if (german >= needed && german > english + 0.05) seen = "German";
+        string mainLabel;
+        if (!mainOf.TryGetValue(pictureName, out mainLabel)) mainLabel = "English";
+        if (otherScore >= needed && otherScore > mainScore + 0.05) seen = otherLanguage;
+        else if (mainScore >= needed && mainScore > otherScore + 0.05) seen = mainLabel;
         if (seen != "" && seen != (string)vars.language)
         {
             vars.language = seen;
             log("Game language recognised: " + seen);
         }
     };
+    // The best of a list of { language, picture, ... } for a live picture: { language, value }, or null for none
+    Func<System.Collections.Generic.List<object[]>, int, byte[], object[]> bestOther = (list, slot, picture) =>
+    {
+        object[] best = null;
+        if (list == null) return null;
+        foreach (object[] other in list)
+        {
+            double value = compare((byte[])other[slot], picture);
+            if (best == null || value > (double)best[1]) best = new object[] { other[0], value, other };
+        }
+        return best;
+    };
+    vars.BestOther = bestOther;
     vars.SetLanguage = setLanguage;
     vars.NoteLanguage = noteLanguage;
     vars.english = false;
@@ -1935,7 +2098,8 @@ update
                                 {
                                     byte[] small = vars.Shrink(cut);
                                     double value = vars.Compare((byte[])vars.startRef, small);
-                                    if (vars.startEnglish != null) value = Math.Max(value, (double)vars.Compare((byte[])vars.startEnglish, small));
+                                    object[] otherButton = vars.BestOther(vars.StartOthers, 1, small);
+                                    if (otherButton != null) value = Math.Max(value, (double)otherButton[1]);
                                     return value;
                                 }
                             };
@@ -2001,21 +2165,35 @@ update
                                         }
                                     }
                                     double wordScore = vars.Compare((byte[])vars.startWordRef, wordLive);
-                                    double english = 0;
-                                    if (vars.startEnglish != null)
+                                    // Other languages: the one whose button and word fit best together; the third
+                                    // value is its place in the list plus 1 (0 = the main picture)
+                                    double chosenLanguage = 0;
+                                    var startOthers = (System.Collections.Generic.List<object[]>)vars.StartOthers;
+                                    double bestOtherScore = -1, bestOtherWord = -1;
+                                    int bestOtherIndex = -1;
+                                    for (int o = 0; o < startOthers.Count; o++)
                                     {
-                                        double englishScore = vars.Compare((byte[])vars.startEnglish, buttonLive);
-                                        double englishWord = vars.Compare((byte[])vars.startEnglishWord, wordLive);
-                                        if (startScore >= 0.90 || englishScore >= 0.90)
-                                            vars.NoteLanguage(wordScore, englishWord, 0.65);
-                                        if (englishScore + englishWord > startScore + wordScore)
+                                        double otherScore = vars.Compare((byte[])startOthers[o][1], buttonLive);
+                                        double otherWord = vars.Compare((byte[])startOthers[o][2], wordLive);
+                                        if (bestOtherIndex < 0 || otherScore + otherWord > bestOtherScore + bestOtherWord)
                                         {
-                                            startScore = englishScore;
-                                            wordScore = englishWord;
-                                            english = 1;
+                                            bestOtherScore = otherScore;
+                                            bestOtherWord = otherWord;
+                                            bestOtherIndex = o;
                                         }
                                     }
-                                    return new double[] { startScore, wordScore, english };
+                                    if (bestOtherIndex >= 0)
+                                    {
+                                        if (startScore >= 0.90 || bestOtherScore >= 0.90)
+                                            vars.NoteLanguage("start", wordScore, (string)startOthers[bestOtherIndex][0], bestOtherWord, 0.65);
+                                        if (bestOtherScore + bestOtherWord > startScore + wordScore)
+                                        {
+                                            startScore = bestOtherScore;
+                                            wordScore = bestOtherWord;
+                                            chosenLanguage = bestOtherIndex + 1;
+                                        }
+                                    }
+                                    return new double[] { startScore, wordScore, chosenLanguage };
                                 }
                             };
                             double centred = buttonAt(roi);
@@ -2096,7 +2274,9 @@ update
                                 using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                                 {
                                     double startScore = values[0], wordScore = values[1];
-                                    byte[] buttonRef = values[2] > 0 ? (byte[])vars.startEnglish : (byte[])vars.startRef;
+                                    byte[] buttonRef = values[2] > 0
+                                        ? (byte[])((System.Collections.Generic.List<object[]>)vars.StartOthers)[(int)values[2] - 1][1]
+                                        : (byte[])vars.startRef;
                                     if (debug && report) vars.Log(string.Format(
                                         "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65){2}", startScore, wordScore, wideText));
                                     // The preview also shows where the button is looked for: with the Start button highlighted
@@ -2177,12 +2357,13 @@ update
                             double deathScore;
                             using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                             {
-                                deathScore = vars.Compare((byte[])vars.deathRef, vars.Shrink(lettering));
-                                if (vars.deathRefEnglish != null)
+                                byte[] letteringSmall = vars.Shrink(lettering);
+                                deathScore = vars.Compare((byte[])vars.deathRef, letteringSmall);
+                                object[] otherDeath = vars.BestOther(vars.DeathOthers, 1, letteringSmall);
+                                if (otherDeath != null)
                                 {
-                                    double englishScore = vars.Compare((byte[])vars.deathRefEnglish, vars.Shrink(lettering));
-                                    vars.NoteLanguage(deathScore, englishScore, 0.75);
-                                    deathScore = Math.Max(deathScore, englishScore);
+                                    vars.NoteLanguage("GameOver", deathScore, (string)otherDeath[0], (double)otherDeath[1], 0.75);
+                                    deathScore = Math.Max(deathScore, (double)otherDeath[1]);
                                 }
                             }
                             double total = 0;
@@ -2270,12 +2451,47 @@ update
                                     }
                                 }
                                 double score = (double)vars.Compare(reference, picture);
-                                byte[] second;
-                                if (!((System.Collections.Generic.Dictionary<string, byte[]>)vars.EnglishRefs).TryGetValue(name, out second))
-                                    return score;
-                                double secondScore = (double)vars.Compare(second, picture);
-                                vars.NoteLanguage(score, secondScore, thresholds[name]);
+                                System.Collections.Generic.List<object[]> others;
+                                if (!((System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object[]>>)vars.OtherRefs)
+                                    .TryGetValue(name, out others)) return score;
+                                object[] second = vars.BestOther(others, 1, picture);
+                                if (second == null) return score;
+                                double secondScore = (double)second[1];
+                                vars.NoteLanguage(name, score, (string)second[0], secondScore, thresholds[name]);
                                 return Math.Max(score, secondScore);
+                            };
+
+                            // Strong blue of the boss warp (the blue light beam): blue minus red in the upper right part of the
+                            // picture. Measured: 100 to 120 in a normal room, 55 to 73 in the red Fire Temple boss room. A blue room
+                            // stays lower (Zora's Domain: 45 in the last 3 seconds), the white flash of Farore's Wind, which would
+                            // else pass for the white screen of the warp, comes after a grey or red picture (13 or less)
+                            Func<double> warpBlueValue = () =>
+                            {
+                                double blue = 0, red = 0;
+                                for (int y = 0; y < 30; y++)
+                                    for (int x = 18; x < 64; x++)
+                                    {
+                                        int p = (y * 64 + x) * 4;
+                                        blue += live[p + 2];
+                                        red += live[p];
+                                    }
+                                blue /= 30 * 46;
+                                red /= 30 * 46;
+                                return blue >= 25 ? blue - red : 0.0;
+                            };
+
+                            // Warm picture (fire, orange light): red minus blue of the whole picture. The explosion fading into
+                            // the white screen after Ganondorf is up to 62; the cool castle before the white screen of Farore's Wind
+                            // stays below 0 (measured, clean feed)
+                            Func<double> warmValue = () =>
+                            {
+                                double blue = 0, red = 0;
+                                for (int p = 0; p < live.Length; p += 4)
+                                {
+                                    red += live[p];
+                                    blue += live[p + 2];
+                                }
+                                return (red - blue) / (live.Length / 4);
                             };
 
                             // Time limit of this step: it counts from the last moment the picture of the step before was seen
@@ -2283,7 +2499,11 @@ update
                             if (limit > 0)
                             {
                                 foreach (string before in rule[step - 1])
+                                {
                                     if (refs.ContainsKey(before) && imageScore(before) >= thresholds[before]) vars.stepStarted = DateTime.Now;
+                                    if (before == "warpblue" && warpBlueValue() >= 55.0) vars.stepStarted = DateTime.Now;
+                                    if (before == "warm" && warmValue() >= 25.0) vars.stepStarted = DateTime.Now;
+                                }
                                 if (DateTime.Now - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
                                 {
                                     vars.Log(string.Format("Split {0}: step {1} not seen within {2} s, back to step 1", index + 1, step + 1, limit));
@@ -2358,6 +2578,20 @@ update
                                     if (blue >= 25 && blue - red >= 15 && blue - green >= 5) matched = true;
                                     // All three parts for the log, so a log shows which one is missing
                                     blueDetail = string.Format(" (blue {0:0} needs 25, minus green {1:0} needs 5)", blue, blue - green);
+                                }
+                                else if (alt == "warpblue")
+                                {
+                                    // Blue light beam of the boss warp, in front of its white screen (see warpBlueValue above)
+                                    isBlue = true;
+                                    best = warpBlueValue();
+                                    if (best >= 55.0) matched = true;
+                                    blueDetail = " (needs 55)";
+                                }
+                                else if (alt == "warm")
+                                {
+                                    // Warm picture in front of the white screen (see warmValue above)
+                                    best = warmValue();
+                                    if (best >= 25.0) matched = true;
                                 }
                                 else if (alt == "black" || alt == "fullblack" || alt == "white")
                                 {
@@ -2492,7 +2726,7 @@ update
 
                             if (report || advance)
                                 vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
-                                    index + 1, step + 1, rule.Length, isBlue ? "blue minus red (needs 15)" : isBrightness ? "brightness" : "similarity", best,
+                                    index + 1, step + 1, rule.Length, isBlue ? (Array.IndexOf(rule[step], "warpblue") >= 0 ? "warp blue minus red" : "blue minus red (needs 15)") : isBrightness ? "brightness" : "similarity", best,
                                     blueDetail, advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
                         }
                     }
