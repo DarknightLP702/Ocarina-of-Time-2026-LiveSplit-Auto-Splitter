@@ -16,6 +16,7 @@
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
 //   GraveyardBanner.png  "Graveyard" area name (small text with the line and ornament under it), compared only in the lower left corner
 //   GraveyardBannerBig.png  the same area name in the big frame of the first visit
+//   FireTempleBannerBig.png  "Fire Temple" in the big frame of the first visit (since 2.10.0, Forest Escape route of Any%)
 //   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
 //                    All languages with pictures are recognised automatically (English is the main one)
 // Privacy: only what region.txt names is captured; without any line a capture card is looked for (never a webcam).
@@ -994,7 +995,7 @@ startup
         if (!System.IO.File.Exists(refFile))
         {
             // Pictures with text come from the language folders (see setLanguage below)
-            if (!refName.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) && !refName.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase)) log("Missing image: " + refName + ".png");
+            if (!refName.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) && !refName.EndsWith("Banner", StringComparison.OrdinalIgnoreCase) && !refName.EndsWith("BannerBig", StringComparison.OrdinalIgnoreCase)) log("Missing image: " + refName + ".png");
             continue;
         }
         using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
@@ -1565,6 +1566,7 @@ startup
     refAreas["graveyardbanner"] = new System.Drawing.Rectangle(40, 745, 500, 116);   // was 48,753,384,88 until 2.9.0: too small for long words and the ornament
     // The big framed area name of the first visit (text in the middle at the bottom; the frame itself is the same everywhere)
     refAreas["graveyardbannerbig"] = new System.Drawing.Rectangle(634, 740, 400, 90);
+    refAreas["firetemplebannerbig"] = new System.Drawing.Rectangle(609, 734, 461, 95);   // "Fire Temple" / "Feuertempel" in the big frame of the first visit (since 2.10.0; wider than the graveyard area for the long German word)
     // Fire Temple (Any%): Link's hands with the blue glowing ocarina (Bolero learned), and the small triforce of the loading screen (lower right)
     refAreas["boleroglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);
     refAreas["requiemglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);   // same area: Link's hands with the glowing ocarina
@@ -1762,7 +1764,8 @@ startup
                 candidates.Add(new string[] { System.IO.Path.Combine(language[0], name + ".png"), language[1], System.IO.Path.GetFileName(language[0]) + "/" + name });
             // Pictures without text (items ...) are the same in every language: the one next to the images is the main one
             bool textPicture = name.Equals("start", StringComparison.OrdinalIgnoreCase) || name.Equals("GameOver", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) || name.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase);
+                || name.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith("Banner", StringComparison.OrdinalIgnoreCase) || name.EndsWith("BannerBig", StringComparison.OrdinalIgnoreCase);   // area names (since 2.10.0 every *Banner / *BannerBig)
             if (!textPicture) candidates.Insert(0, new string[] { legacy, "", "" });
             else if (!System.IO.File.Exists(germanFile))
             {

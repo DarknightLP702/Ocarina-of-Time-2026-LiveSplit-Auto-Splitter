@@ -30,13 +30,15 @@ Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first col
 | Run Category | Split file | Automatic splits | Played with it |
 |---|---|---|---|
 | `Any%` | `any.lss` | 21 of 21 | yes |
+| `Any%` (Forest Escape route) | `any-forest-escape.lss` | 15 of 15 | not yet |
 | `Glitchless Any%` | `glitchless-any.lss` | 38 of 38 | yes (full runs by BerryCowGamez) |
 | `Child Dungeons` | `child-dungeons.lss` | 8 of 9 | yes (one run, all automatic splits fired) |
 | `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 | not yet |
 | `All Dungeons` | `all-dungeons.lss` | 24 of 24 | not yet |
 | `100%` | `100.lss` | 29 of 34 | not yet |
 
-"Played with it" means a whole run was played with the autosplitter. Splits that are new in this version were checked
+A category can have several routes; the script picks the one that fits your split names (see
+[Routes](docs/rules.md#routes)). "Played with it" means a whole run was played with the autosplitter. Splits that are new in this version were checked
 on recordings, not yet in a whole run.
 
 Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and Ice Arrows, Lens of

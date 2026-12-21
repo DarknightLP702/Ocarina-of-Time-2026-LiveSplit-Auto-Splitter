@@ -17,7 +17,13 @@ a fundamental change of how the game is detected (for example memory reading) th
 - Category test: new cases with a test route (two routes, one more split, route in the Run Category, `Route`
   variable, `standard`, unknown route, no category). All earlier cases give the same file and counts as before, except
   the two fixed ones above. Engine test (own thread on and off) fine.
-- Routes themselves (which route files ship) are still to be decided; none is included yet.
+- First route: Any% "Forest Escape" (the current route of the Any% route sheet), `categories/any--forest-escape.txt`
+  and `splits/any-forest-escape.lss` (15 splits, Route variable set). It has no Bolero of Fire, so its Fire Temple
+  split uses the new area-name picture `FireTempleBannerBig.png` (big frame of the first visit, `en/` and `de/`, area
+  609,734,461,95, wider than the graveyard banner for "Feuertempel"; threshold 0.75: own recordings 0.93 (English) and
+  0.94 (German), 34 other recordings 0.46 at most; replay splits at the area name in both languages). Every picture whose name ends in `Banner` or
+  `BannerBig` now counts as a picture with text (language folders). Bongo Bongo and Twinrova use the boss warp rule;
+  not checked for this route (blue warp banc storage, Minuet after Twinrova). The standard Any% list keeps `any.txt`.
 
 ## Next version – Credits Fix (not released; a 2.9.1 release was withdrawn on 2026-12-21)
 
