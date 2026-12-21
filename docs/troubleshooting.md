@@ -6,7 +6,7 @@ detection data is kept as `log_previous.txt`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 2.9.0: script starting` | the script was loaded |
+| `Version 2.9.1: script starting` | the script was loaded |
 | `Rules: categories/any.txt (Run Category "Any%")` | which rule file is used and why |
 | `Split 3 "Letter": rule "wachter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
