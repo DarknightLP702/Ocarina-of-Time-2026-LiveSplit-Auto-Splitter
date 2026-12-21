@@ -6,37 +6,38 @@
 # those of the Any% route. The order follows the All Dungeons (1.0) route of the ZSR wiki (zsr.gg/oot2026).
 # Every boss splits at the white screen when you step into the blue warp after it (as in child-dungeons.txt); the
 # medallions and spiritual stones mean the same moment. Splits without a rule stay manual: press your split key for
-# them (Iron Boots). Dungeon names like "Fire Temple" mean the end of the dungeon in this
+# them (none). Dungeon names like "Fire Temple" mean the end of the dungeon in this
 # category (the white screen after the boss).
 # The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
 # (2026-12-17, English). Since 2.8.0 they are used in every category.
 kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
-gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = white
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
 saria = SariasSong / SariasSongOwn:0.85
 bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = white
-dins | dinsfire | dinsfeuer = DinsFire
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue, white<3
+dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
 boomerang | bumerang = Boomerang:0.85
-barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = white
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
 hover | boots | -iron | -fortress = HoverBoots
 # Bongo Bongo is fought as child: Link becomes adult after a white screen, as in Any%. A split named after the
 # dungeon ("Shadow Temple") means its end here, not the entrance like in Any%
-bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king = white
-hookshot | grappling | grapple | grappin = Hookshot:0.85
-hammer | megaton | marteau = MegatonHammer:0.85
-volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = white
+bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king = warpblue, white<3
+hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
+ironboots | iron | -knuckle = IronBootsOwn:0.85
+hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue, white<3
 fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.90
-phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = white
-morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = white
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue, white<3
+morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue, white<3
 mirrorshield | shield | spiegelschild | schild | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 # Twinrova: the white screen after the fight, as in Any%. "Spirit Temple" means the end of the dungeon here
-twinrova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem = white
+twinrova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem = warpblue, white<3
 trials | element | pruefung | trial | -enter = TrialsDummy:0.70, white
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
 enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
-ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = Ganon:0.60 / white
+ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 # "escape" is also a word for the forest escape in other categories; there is none in this route
 collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
 end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
