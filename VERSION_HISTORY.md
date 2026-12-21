@@ -3,6 +3,22 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.10.0 – Category and Route Update (in progress, not released)
+
+- Routes: a category can have several rule files, `<category>.txt` (standard route) and `<category>--<route>.txt`
+  (for example `any--spirit-before-forest.txt`). The route comes from the Run Category ("Any% Spirit before Forest"),
+  from the variable `Route` of the splits (LiveSplit: Edit Splits > Variables, `standard` = standard route) or by
+  itself: the route whose rules fit most split names in their order, the standard route on a tie. An unknown
+  `Route` value is logged and the best fitting route is used. The `Rules:` log line names the route.
+- Category choice by split names (no Run Category): on a tie the file with the higher share of its own rules used
+  wins, instead of the old rule that All Dungeons and 100% needed three names more. All Dungeons names without a Run
+  Category now get `all-dungeons.txt` (before `glitchless-any.txt`), 100% names `100.txt` (29 of 34 instead of 28 with
+  the Glitchless file).
+- Category test: new cases with a test route (two routes, one more split, route in the Run Category, `Route`
+  variable, `standard`, unknown route, no category). All earlier cases give the same file and counts as before, except
+  the two fixed ones above. Engine test (own thread on and off) fine.
+- Routes themselves (which route files ship) are still to be decided; none is included yet.
+
 ## Next version – Credits Fix (not released; a 2.9.1 release was withdrawn on 2026-12-21)
 
 - README credits corrected: only `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `4`, `GoronBracelet`, `PotionBottle`,
@@ -621,7 +637,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.8.1 | Released: forest escape log shows all blue values |
 | 2.8.2 | Released: capture cards that refuse 1920x1080 are tried with less data (issue #4), warnings for an old DLL and the example area |
 | 2.9.0 | Released: game languages (en, de, fr, es, es-419, it, ja, pt), all Glitchless Any% splits automatic, boss warp and Ganondorf checks, own log folder |
-| 2.10.0 | Category detection reworked, several routes per category supported |
+| 2.10.0 | Category detection reworked, several routes per category supported (in progress) |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |

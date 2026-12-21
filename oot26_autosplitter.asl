@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.9.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.10.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -7,7 +7,8 @@
 // Data folder "oot26_images" next to this .asl file:
 //   region.txt       where the game picture comes from: "device: auto" (find the capture card), "device: part of a
 //                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
-//   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names
+//   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names;
+//                    since 2.10.0 more routes of a category as <category>--<route>.txt (any--spirit-before-forest.txt)
 //   splits.txt       used when no category file fits (rules matched by split name in route order, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   Pictures with text, one folder per language (en\ is the base, de\ German, fr\, es\, it\, ja\, pt\ ... the same):
@@ -32,7 +33,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.9.0";   // used for the log and the backup folder
+    string version = "2.10.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1226,10 +1227,30 @@ startup
         return string.Join(" ", wordList.ToArray());
     };
 
-    // Pick the rule file and match its rules to the splits: 1. the Run Category of the splits fits a file name
-    // ("Any%" = any.txt), 2. else the category file that fits most split names, if that is at least two thirds and
-    // five splits, 3. else splits.txt. All Dungeons and 100% hold the rules of the smaller categories too: by names
-    // alone they only count when they fit three splits more than every smaller file
+    // Since 2.10.0 a category can have several routes: categories/any.txt is the standard route of Any%,
+    // categories/any--spirit-before-forest.txt another route of it (category before "--", route after it).
+    // Pick the rule file and match its rules to the splits:
+    // 1. the Run Category names a category and route ("Any% Spirit before Forest") -> that file
+    // 2. the Run Category names a category -> its routes: the "Route" variable of the splits (Edit Splits >
+    //    Variables) if one fits, else the route whose rules fit most split names; on a tie the standard route
+    // 3. no Run Category fits -> the file that fits most split names (at least two thirds and five); on a tie the
+    //    file with the higher share of its own rules used (an All Dungeons list fits the All Dungeons file better
+    //    than the bigger Glitchless file), then the standard route
+    // 4. else splits.txt
+    var routeWanted = new string[] { "" };   // set by update from the "Route" variable before each choice
+    vars.RouteWanted = routeWanted;
+    Func<int, string> categoryOf = i =>
+    {
+        string fileName = System.IO.Path.GetFileNameWithoutExtension(setNames[i]);
+        int dash = fileName.IndexOf("--");
+        return dash >= 0 ? fileName.Substring(0, dash) : fileName;
+    };
+    Func<int, string> routeOf = i =>
+    {
+        string fileName = System.IO.Path.GetFileNameWithoutExtension(setNames[i]);
+        int dash = fileName.IndexOf("--");
+        return dash >= 0 ? fileName.Substring(dash + 2) : "";
+    };
     Func<string, System.Collections.Generic.List<string>, int[]> chooseRules = (category, names) =>
     {
         int general = setNames.IndexOf("splits.txt");
@@ -1237,54 +1258,93 @@ startup
         string how = "";
         string wanted = norm(category);
         string wantedWords = categoryWords(category);
-        // First the same name or the same words in another order, then names with one typo
-        for (int pass = 0; pass < 2 && chosen < 0 && wanted != ""; pass++)
+        string route = routeWanted[0] ?? "";
+        // How many split names each file fits and how many rules it has, counted once when needed
+        var fitCounts = new int[setNames.Count];
+        var setSizes = new int[setNames.Count];
+        bool counted = false;
+        Action countFits = () =>
         {
-            for (int i = 0; i < setNames.Count && chosen < 0; i++)
-            {
-                if (i == general) continue;
-                string fileName = System.IO.Path.GetFileNameWithoutExtension(setNames[i]);
-                string have = norm(fileName);
-                bool fits = pass == 0
-                    ? have == wanted || (wantedWords != "" && categoryWords(fileName) == wantedWords)
-                    : have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1;
-                if (fits)
-                {
-                    chosen = i;
-                    how = "Run Category \"" + category + "\"";
-                }
-            }
-        }
-        if (chosen < 0)
-        {
-            // On a tie the smaller file wins
-            var fitCounts = new int[setNames.Count];
-            var setSizes = new int[setNames.Count];
-            var wide = new bool[setNames.Count];
-            int smallBest = 0;
-            for (int i = 0; i < setNames.Count; i++)
+            for (int i = 0; i < setNames.Count && !counted; i++)
             {
                 if (i == general) continue;
                 useRules(i);
-                setSizes[i] = ruleKeys.Count;
+                setSizes[i] = Math.Max(1, ruleKeys.Count);
                 foreach (int rule in mapRules(names)) if (rule >= 0) fitCounts[i]++;
-                string file = norm(System.IO.Path.GetFileNameWithoutExtension(setNames[i]));
-                wide[i] = file == "alldungeons" || file == "100";
-                if (!wide[i]) smallBest = Math.Max(smallBest, fitCounts[i]);
             }
-            int best = 0, bestSet = -1;
-            for (int i = 0; i < setNames.Count; i++)
+            counted = true;
+        };
+        // a is better than b: more names fit, then a higher share of its own rules, then the standard route
+        Func<int, int, bool> better = (a, b) =>
+        {
+            if (b < 0) return true;
+            if (fitCounts[a] != fitCounts[b]) return fitCounts[a] > fitCounts[b];
+            long shareA = (long)fitCounts[a] * setSizes[b], shareB = (long)fitCounts[b] * setSizes[a];
+            if (shareA != shareB) return shareA > shareB;
+            return routeOf(a) == "" && routeOf(b) != "";
+        };
+        // 1. Category and route in the Run Category, words in any order
+        if (wantedWords != "")
+        {
+            for (int i = 0; i < setNames.Count && chosen < 0; i++)
             {
-                if (i == general || (wide[i] && fitCounts[i] < smallBest + 3)) continue;
-                if (fitCounts[i] > best || (fitCounts[i] == best && best > 0 && setSizes[i] < setSizes[bestSet]))
+                if (i == general || routeOf(i) == "") continue;
+                if (categoryWords(categoryOf(i) + " " + routeOf(i).Replace('-', ' ')) == wantedWords)
                 {
-                    best = fitCounts[i]; bestSet = i;
+                    chosen = i;
+                    how = "Run Category \"" + category + "\", route " + routeOf(i);
                 }
             }
-            if (best >= 5 && best * 3 >= names.Count * 2)
+        }
+        // 2. The category: first the same name or the same words in another order, then names with one typo
+        var candidates = new System.Collections.Generic.List<int>();
+        for (int pass = 0; pass < 2 && chosen < 0 && candidates.Count == 0 && wanted != ""; pass++)
+        {
+            for (int i = 0; i < setNames.Count; i++)
+            {
+                if (i == general) continue;
+                string fileCategory = categoryOf(i);
+                string have = norm(fileCategory);
+                bool fits = pass == 0
+                    ? have == wanted || (wantedWords != "" && categoryWords(fileCategory) == wantedWords)
+                    : have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1;
+                if (fits) candidates.Add(i);
+            }
+        }
+        if (chosen < 0 && candidates.Count == 1)
+        {
+            chosen = candidates[0];
+            how = "Run Category \"" + category + "\"";
+        }
+        else if (chosen < 0 && candidates.Count > 1)
+        {
+            if (route != "")
+            {
+                foreach (int i in candidates)
+                    if (chosen < 0 && (norm(routeOf(i)) == norm(route) || (routeOf(i) == "" && (norm(route) == "standard" || norm(route) == "default"))))
+                        chosen = i;
+                if (chosen >= 0) how = "Run Category \"" + category + "\", route variable \"" + route + "\"";
+                else log("Route \"" + route + "\" not found for this category, the best fitting route is used");
+            }
+            if (chosen < 0)
+            {
+                countFits();
+                foreach (int i in candidates) if (better(i, chosen)) chosen = i;
+                how = "Run Category \"" + category + "\", " + (routeOf(chosen) == "" ? "standard route" : "route " + routeOf(chosen))
+                    + ", " + fitCounts[chosen] + " of " + names.Count + " split names fit";
+            }
+        }
+        // 3. By the split names alone
+        if (chosen < 0)
+        {
+            countFits();
+            int bestSet = -1;
+            for (int i = 0; i < setNames.Count; i++)
+                if (i != general && fitCounts[i] > 0 && better(i, bestSet)) bestSet = i;
+            if (bestSet >= 0 && fitCounts[bestSet] >= 5 && fitCounts[bestSet] * 3 >= names.Count * 2)
             {
                 chosen = bestSet;
-                how = best + " of " + names.Count + " split names fit";
+                how = fitCounts[bestSet] + " of " + names.Count + " split names fit";
             }
         }
         if (chosen < 0)
@@ -1978,7 +2038,17 @@ update
                     string category = "";
                     try { category = (string)timer.Run.CategoryName ?? ""; }
                     catch (Exception) { }
-                    string signature = category + "||" + string.Join("|", segmentNames.ToArray());
+                    // Optional variable "Route" of the splits (Edit Splits > Variables), since 2.10.0
+                    string routeName = "";
+                    try
+                    {
+                        foreach (var variable in timer.Run.Metadata.VariableValueNames)
+                            if (variable.Key != null && variable.Key.Trim().Equals("Route", StringComparison.OrdinalIgnoreCase))
+                                routeName = (variable.Value ?? "").Trim();
+                    }
+                    catch (Exception) { }
+                    ((string[])vars.RouteWanted)[0] = routeName;
+                    string signature = category + "||" + routeName + "||" + string.Join("|", segmentNames.ToArray());
                     if (signature != (string)vars.runSig)
                     {
                         vars.runSig = signature;
