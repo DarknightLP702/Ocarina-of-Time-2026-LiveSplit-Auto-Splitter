@@ -3,6 +3,14 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## Next version – Credits Fix (not released; a 2.9.1 release was withdrawn on 2026-12-21)
+
+- README credits corrected: only `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `4`, `GoronBracelet`, `PotionBottle`,
+  `SariasSong`, `Slingshot` and `ZeldasLetter` come from AutoSplit-rs (checked against every version of its files);
+  `GanonDoor` is made from its screenshot and mask. `FairyBow`, `Ganon`, `GoldenGauntlets`, `Hookshot`, `HoverBoots`,
+  `MegatonHammer`, the four `MirrorShield` pictures and `TrialsDummy` were wrongly listed as AutoSplit-rs pictures
+  since 1.3.3; they come from the project owner. Pictures unchanged.
+
 ## v2.9.0 – Glitchless and Language Update (2026-12-21)
 
 - New own pictures from the project owner's clean feed (2026-12-20, English): `DinsFireOwn2.png`, `FaroresWindOwn2.png`
@@ -26,10 +34,10 @@ a fundamental change of how the game is detected (for example memory reading) th
 - French (`fr/`): `start.png` ("Commencer") and `TitleConfirm.png` added from a new recording; the earlier graveyard pictures scored 0.93 (small) and 0.79 (big frame) on it, other languages 0.57 at most (Italian small banner).
 - Japanese (`ja/`): `start.png` and `TitleConfirm.png` added from a new recording.
 - English (`en/`): `GraveyardBanner.png` rebuilt and `GraveyardBannerBig.png` added from a new recording (0.93 and 0.83 own, other languages 0.46 at most). The timer start works on that recording.
-- Hookshot: new picture `HookshotOwn.png` (whole picture, 320x180, item held up) next to the small AutoSplit-rs one, in the Any%, Glitchless, All Dungeons and 100% rules (`Hookshot:0.85 / HookshotOwn:0.85`). On a new recording 0.94 (old) and 0.99 (new); on 28 other recordings 0.62 and 0.59 at most.
+- Hookshot: new picture `HookshotOwn.png` (whole picture, 320x180, item held up) next to the small `Hookshot.png`, in the Any%, Glitchless, All Dungeons and 100% rules (`Hookshot:0.85 / HookshotOwn:0.85`). On a new recording 0.94 (old) and 0.99 (new); on 28 other recordings 0.62 and 0.59 at most.
 - Removed the unused picture `BoomerangOwn.png` (no rule read it; the Boomerang split uses `Boomerang.png`).
 - Any% Fire Temple: new rule "Bolero of Fire learned, then the next loading screen with the small triforce (lower right) within 90 seconds" (`BoleroGlow.png` = the blue glowing ocarina in Link's hands, `LoadingTriforce.png`, area 1570,840,80,60) instead of five black screens after the Hookshot. Replay of a new English recording splits at the loading screen (115 s); on 3 other recordings no split (most similar 0.78). The triforce lights up piece by piece, so it scores only 0.81 even on its own picture and the threshold is 0.65. Not tested in a real run; if the Bolero is not recognised this split stays manual.
-- Megaton Hammer: new picture `MegatonHammerOwn.png` (whole picture, 320x180) next to the AutoSplit-rs one in the Any%, Glitchless, All Dungeons and 100% rules (`MegatonHammer:0.85 / MegatonHammerOwn:0.85`). On a new recording 0.95 (old) and 1.00 (new, its own source); on 27 other recordings 0.65 and 0.63 at most.
+- Megaton Hammer: new picture `MegatonHammerOwn.png` (whole picture, 320x180) next to the old `MegatonHammer.png` in the Any%, Glitchless, All Dungeons and 100% rules (`MegatonHammer:0.85 / MegatonHammerOwn:0.85`). On a new recording 0.95 (old) and 1.00 (new, its own source); on 27 other recordings 0.65 and 0.63 at most.
 - Glitchless Any%: rules for the Requiem of Spirit (`RequiemGlow.png`: the blue glowing ocarina in Link's hands, threshold 0.88; own recording 0.98, Minuet 0.78, Bolero 0.67, others 0.67 at most) and the Silver Gauntlets (`SilverGauntletsOwn.png`, held up, 0.85; own 0.99, 5 other scenes 0.67 at most). Replay: both split at the right moment, no split on the Minuet recording or on another item scene. All 38 splits of the list now have a rule; not tested in a real run.
 - Spanish (Latin America, `es-419/`): `start.png` ("Comenzar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.85) and `GraveyardBannerBig.png` (0.67), from one recording. The graveyard texts read the same as in `es`.
 - Portuguese (`pt/`; two recordings, with the Switch set to Portuguese, show the same text, which uses "tela inicial", so the game seems to have one Portuguese): `start.png` (button "Começar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.83) and `GraveyardBannerBig.png` (0.66), all from one clean feed recording. The replay recognises "Game language recognised: Portuguese" at the save prompt. The recording did not confirm the new game, so the timer start itself is not tested in Portuguese. The German and English TitleConfirm pictures already reach 0.96 to 0.98 on the Portuguese dialog (blurred background), so that picture matters little.

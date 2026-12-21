@@ -123,17 +123,20 @@ to `oot26_logs` by itself the first time 2.9.0 is loaded.
 - Look at files from `oot26_images` before you share them.
 
 ## Credits
-Many reference pictures come from [AutoSplit-rs](https://github.com/TorjeAmundsen/AutoSplit-rs) by **Torje Amundsen**
+Some reference pictures come from [AutoSplit-rs](https://github.com/TorjeAmundsen/AutoSplit-rs) by **Torje Amundsen**
 and are used with permission. Thank you!
 
-From AutoSplit-rs: `BombBag`, `DinsFire`, `FairyBow`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `Ganon`,
-`GoldenGauntlets`, `GoronBracelet`, `Hookshot`, `HoverBoots`, `MegatonHammer`, `MirrorShieldAlmostNight`,
-`MirrorShieldDay`, `MirrorShieldDusk`, `MirrorShieldNight`, `PotionBottle`, `SariasSong`, `Slingshot`, `TrialsDummy`
-and `ZeldasLetter` (`.png`). `GanonDoor.png` is made from an AutoSplit-rs screenshot and mask. Thirteen `Own` pictures of the
-Glitchless Any% profile (`BoleroOwn`, `DinsFireOwn`, `EnterCastleOwn`, `EnterForestOwn`, `FaroresWindOwn`,
-`GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`, `OcarinaOfTimeOwn`, `PreludeOwn`,
-`ShadowKeyOwn`) come from a tester's run. The other `Own` and `Own2` pictures, `Boomerang`, `SilverScale`,
-`BoleroGlow`, `RequiemGlow`, `LoadingTriforce` and the language pictures come from the project owner's own recordings.
+From AutoSplit-rs: `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `GoronBracelet`,
+`PotionBottle`, `SariasSong`, `Slingshot` and `ZeldasLetter` (`.png`). `GanonDoor.png` is made from an AutoSplit-rs
+screenshot and mask.
+
+Thirteen `Own` pictures of the Glitchless Any% profile (`BoleroOwn`, `DinsFireOwn`, `EnterCastleOwn`,
+`EnterForestOwn`, `FaroresWindOwn`, `GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`,
+`OcarinaOfTimeOwn`, `PreludeOwn`, `ShadowKeyOwn`) come from a tester's run.
+
+All other pictures (for example `Hookshot`, `MegatonHammer`, `FairyBow`, `HoverBoots`, `GoldenGauntlets`, the
+`MirrorShield` pictures, `Ganon`, `TrialsDummy`, the `Own` and `Own2` pictures and the language pictures) come from
+the project owner's own recordings.
 
 The pictures show content of the game, which belongs to Nintendo.
 
