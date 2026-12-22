@@ -18,12 +18,12 @@ namespace OoT26
     public sealed class Factory : IComponentFactory
     {
         public string ComponentName { get { return Component.Name; } }
-        public string Description { get { return "Ocarina of Time 2026 autosplitter (test build: rules only)"; } }
+        public string Description { get { return "Ocarina of Time 2026 autosplitter (test build)"; } }
         public ComponentCategory Category { get { return ComponentCategory.Control; } }
 
         public IComponent Create(LiveSplitState state)
         {
-            return new Component();
+            return new Component(state);
         }
 
         // No online updates

@@ -11,8 +11,10 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text.RegularExpressions;
 using System.Threading;
 
+#if !OOT26_COMPONENT   // the component (src/component) has this file built in
 [assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
+#endif
 
 namespace OoT26
 {

@@ -38,6 +38,8 @@ namespace OoT26
         public RuleRunner Runner { get { return runner; } }
         public DeathGuard Death { get { return death; } }
         public StartButton Button { get { return button; } }
+        public bool Fired { get { return fired; } }        // the current split was triggered here
+        public Frame Frame { get; private set; }           // picture of the last check
 
         // Other splits were loaded: the current split may have another rule now
         public void SetRules(Choice newChoice)
@@ -78,6 +80,7 @@ namespace OoT26
             bool report = now >= nextReport;
             if (report) nextReport = now.AddSeconds(1);
             var frame = new Frame(shot);
+            Frame = frame;
             if (running) black.Watch(frame.Colours);
             else black.Interrupt();
             if (button.Check(shot, now, running, report))
@@ -85,7 +88,7 @@ namespace OoT26
                 actions = active ? TimerActions.Restart : TimerActions.Start;
                 log.Write(active ? "Start button pressed while running -> RESET AND RESTART" : "Start button pressed -> TIMER START");
             }
-            runner.DeathChanged(death.Watch(frame, now));
+            runner.DeathChanged(death.Watch(frame, now, report));
 
             if (!running || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
             if (!runner.Check(frame, now, report, time)) return actions;

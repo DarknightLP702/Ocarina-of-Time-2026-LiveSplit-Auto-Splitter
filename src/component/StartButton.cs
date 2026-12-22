@@ -69,6 +69,9 @@ namespace OoT26
         // Setting: write the values to the log once per second
         public bool Debug { get; set; }
 
+        // Where the button was looked for in the last check, for the preview; empty = outside of the picture
+        public Rectangle Place { get; private set; }
+
         // For the tests
         public string State { get { return hits + " " + (hits > 0 ? seenAt.ToString() : "") + " " + learned; } }
 
@@ -109,6 +112,7 @@ namespace OoT26
                     found = true;
                 }
             }
+            Place = reading == null ? Rectangle.Empty : place;
             if (reading == null) return false;
             if (debug)
                 log.Write(string.Format("Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65){2}",

@@ -62,6 +62,7 @@ namespace OoT26
         private readonly string folder;
         private readonly bool englishOnly;
         private readonly ILog log;
+        private readonly HashSet<string> missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public PictureStore(string folder, IEnumerable<string> names, bool englishOnly, ILog log)
         {
@@ -86,6 +87,7 @@ namespace OoT26
 
         public int Count { get { return pictures.Count; } }
         public string Language { get; private set; }   // last recognised game language, "" = none yet
+        public int MissingCount { get { return missing.Count; } }   // pictures not found, each counted once (setup check)
 
         // The files of a picture in all languages, the main one first: { language, file }
         public List<KeyValuePair<string, string>> Files(string name)
@@ -192,7 +194,11 @@ namespace OoT26
                 }
             }
             if (entries.Count > 0) pictures[name] = entries;
-            else log.Write("Missing image: " + name + ".png" + (text ? " (in no language folder)" : ""));
+            else
+            {
+                missing.Add(name);
+                log.Write("Missing image: " + name + ".png" + (text ? " (in no language folder)" : ""));
+            }
         }
 
         private bool Add(List<Entry> entries, string name, string language)

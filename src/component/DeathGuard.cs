@@ -37,12 +37,18 @@ namespace OoT26
             state = State.Alive;
         }
 
+        // Setting: write the values to the log once per second
+        public bool Debug { get; set; }
+
         // Every check
-        public DeathChange Watch(Frame frame, DateTime now)
+        public DeathChange Watch(Frame frame, DateTime now, bool report)
         {
             if (!pictures.Contains(PictureStore.GameOver)) return DeathChange.None;
             double score = pictures.Score(PictureStore.GameOver, frame, Needed);
             bool dark = frame.Colours.Brightness < 6.0;
+            if (Debug && report)
+                log.Write(string.Format("Debug: game over {0:0.00} (needs 0.75), brightness {1:0.00}, death state {2}",
+                    score, frame.Colours.Brightness, (int)state));
             if (score >= Needed)
             {
                 hits++;

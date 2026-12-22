@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
@@ -13,19 +12,36 @@ using LiveSplit.UI.Components;
 
 namespace OoT26
 {
-    // In development: reads rules and pictures and logs which rule file fits the run.
-    // It captures nothing yet and never acts on the timer.
+    // The LiveSplit side: hands splits and settings to the check thread and starts, splits and resets the timer.
+    // Everything here runs in the thread of the LiveSplit window, on a timer of its own: LiveSplit calls Update from
+    // different threads
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
         public const string Version = "3.0.0";
 
-        private string dataSetting = "";   // from the component settings, "" = oot26_images next to the DLL
-        private FileLog log;               // made on the first update, after the settings are known
-        private List<RuleSet> sets;        // read once, together with the pictures
-        private PictureStore pictures;
-        private string runSignature;
-        private bool disposed;
+        private readonly LiveSplitState state;
+        private readonly TimerModel model;
+        private readonly Control window = new Control();   // brings the timer actions of the check thread into this thread
+        private readonly Timer clock = new Timer { Interval = 15 };
+        private Options options = new Options();
+        private SettingsPage page;       // made when it is opened for the first time
+        private FileLog log;             // made on the first look, after the settings are known
+        private Checker checker;
+        private RunInfo run;
+        private DateTime endedSince = DateTime.MinValue, nextLook = DateTime.MinValue;
+        private string lastError = "";
+        private bool second, disposed;   // second: another OoT26 autosplitter is in the layout
+
+        // LiveSplit makes components in the thread of its window
+        public Component(LiveSplitState state)
+        {
+            this.state = state;
+            model = new TimerModel { CurrentState = state };
+            IntPtr made = window.Handle;   // BeginInvoke needs it
+            clock.Tick += (sender, e) => Look();
+            clock.Start();
+        }
 
         public override string ComponentName { get { return Name; } }
 
@@ -33,83 +49,147 @@ namespace OoT26
         {
             get
             {
-                string own = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-                return Path.GetFullPath(Path.Combine(own, dataSetting == "" ? "oot26_images" : dataSetting));
+                if (options.DataFolder == "") return NormalFolder;
+                try { return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(NormalFolder), options.DataFolder)); }
+                catch (Exception) { return ""; }   // no valid path: treated like a missing folder
             }
         }
 
-        public override void Update(IInvalidator invalidator, LiveSplitState state, float width, float height,
+        private static string NormalFolder
+        {
+            get { return Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "oot26_images"); }
+        }
+
+        public override void Update(IInvalidator invalidator, LiveSplitState current, float width, float height,
             LayoutMode mode)
         {
-            if (disposed || state == null || state.Run == null) return;
+        }
+
+        private void Look()
+        {
+            if (disposed || state.Run == null) return;
             try
             {
-                var names = new List<string>();
-                for (int i = 0; i < state.Run.Count; i++) names.Add(state.Run[i].Name ?? "");
-                string category = state.Run.CategoryName ?? "";
-                string route = ReadRoute(state.Run);
-                string signature = category + "||" + route + "||" + string.Join("|", names.ToArray());
-                if (signature == runSignature) return;
-                runSignature = signature;   // also after an error: try again only when the run changes
-                Choose(category, names, route);
+                LookForSecond();
+                if (second) return;
+
+                RunInfo loaded = ReadRun(state.Run);
+                bool same = loaded.Same(run);
+                if (!same) run = loaded;
+                if (checker == null) checker = new Checker(DataFolder, log, state, run, options.Copy(), Send);
+                else if (!same) checker.Run = run;
+                checker.Performance.WindowUpdated();
+                ResetFinishedRun();
             }
             catch (Exception e)
             {
                 // Never log the raw error message: it can contain local file paths
-                if (log != null) log.Write("Rules could not be read: " + e.GetType().Name);
+                if (log != null && lastError != e.GetType().Name) log.Write("Error in the LiveSplit window: " + e.GetType().Name);
+                lastError = e.GetType().Name;
             }
         }
 
-        // Optional variable "Route" of the splits. LiveSplit deletes variables that speedrun.com does not know
-        private static string ReadRoute(IRun run)
+        private static RunInfo ReadRun(IRun run)
         {
-            string route = "";
+            var info = new RunInfo { Category = run.CategoryName ?? "", Route = "", Names = new string[run.Count] };
+            for (int i = 0; i < run.Count; i++) info.Names[i] = run[i].Name ?? "";
             try
             {
+                // Optional variable "Route" of the splits. LiveSplit deletes variables that speedrun.com does not know
                 foreach (var variable in run.Metadata.VariableValueNames)
                     if (variable.Key != null && variable.Key.Trim().Equals("Route", StringComparison.OrdinalIgnoreCase))
-                        route = (variable.Value ?? "").Trim();
+                        info.Route = (variable.Value ?? "").Trim();
             }
             catch (Exception) { }
-            return route;
+            return info;
         }
 
-        private void Choose(string category, List<string> names, string route)
+        // Two autosplitters would split everything twice and take the capture card from each other
+        private void LookForSecond()
         {
-            if (log == null) Load();
-            Choice choice = RuleChooser.Choose(sets, category, names, route, log);
-            for (int i = 0; i < names.Count; i++)
+            if (DateTime.UtcNow < nextLook) return;
+            nextLook = DateTime.UtcNow.AddSeconds(2);
+            string found = null;
+            bool twin = false;
+            if (state.Layout != null)
+                foreach (IComponent other in state.Layout.Components)
+                {
+                    if (ReferenceEquals(other, this)) break;   // only the first one of two components works
+                    if (!(other is Component)) continue;
+                    found = "another \"" + Name + "\"";
+                    twin = true;
+                }
+            if (found == null && state.Layout != null)
+                foreach (IComponent other in state.Layout.Components)
+                {
+                    if (other.GetType().Name != "ASLComponent") continue;
+                    XmlNode settings = other.GetSettings(new XmlDocument());
+                    XmlElement path = settings == null ? null : settings["ScriptPath"];
+                    if (path != null && Path.GetFileName(path.InnerText).StartsWith("oot26", StringComparison.OrdinalIgnoreCase))
+                        found = "the script " + Path.GetFileName(path.InnerText);
+                }
+            if (log == null)
             {
-                string label = "no rule, split manually";
-                if (choice.Rules[i] != null) label = "rule \"" + choice.Rules[i].Keys[0] + "\"";
-                log.Write(string.Format("Split {0} \"{1}\": {2}", i + 1, names[i], label));
+                string folder = DataFolder;
+                // The log of the other one stays. A mistyped folder is not created
+                log = new FileLog(Directory.Exists(folder) ? folder : NormalFolder, twin);
+                log.Write("Version " + Version + ": component starting");
             }
+            if (found != null && !second)
+            {
+                log.Write("Warning: " + found + " is in the layout too. This component does nothing until one of the two is removed");
+                StopChecker();
+            }
+            if (found == null && second) log.Write("The other autosplitter is gone: this component works again");
+            second = found != null;
         }
 
-        private void Load()
+        // --- Timer ---
+
+        // From the check thread. A message is handled at once, unlike the updates of LiveSplit, which wait while the window
+        // is busy drawing
+        private void Send(TimerActions actions, int split)
         {
-            string folder = DataFolder;
-            log = new FileLog(folder);
-            log.Write("Version " + Version + ": component starting (no automatic splits yet)");
-            if (!Directory.Exists(folder)) log.Write("Data folder not found");
-
-            sets = new List<RuleSet>();   // stays empty if the folder cannot be read
-            sets = RuleSet.LoadFolder(folder, log);
-            var loaded = new List<string>();
-            var names = new List<string>();
-            foreach (RuleSet set in sets)
-            {
-                loaded.Add(set.Name + " (" + set.Rules.Count + " rules)");
-                foreach (string name in set.Thresholds.Keys)
-                    if (!names.Contains(name)) names.Add(name);
-            }
-            pictures = new PictureStore(folder, names, false, log);
-            log.Write("Loaded " + string.Join(", ", loaded.ToArray()) + " and " + pictures.Count + " images");
+            try { window.BeginInvoke((Action)(() => Act(actions, split))); }
+            catch (InvalidOperationException) { }   // the window is already closed
         }
+
+        private void Act(TimerActions actions, int split)
+        {
+            if (disposed || second || checker == null) return;
+            try
+            {
+                if ((actions & TimerActions.Restart) != 0)
+                {
+                    // Without reset the wish to restart is dropped
+                    if (!options.Reset) return;
+                    if (state.CurrentPhase != TimerPhase.NotRunning) model.Reset();
+                    actions = TimerActions.Start;
+                }
+                if ((actions & TimerActions.Start) != 0)
+                {
+                    if (options.Start && state.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                }
+                // Only the split it was meant for: after a manual split in between nothing is split again
+                else if (options.Split && state.CurrentPhase == TimerPhase.Running && state.CurrentSplitIndex == split) model.Split();
+            }
+            catch (Exception e) { log.Write("The timer could not be changed: " + e.GetType().Name); }
+        }
+
+        private void ResetFinishedRun()
+        {
+            if (state.CurrentPhase != TimerPhase.Ended) endedSince = DateTime.MinValue;
+            else if (endedSince == DateTime.MinValue) endedSince = DateTime.UtcNow;
+            else if (options.AutoReset && options.Reset && DateTime.UtcNow - endedSince >= TimeSpan.FromSeconds(10)) model.Reset();
+        }
+
+        // --- Settings ---
 
         public override Control GetSettingsControl(LayoutMode mode)
         {
-            return null;   // no own user interface yet
+            if (page == null || page.IsDisposed) page = new SettingsPage(() => Use(page.Read()));
+            page.Fill(options);
+            return page;
         }
 
         public override XmlNode GetSettings(XmlDocument document)
@@ -118,51 +198,45 @@ namespace OoT26
             XmlElement version = document.CreateElement("Version");
             version.InnerText = Version;
             settings.AppendChild(version);
-            XmlElement folder = document.CreateElement("DataFolder");
-            folder.InnerText = dataSetting;
-            settings.AppendChild(folder);
+            options.Save(settings);
             return settings;
         }
 
         public override void SetSettings(XmlNode settings)
         {
-            XmlElement node = settings == null ? null : settings["DataFolder"];
-            string folder = node == null ? "" : node.InnerText.Trim();
-            if (folder == dataSetting) return;
-            dataSetting = folder;
-            log = null;   // everything is read again with the next update
-            runSignature = null;
+            Use(Options.Load(settings));
+            if (page != null && !page.IsDisposed) page.Fill(options);
+        }
+
+        private void Use(Options changed)
+        {
+            bool otherFolder = changed.DataFolder != options.DataFolder;
+            bool other = changed.ToString() != options.ToString();
+            options = changed;
+            if (otherFolder)
+            {
+                StopChecker();   // everything is read again with the next look
+                log = null;
+                second = false;
+                nextLook = DateTime.MinValue;
+            }
+            else if (other && checker != null) checker.Options = options.Copy();
+        }
+
+        private void StopChecker()
+        {
+            if (checker != null) checker.Stop();
+            checker = null;
+            endedSince = DateTime.MinValue;
         }
 
         public override void Dispose()
         {
-            // No timers, threads or event handlers, and no file stays open
             disposed = true;
-            log = null;
-            sets = null;
-            pictures = null;
-        }
-
-        // oot26_logs\component-log.txt next to the data folder, restarted by every component
-        private sealed class FileLog : ILog
-        {
-            private readonly string file;
-
-            public FileLog(string dataFolder)
-            {
-                string folder = Path.Combine(Path.GetDirectoryName(dataFolder) ?? dataFolder, "oot26_logs");
-                try { Directory.CreateDirectory(folder); }
-                catch (Exception) { folder = dataFolder; }   // no write access there
-                file = Path.Combine(folder, "component-log.txt");
-                try { File.Delete(file); }
-                catch (Exception) { }
-            }
-
-            public void Write(string text)
-            {
-                try { File.AppendAllText(file, DateTime.Now.ToString("HH:mm:ss") + "  " + text + Environment.NewLine); }
-                catch (Exception) { }   // a log file held by another program must not stop LiveSplit
-            }
+            StopChecker();
+            clock.Dispose();
+            window.Dispose();
+            if (page != null) page.Dispose();
         }
     }
 }
