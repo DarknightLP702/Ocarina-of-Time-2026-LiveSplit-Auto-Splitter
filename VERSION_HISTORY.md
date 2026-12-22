@@ -9,6 +9,8 @@ a fundamental change of how the game is detected (for example memory reading) th
   window waited for every running picture check, about ten times a second for up to 50 ms. It no longer waits. Measured in
   the script engine: updates over 10 ms went from 115 to 1 in 12 seconds. The picture checks are unchanged. A layout
   that takes long to draw can still make the window lag; that is not caused by the script.
+- Fix: the backup in `oot26_backup` left out the German pictures (`oot26_images/de`) since v2.9.0, so own pictures in that
+  folder were not saved.
 - Log: a run summary when the run ends or is reset: which splits were automatic, by hand or skipped, with time, value and
   the value needed (`almost` = up to 0.05 below it), and automatic splits that were undone.
 - Log: a setup check after loading, `Setup check: OK` or a list of points to look at: no picture, only black, not 16:9,
