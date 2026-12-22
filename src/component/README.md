@@ -13,10 +13,16 @@ data folder `oot26_images`.
 - `SmallPicture.cs`: a picture in 64x36 and the comparison of two of them
 - `Frame.cs`: one captured picture: its areas, brightness and colours
 - `PictureStore.cs`: reference pictures of all languages, how well they fit a frame, recognised game language
+- `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
+- `BlackLevel.cs`: how dark a black screen gets on this capture
+- `DeathGuard.cs`: Game Over protection
+- `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to split
 - `Log.cs`: log interface; the rule logic never writes files itself
 - `Component.cs`, `Factory.cs`: the LiveSplit part (category Control, name "OoT26 Autosplitter")
 
-Rules and pictures are ported from the script and do not use LiveSplit or Windows Forms. Difference to the script:
+`Detection` is not connected to the timer yet, because the component captures no picture.
+
+Rules, pictures and detection are ported from the script and do not use LiveSplit or Windows Forms. Difference to the script:
 the line "Loaded ..." counts all pictures, also those of the language folders.
 
 The component never acts on the timer. Its log is `oot26_logs\component-log.txt` next to the data folder.
@@ -26,9 +32,9 @@ The data folder is `oot26_images` next to the DLL. Another folder can only be se
 ## What is still missing
 
 - Screen, window and capture card reading
-- The check of a rule step by step (time limits, black level, second way) and its thresholds for colours
 - Finding the Start button (its word, shifted captures)
-- Timer start, split and reset, death protection
+- Timer start, split and reset
+- Run summary and setup check of the script
 - Settings and user interface
 
 ## Build
@@ -54,6 +60,10 @@ means a failure.
 
 `tools\component-test\pictures.ps1` runs the script in the engine of LiveSplit and compares every picture and colour
 value on frames of own recordings (needs ffmpeg and the local recordings).
+
+`tools\component-test\steps.ps1 -All` gives the script and the component the same pictures at the same time and compares
+their whole state after every picture: made-up courses of every rule file and some own recordings (about 2 minutes).
+With `-Source <folder>` it tests a changed copy of the component, to check that the test finds a mistake.
 
 When the rule files, the split files or the rule logic of the script change, make `reference.txt` again with
 `categories.ps1` (without its first line and without the time before the "Route ... not found" line).
