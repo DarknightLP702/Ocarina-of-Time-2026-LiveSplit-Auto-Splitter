@@ -3,20 +3,21 @@
 A C# LiveSplit component that will later replace `oot26_autosplitter.asl`. Both will be shipped and share the
 data folder `oot26_images`.
 
-**Not usable for splitting yet.** It only reads the rule files and logs which one it would use.
+**Not usable for splitting yet.** It reads rules and pictures and logs which rule file it would use.
 
 ## What exists
 
 - `Rules.cs`: rule files (parser and model)
 - `SplitNames.cs`: split names, rule words, typos, category words
 - `RuleChooser.cs`: category and route, rule of every split
+- `SmallPicture.cs`: a picture in 64x36 and the comparison of two of them
+- `Frame.cs`: one captured picture: its areas, brightness and colours
+- `PictureStore.cs`: reference pictures of all languages, how well they fit a frame, recognised game language
 - `Log.cs`: log interface; the rule logic never writes files itself
 - `Component.cs`, `Factory.cs`: the LiveSplit part (category Control, name "OoT26 Autosplitter")
 
-The rule logic is ported from the script and does not use LiveSplit or Windows Forms. Differences to the script:
-
-- The rule files are read when the run changes (names, Run Category, Route), not at startup.
-- The line "Loaded ..." names no images, and there is no "Missing image" warning.
+Rules and pictures are ported from the script and do not use LiveSplit or Windows Forms. Difference to the script:
+the line "Loaded ..." counts all pictures, also those of the language folders.
 
 The component never acts on the timer. Its log is `oot26_logs\component-log.txt` next to the data folder.
 The data folder is `oot26_images` next to the DLL. Another folder can only be set in the layout file
@@ -25,7 +26,8 @@ The data folder is `oot26_images` next to the DLL. Another folder can only be se
 ## What is still missing
 
 - Screen, window and capture card reading
-- Loading and comparing the pictures, languages
+- The check of a rule step by step (time limits, black level, second way) and its thresholds for colours
+- Finding the Start button (its word, shifted captures)
 - Timer start, split and reset, death protection
 - Settings and user interface
 
@@ -49,6 +51,9 @@ It builds the DLL, loads it in PowerShell and runs the cases of `tools\engine-te
 files of `oot26_images` and the splits of `splits\`. The result must equal `tools\component-test\reference.txt`,
 the output of the script. It also tests the parser, the order of the rule files and the component. Exit code 1
 means a failure.
+
+`tools\component-test\pictures.ps1` runs the script in the engine of LiveSplit and compares every picture and colour
+value on frames of own recordings (needs ffmpeg and the local recordings).
 
 When the rule files, the split files or the rule logic of the script change, make `reference.txt` again with
 `categories.ps1` (without its first line and without the time before the "Route ... not found" line).

@@ -1,0 +1,193 @@
+// OoT26 Autosplitter component
+// Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+
+namespace OoT26
+{
+    // The reference pictures of the data folder, with the ones of all languages, and how well they fit a frame.
+    // Pictures with text are in a folder per language (oot26_images\en, \de, \fr ...) under the same name; English is
+    // the main one. All languages are compared and the best one counts, or only English if that is wanted
+    public sealed class PictureStore
+    {
+        public const string GameOver = "GameOver", StartButton = "start";
+
+        private sealed class Entry
+        {
+            public string Language;   // for the log, "" = picture without text
+            public SmallPicture Picture;
+        }
+
+        private sealed class LanguageFolder
+        {
+            public string Folder;     // "es-419"
+            public string Language;   // "Spanish (es-419)"
+        }
+
+        // Pictures that are only compared in one area, measured in a 1669x933 picture (why: see refAreas in the script)
+        private static readonly Dictionary<string, Rectangle> areas =
+            new Dictionary<string, Rectangle>(StringComparer.OrdinalIgnoreCase)
+        {
+            { GameOver, new Rectangle(420, 260, 835, 200) },
+            { StartButton, new Rectangle(680, 525, 310, 82) },
+            { "graveyardbanner", new Rectangle(40, 745, 500, 116) },
+            { "graveyardbannerbig", new Rectangle(634, 740, 400, 90) },
+            { "firetemplebannerbig", new Rectangle(609, 734, 461, 95) },
+            { "boleroglow", new Rectangle(680, 300, 360, 300) },
+            { "bolerofairy", new Rectangle(600, 60, 500, 560) },
+            { "requiemglow", new Rectangle(680, 300, 360, 300) },
+            { "loadingtriforce", new Rectangle(1570, 840, 80, 60) },
+            { "forestescapeexit", new Rectangle(460, 0, 1209, 780) },
+            { "dinsfireown2", new Rectangle(600, 0, 470, 560) },
+            { "faroreswindown2", new Rectangle(600, 0, 470, 560) },
+            { "rutoletterown", new Rectangle(600, 100, 470, 520) }
+        };
+
+        // Only these folders count. "es-419" or "pt_br" count as their first part
+        private static readonly Dictionary<string, string> languageNames =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "en", "English" }, { "de", "German" }, { "fr", "French" }, { "es", "Spanish" }, { "it", "Italian" },
+            { "nl", "Dutch" }, { "pt", "Portuguese" }, { "ru", "Russian" }, { "ja", "Japanese" }, { "zh", "Chinese" },
+            { "ko", "Korean" }, { "pl", "Polish" }, { "th", "Thai" }
+        };
+
+        // Picture name -> its pictures, the main one first
+        private readonly Dictionary<string, List<Entry>> pictures =
+            new Dictionary<string, List<Entry>>(StringComparer.OrdinalIgnoreCase);
+        private readonly string folder;
+        private readonly bool englishOnly;
+        private readonly ILog log;
+
+        public PictureStore(string folder, IEnumerable<string> names, bool englishOnly, ILog log)
+        {
+            this.folder = folder;
+            this.englishOnly = englishOnly;
+            this.log = log;
+            Language = "";
+
+            List<LanguageFolder> languages = FindLanguages();
+            var fromLanguages = new List<string>();   // for the log
+            foreach (string name in names) Load(name, languages, fromLanguages);
+            if (!pictures.ContainsKey(GameOver)) Load(GameOver, languages, fromLanguages);
+            if (!pictures.ContainsKey(StartButton)) Load(StartButton, languages, fromLanguages);
+
+            var known = new List<string>();
+            foreach (LanguageFolder language in languages) known.Add(language.Language);
+            if (!known.Contains("German")) known.Insert(0, "German");
+            log.Write("Game text: " + (englishOnly ? "English only" : "automatic (" + string.Join(" / ", known.ToArray()) + ")")
+                + ", pictures in language folders: "
+                + (fromLanguages.Count == 0 ? "none" : string.Join(", ", fromLanguages.ToArray())));
+        }
+
+        public int Count { get { return pictures.Count; } }
+        public string Language { get; private set; }   // last recognised game language, "" = none yet
+
+        public bool Contains(string name)
+        {
+            return pictures.ContainsKey(name);
+        }
+
+        // The Start button, the letterings and every area name (*Banner, *BannerBig)
+        public static bool IsTextPicture(string name)
+        {
+            string lower = name.ToLowerInvariant();
+            return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner")
+                || lower.EndsWith("bannerbig");
+        }
+
+        // How well a picture fits the frame (or its area of the frame), 0..1. The best language counts; one that fits
+        // clearly better than the main picture (or the other way round) is noted as the game language
+        public double Score(string name, Frame frame, double needed)
+        {
+            List<Entry> entries;
+            if (!pictures.TryGetValue(name, out entries)) return 0.0;
+            Rectangle area;
+            SmallPicture live = areas.TryGetValue(name, out area) ? frame.Part(area) : frame.Whole;
+            if (live == null) return 0.0;
+
+            double main = entries[0].Picture.Compare(live);
+            if (entries.Count == 1) return main;
+            double other = -1;
+            string otherLanguage = "";
+            for (int i = 1; i < entries.Count; i++)
+            {
+                double value = entries[i].Picture.Compare(live);
+                if (value <= other) continue;
+                other = value;
+                otherLanguage = entries[i].Language;
+            }
+            if (other >= needed && other > main + 0.05) NoteLanguage(otherLanguage);
+            else if (main >= needed && main > other + 0.05) NoteLanguage(entries[0].Language);
+            return Math.Max(main, other);
+        }
+
+        private void NoteLanguage(string language)
+        {
+            if (language == "" || language == Language) return;
+            Language = language;
+            log.Write("Game language recognised: " + language);
+        }
+
+        // Language folders next to the pictures: English, German, then by name
+        private List<LanguageFolder> FindLanguages()
+        {
+            var found = new List<LanguageFolder>();
+            if (!Directory.Exists(folder)) return found;
+            string[] paths = Directory.GetDirectories(folder);
+            Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
+            int front = 0;
+            foreach (string first in new string[] { "en", "de", null })
+                foreach (string path in paths)
+                {
+                    string name = Path.GetFileName(path), main = name.Split('-', '_')[0], language;
+                    bool isFirst = name.Equals("en", StringComparison.OrdinalIgnoreCase)
+                        || name.Equals("de", StringComparison.OrdinalIgnoreCase);
+                    if (first == null ? isFirst : !name.Equals(first, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!languageNames.TryGetValue(main, out language)) continue;
+                    if (main != name) language += " (" + name + ")";
+                    found.Insert(front++, new LanguageFolder { Folder = name, Language = language });
+                }
+            return found;
+        }
+
+        private void Load(string name, List<LanguageFolder> languages, List<string> fromLanguages)
+        {
+            bool text = IsTextPicture(name);
+            var entries = new List<Entry>();
+            if (englishOnly)
+            {
+                // English, else German, else the picture next to the language folders
+                if (Add(entries, Path.Combine("en", name), "English")) fromLanguages.Add("en/" + name);
+                else if (!Add(entries, Path.Combine("de", name), "German")) Add(entries, name, "German");
+            }
+            else
+            {
+                if (!text) Add(entries, name, "");
+                // Before 2.9.0 the German pictures were next to the language folders: used where de\ has none
+                bool oldGerman = text && !File.Exists(Path.Combine(folder, "de", name + ".png"));
+                bool englishFirst = languages.Count > 0 && languages[0].Folder.Equals("en", StringComparison.OrdinalIgnoreCase);
+                if (oldGerman && !englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
+                for (int i = 0; i < languages.Count; i++)
+                {
+                    if (Add(entries, Path.Combine(languages[i].Folder, name), languages[i].Language))
+                        fromLanguages.Add(languages[i].Folder + "/" + name);
+                    if (i == 0 && oldGerman && englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
+                }
+            }
+            if (entries.Count > 0) pictures[name] = entries;
+            else log.Write("Missing image: " + name + ".png" + (text ? " (in no language folder)" : ""));
+        }
+
+        private bool Add(List<Entry> entries, string name, string language)
+        {
+            string file = Path.Combine(folder, name + ".png");
+            if (!File.Exists(file)) return false;
+            entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file) });
+            return true;
+        }
+    }
+}
