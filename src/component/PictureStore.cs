@@ -19,6 +19,7 @@ namespace OoT26
         {
             public string Language;   // for the log, "" = picture without text
             public SmallPicture Picture;
+            public string File;
         }
 
         private sealed class LanguageFolder
@@ -86,6 +87,16 @@ namespace OoT26
         public int Count { get { return pictures.Count; } }
         public string Language { get; private set; }   // last recognised game language, "" = none yet
 
+        // The files of a picture in all languages, the main one first: { language, file }
+        public List<KeyValuePair<string, string>> Files(string name)
+        {
+            var files = new List<KeyValuePair<string, string>>();
+            List<Entry> entries;
+            if (pictures.TryGetValue(name, out entries))
+                foreach (Entry entry in entries) files.Add(new KeyValuePair<string, string>(entry.Language, entry.File));
+            return files;
+        }
+
         public bool Contains(string name)
         {
             return pictures.ContainsKey(name);
@@ -120,13 +131,15 @@ namespace OoT26
                 other = value;
                 otherLanguage = entries[i].Language;
             }
-            if (other >= needed && other > main + 0.05) NoteLanguage(otherLanguage);
-            else if (main >= needed && main > other + 0.05) NoteLanguage(entries[0].Language);
+            NoteLanguage(entries[0].Language, main, otherLanguage, other, needed);
             return Math.Max(main, other);
         }
 
-        private void NoteLanguage(string language)
+        // The game language is the one that fits clearly better than the best of the others
+        public void NoteLanguage(string mainLanguage, double main, string otherLanguage, double other, double needed)
         {
+            string language = other >= needed && other > main + 0.05 ? otherLanguage
+                : main >= needed && main > other + 0.05 ? mainLanguage : "";
             if (language == "" || language == Language) return;
             Language = language;
             log.Write("Game language recognised: " + language);
@@ -186,7 +199,7 @@ namespace OoT26
         {
             string file = Path.Combine(folder, name + ".png");
             if (!File.Exists(file)) return false;
-            entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file) });
+            entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file), File = file });
             return true;
         }
     }

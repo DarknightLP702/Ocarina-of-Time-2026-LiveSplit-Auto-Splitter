@@ -16,7 +16,9 @@ data folder `oot26_images`.
 - `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
 - `BlackLevel.cs`: how dark a black screen gets on this capture
 - `DeathGuard.cs`: Game Over protection
-- `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to split
+- `StartButton.cs`: sees when the highlighted Start button is pressed (all languages, shifted captures)
+- `ButtonSearch.cs`: the wider search for a button that is shifted, smaller or larger
+- `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to start, restart or split
 - `Log.cs`: log interface; the rule logic never writes files itself
 - `Component.cs`, `Factory.cs`: the LiveSplit part (category Control, name "OoT26 Autosplitter")
 
@@ -32,7 +34,6 @@ The data folder is `oot26_images` next to the DLL. Another folder can only be se
 ## What is still missing
 
 - Screen, window and capture card reading
-- Finding the Start button (its word, shifted captures)
 - Timer start, split and reset
 - Run summary and setup check of the script
 - Settings and user interface
@@ -62,7 +63,8 @@ means a failure.
 value on frames of own recordings (needs ffmpeg and the local recordings).
 
 `tools\component-test\steps.ps1 -All` gives the script and the component the same pictures at the same time and compares
-their whole state after every picture: made-up courses of every rule file and some own recordings (about 2 minutes).
+their whole state after every picture: made-up courses of every rule file, made-up menus with the Start button and some own
+recordings (2 to 3 minutes). `-Script <file>` takes the script from another place.
 With `-Source <folder>` it tests a changed copy of the component, to check that the test finds a mistake.
 
 When the rule files, the split files or the rule logic of the script change, make `reference.txt` again with

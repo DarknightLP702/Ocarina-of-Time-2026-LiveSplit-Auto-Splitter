@@ -6,7 +6,11 @@ using System.Drawing;
 
 namespace OoT26
 {
-    // Looks at one picture after the other and says when to split. Knows nothing of LiveSplit, the capture or the clock:
+    // What the timer has to do after a check. More than one is possible
+    [Flags]
+    public enum TimerActions { None = 0, Split = 1, Start = 2, Restart = 4 }
+
+    // Looks at one picture after the other and says when to start and split. Knows nothing of LiveSplit, the capture or the clock:
     // the caller hands over the timer state, the picture and the time
     public sealed class Detection
     {
@@ -16,6 +20,7 @@ namespace OoT26
         private readonly BlackLevel black;
         private readonly DeathGuard death;
         private readonly RuleRunner runner;
+        private readonly StartButton button;
         private Choice choice;
         private int split = -1;              // current split, -1 = timer not running
         private bool fired;                  // the current split was triggered here
@@ -27,10 +32,12 @@ namespace OoT26
             black = new BlackLevel(log);
             death = new DeathGuard(pictures, log);
             runner = new RuleRunner(pictures, black, death, log);
+            button = new StartButton(pictures, log);
         }
 
         public RuleRunner Runner { get { return runner; } }
         public DeathGuard Death { get { return death; } }
+        public StartButton Button { get { return button; } }
 
         // Other splits were loaded: the current split may have another rule now
         public void SetRules(Choice newChoice)
@@ -63,21 +70,28 @@ namespace OoT26
             runner.Begin(split, known ? choice.Rules[split] : null, known ? choice.Set.Thresholds : null);
         }
 
-        // One check of a picture, about ten times a second. true = split now
-        public bool Check(Bitmap shot, DateTime now, bool running, Func<string> time)
+        // One check of a picture, about ten times a second. "running": the time goes on; "active": the timer
+        // was started, also when it is paused or the run is finished
+        public TimerActions Check(Bitmap shot, DateTime now, bool running, bool active, Func<string> time)
         {
+            var actions = TimerActions.None;
             bool report = now >= nextReport;
             if (report) nextReport = now.AddSeconds(1);
             var frame = new Frame(shot);
             if (running) black.Watch(frame.Colours);
             else black.Interrupt();
+            if (button.Check(shot, now, running, report))
+            {
+                actions = active ? TimerActions.Restart : TimerActions.Start;
+                log.Write(active ? "Start button pressed while running -> RESET AND RESTART" : "Start button pressed -> TIMER START");
+            }
             runner.DeathChanged(death.Watch(frame, now));
 
-            if (!running || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return false;
-            if (!runner.Check(frame, now, report, time)) return false;
+            if (!running || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
+            if (!runner.Check(frame, now, report, time)) return actions;
             fired = true;
             cooldownUntil = now.AddSeconds(Cooldown);
-            return true;
+            return actions | TimerActions.Split;
         }
     }
 }
