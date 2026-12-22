@@ -75,11 +75,11 @@ startup
             System.IO.Directory.CreateDirectory(backup);
             int copied = 0;
             var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
-            // Pictures in the language folders (en, fr, es ...); folders with a dash ("es-419") count too
+            // Pictures in the language folders (en, de, fr ...); folders with a dash ("es-419") count too
             foreach (string subFolder in System.IO.Directory.GetDirectories(folder))
             {
                 string subName = System.IO.Path.GetFileName(subFolder).Split('-', '_')[0].ToLowerInvariant();
-                if (System.Array.IndexOf(new string[] { "en", "fr", "es", "it", "nl", "pt", "ru", "ja", "zh", "ko", "pl", "th" }, subName) >= 0)
+                if (System.Array.IndexOf(new string[] { "en", "de", "fr", "es", "it", "nl", "pt", "ru", "ja", "zh", "ko", "pl", "th" }, subName) >= 0)
                     files.AddRange(System.IO.Directory.GetFiles(subFolder));
             }
             string categoryBackup = System.IO.Path.Combine(folder, "categories");
