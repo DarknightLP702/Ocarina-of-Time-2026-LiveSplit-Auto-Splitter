@@ -1,0 +1,30 @@
+# Any%, route "Forest Escape" (the current route of the Any% route sheet, tab "[CURRENT] Forest Escape", 2026-12-21).
+# Since 2.10.0. Used when the Run Category is "Any% Forest Escape", or when it is "Any%" and your split names fit this
+# route better than the standard route (any.txt).
+# The rule format is explained at the top of any.txt.
+#
+# Differences to the standard route (any.txt): no Zelda's Letter, Saria's Song, Goron Bracelet, Bomb Bag, Din's Fire,
+# Hover Boots, Phantom Ganon or Golden Gauntlets; the Fire Temple is entered from Death Mountain Crater with the
+# Hookshot, without the Bolero of Fire.
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
+chicken | cucco | huhn | huehn | cms | csm | storage | bottle | flasche = PotionBottle, black>1.5<60
+schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+# Bongo Bongo: blue warp light, then the white screen. Not checked with this route (blue warp banc storage).
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = warpblue, white<3
+hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
+# Fire Temple: the big area name "Fire Temple" / "Feuertempel" when you enter it the first time (English and German;
+# own recordings 0.93 and 0.94, 34 other recordings 0.46 at most). The way with the Bolero of Fire is the one of any.txt:
+# a short list of the standard route can fit this file too.
+feuertempel | firetemple = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
+hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
+silvergauntlets | silvergauntlet | silbergauntlets | silber = SilverGauntletsOwn:0.85
+schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+# Twinrova: blue warp light, then the white screen. Not checked with this route (Minuet is played after the fight).
+twinrova | twin | spiritmedallion | spiritmeda | geistamulett = warpblue, white<3
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+element | pruefung | trial | -enter = TrialsDummy:0.70, white
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
+ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
+flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
+end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1

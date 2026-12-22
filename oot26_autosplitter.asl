@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.9.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 2.10.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -7,7 +7,8 @@
 // Data folder "oot26_images" next to this .asl file:
 //   region.txt       where the game picture comes from: "device: auto" (find the capture card), "device: part of a
 //                    capture card name", an area of the screen (x,y,width,height) or a window ("window: part of its title")
-//   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names
+//   categories/*.txt rules of one category (any.txt = Any%, glitchless-any.txt, ...), picked by the Run Category or the split names;
+//                    since 2.10.0 more routes of a category as <category>--<route>.txt (any--forest-escape.txt)
 //   splits.txt       used when no category file fits (rules matched by split name in route order, typos are tolerated)
 //   *.png            reference images used by splits.txt
 //   Pictures with text, one folder per language (en\ is the base, de\ German, fr\, es\, it\, ja\, pt\ ... the same):
@@ -15,6 +16,7 @@
 //   GameOver.png     "GAME OVER" lettering; pauses the splits so a death is not counted as loading zone
 //   GraveyardBanner.png  "Graveyard" area name (small text with the line and ornament under it), compared only in the lower left corner
 //   GraveyardBannerBig.png  the same area name in the big frame of the first visit
+//   FireTempleBannerBig.png  "Fire Temple" in the big frame of the first visit (since 2.10.0, Forest Escape route of Any%)
 //   TitleConfirm.png    "back to the title screen" dialog; starts a rule over
 //                    All languages with pictures are recognised automatically (English is the main one)
 // Privacy: only what region.txt names is captured; without any line a capture card is looked for (never a webcam).
@@ -32,7 +34,7 @@ startup
     settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
     settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
 
-    string version = "2.9.0";   // used for the log and the backup folder
+    string version = "2.10.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -986,14 +988,20 @@ startup
             fileElse, fileElseHits });
     }
 
+    // Pictures with text come from the language folders: the button, the letterings and every area name (*Banner, *BannerBig)
+    Func<string, bool> isTextPicture = name =>
+    {
+        string lower = name.ToLowerInvariant();
+        return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner") || lower.EndsWith("bannerbig");
+    };
+
     var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
     foreach (string refName in ruleImages)
     {
         string refFile = System.IO.Path.Combine(folder, refName + ".png");
         if (!System.IO.File.Exists(refFile))
         {
-            // Pictures with text come from the language folders (see setLanguage below)
-            if (!refName.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) && !refName.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase)) log("Missing image: " + refName + ".png");
+            if (!isTextPicture(refName)) log("Missing image: " + refName + ".png");   // text pictures: see setLanguage below
             continue;
         }
         using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
@@ -1226,10 +1234,27 @@ startup
         return string.Join(" ", wordList.ToArray());
     };
 
-    // Pick the rule file and match its rules to the splits: 1. the Run Category of the splits fits a file name
-    // ("Any%" = any.txt), 2. else the category file that fits most split names, if that is at least two thirds and
-    // five splits, 3. else splits.txt. All Dungeons and 100% hold the rules of the smaller categories too: by names
-    // alone they only count when they fit three splits more than every smaller file
+    // Since 2.10.0 a category can have several routes: categories/any.txt is the standard route of Any%,
+    // categories/any--forest-escape.txt another route of it (category before "--", route after it).
+    // Pick the rule file and match its rules to the splits:
+    // 1. the Run Category names a category and route ("Any% Forest Escape") -> that file
+    // 2. the Run Category names a category -> its routes: the "Route" variable of the splits if it is there and fits
+    //    (LiveSplit deletes variables that speedrun.com does not know), else the best fitting route
+    // 3. no Run Category fits -> the best fitting file, if it fits at least two thirds of the names and five
+    // Best fitting: most split names; on a tie the file with the higher share of its own rules used (an All Dungeons
+    // list fits the All Dungeons file better than the bigger Glitchless file), then the standard route
+    // 4. else splits.txt
+    var routeWanted = new string[] { "" };   // set by update from the "Route" variable before each choice
+    vars.RouteWanted = routeWanted;
+    var setCategory = new System.Collections.Generic.List<string>();   // per rule file: category
+    var setRoute = new System.Collections.Generic.List<string>();      // per rule file: route, "" = standard route
+    foreach (string setName in setNames)
+    {
+        string fileName = System.IO.Path.GetFileNameWithoutExtension(setName);
+        int dash = fileName.IndexOf("--");
+        setCategory.Add(dash >= 0 ? fileName.Substring(0, dash) : fileName);
+        setRoute.Add(dash >= 0 ? fileName.Substring(dash + 2) : "");
+    }
     Func<string, System.Collections.Generic.List<string>, int[]> chooseRules = (category, names) =>
     {
         int general = setNames.IndexOf("splits.txt");
@@ -1237,54 +1262,88 @@ startup
         string how = "";
         string wanted = norm(category);
         string wantedWords = categoryWords(category);
-        // First the same name or the same words in another order, then names with one typo
-        for (int pass = 0; pass < 2 && chosen < 0 && wanted != ""; pass++)
+        string route = norm(routeWanted[0] ?? "");
+        // How many split names each file fits and how many rules it has
+        var fitCounts = new int[setNames.Count];
+        var setSizes = new int[setNames.Count];
+        Action countFits = () =>
         {
-            for (int i = 0; i < setNames.Count && chosen < 0; i++)
-            {
-                if (i == general) continue;
-                string fileName = System.IO.Path.GetFileNameWithoutExtension(setNames[i]);
-                string have = norm(fileName);
-                bool fits = pass == 0
-                    ? have == wanted || (wantedWords != "" && categoryWords(fileName) == wantedWords)
-                    : have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1;
-                if (fits)
-                {
-                    chosen = i;
-                    how = "Run Category \"" + category + "\"";
-                }
-            }
-        }
-        if (chosen < 0)
-        {
-            // On a tie the smaller file wins
-            var fitCounts = new int[setNames.Count];
-            var setSizes = new int[setNames.Count];
-            var wide = new bool[setNames.Count];
-            int smallBest = 0;
             for (int i = 0; i < setNames.Count; i++)
             {
                 if (i == general) continue;
                 useRules(i);
-                setSizes[i] = ruleKeys.Count;
+                setSizes[i] = Math.Max(1, ruleKeys.Count);
                 foreach (int rule in mapRules(names)) if (rule >= 0) fitCounts[i]++;
-                string file = norm(System.IO.Path.GetFileNameWithoutExtension(setNames[i]));
-                wide[i] = file == "alldungeons" || file == "100";
-                if (!wide[i]) smallBest = Math.Max(smallBest, fitCounts[i]);
             }
-            int best = 0, bestSet = -1;
-            for (int i = 0; i < setNames.Count; i++)
+        };
+        // a is better than b: more names fit, then a higher share of its own rules, then the standard route
+        Func<int, int, bool> better = (a, b) =>
+        {
+            if (b < 0) return true;
+            if (fitCounts[a] != fitCounts[b]) return fitCounts[a] > fitCounts[b];
+            int shareA = fitCounts[a] * setSizes[b], shareB = fitCounts[b] * setSizes[a];
+            if (shareA != shareB) return shareA > shareB;
+            return setRoute[a] == "" && setRoute[b] != "";
+        };
+        // 1. Category and route in the Run Category, words in any order
+        if (wantedWords != "")
+        {
+            for (int i = 0; i < setNames.Count && chosen < 0; i++)
             {
-                if (i == general || (wide[i] && fitCounts[i] < smallBest + 3)) continue;
-                if (fitCounts[i] > best || (fitCounts[i] == best && best > 0 && setSizes[i] < setSizes[bestSet]))
+                if (i == general || setRoute[i] == "") continue;
+                if (categoryWords(setCategory[i] + " " + setRoute[i]) == wantedWords)
                 {
-                    best = fitCounts[i]; bestSet = i;
+                    chosen = i;
+                    how = "Run Category \"" + category + "\", route " + setRoute[i];
                 }
             }
-            if (best >= 5 && best * 3 >= names.Count * 2)
+        }
+        // 2. The category: first the same name or the same words in another order, then names with one typo
+        var candidates = new System.Collections.Generic.List<int>();
+        for (int pass = 0; pass < 2 && chosen < 0 && candidates.Count == 0 && wanted != ""; pass++)
+        {
+            for (int i = 0; i < setNames.Count; i++)
+            {
+                if (i == general) continue;
+                string have = norm(setCategory[i]);
+                bool fits = pass == 0
+                    ? have == wanted || (wantedWords != "" && categoryWords(setCategory[i]) == wantedWords)
+                    : have.Length >= 5 && Math.Abs(have.Length - wanted.Length) <= 1 && approx(have, wanted) <= 1;
+                if (fits) candidates.Add(i);
+            }
+        }
+        if (chosen < 0 && candidates.Count == 1)
+        {
+            chosen = candidates[0];
+            how = "Run Category \"" + category + "\"";
+        }
+        else if (chosen < 0 && candidates.Count > 1)
+        {
+            if (route != "")
+            {
+                foreach (int i in candidates)
+                    if (chosen < 0 && (setRoute[i] == "" ? route == "standard" || route == "default" : norm(setRoute[i]) == route)) chosen = i;
+                if (chosen >= 0) how = "Run Category \"" + category + "\", route variable \"" + routeWanted[0] + "\"";
+                else log("Route \"" + routeWanted[0] + "\" not found for this category, the best fitting route is used");
+            }
+            if (chosen < 0)
+            {
+                countFits();
+                foreach (int i in candidates) if (better(i, chosen)) chosen = i;
+                how = "Run Category \"" + category + "\", " + (setRoute[chosen] == "" ? "standard route" : "route " + setRoute[chosen])
+                    + ", " + fitCounts[chosen] + " of " + names.Count + " split names fit";
+            }
+        }
+        // 3. By the split names alone
+        if (chosen < 0)
+        {
+            countFits();
+            int bestSet = -1;
+            for (int i = 0; i < setNames.Count; i++) if (i != general && better(i, bestSet)) bestSet = i;
+            if (bestSet >= 0 && fitCounts[bestSet] >= 5 && fitCounts[bestSet] * 3 >= names.Count * 2)
             {
                 chosen = bestSet;
-                how = best + " of " + names.Count + " split names fit";
+                how = fitCounts[bestSet] + " of " + names.Count + " split names fit";
             }
         }
         if (chosen < 0)
@@ -1505,8 +1564,10 @@ startup
     refAreas["graveyardbanner"] = new System.Drawing.Rectangle(40, 745, 500, 116);   // was 48,753,384,88 until 2.9.0: too small for long words and the ornament
     // The big framed area name of the first visit (text in the middle at the bottom; the frame itself is the same everywhere)
     refAreas["graveyardbannerbig"] = new System.Drawing.Rectangle(634, 740, 400, 90);
+    refAreas["firetemplebannerbig"] = new System.Drawing.Rectangle(609, 734, 461, 95);   // "Fire Temple" / "Feuertempel" in the big frame of the first visit (since 2.10.0; wider than the graveyard area for the long German word)
     // Fire Temple (Any%): Link's hands with the blue glowing ocarina (Bolero learned), and the small triforce of the loading screen (lower right)
     refAreas["boleroglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);
+    refAreas["bolerofairy"] = new System.Drawing.Rectangle(600, 60, 500, 560);   // Link with the brown Fairy Ocarina after the Bolero (it does not glow); cut above the subtitle (since 2.10.0)
     refAreas["requiemglow"] = new System.Drawing.Rectangle(680, 300, 360, 300);   // same area: Link's hands with the glowing ocarina
     refAreas["loadingtriforce"] = new System.Drawing.Rectangle(1570, 840, 80, 60);
     // Cave exit after the forest escape: the right part of the picture (taken from a stream with splits on the left)
@@ -1701,9 +1762,7 @@ startup
             foreach (string[] language in languageFolders)
                 candidates.Add(new string[] { System.IO.Path.Combine(language[0], name + ".png"), language[1], System.IO.Path.GetFileName(language[0]) + "/" + name });
             // Pictures without text (items ...) are the same in every language: the one next to the images is the main one
-            bool textPicture = name.Equals("start", StringComparison.OrdinalIgnoreCase) || name.Equals("GameOver", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("TitleConfirm", StringComparison.OrdinalIgnoreCase) || name.StartsWith("GraveyardBanner", StringComparison.OrdinalIgnoreCase);
-            if (!textPicture) candidates.Insert(0, new string[] { legacy, "", "" });
+            if (!isTextPicture(name)) candidates.Insert(0, new string[] { legacy, "", "" });
             else if (!System.IO.File.Exists(germanFile))
             {
                 bool englishFirst = languageFolders.Count > 0 && System.IO.Path.GetFileName(languageFolders[0][0]).Equals("en", StringComparison.OrdinalIgnoreCase);
@@ -1734,7 +1793,11 @@ startup
         {
             string file = pick(refName);
             if (System.IO.File.Exists(file)) refs[refName] = load(file);
-            else refs.Remove(refName);
+            else
+            {
+                refs.Remove(refName);
+                if (isTextPicture(refName)) log("Missing image: " + refName + ".png (in no language folder)");
+            }
         }
         string gameOver = pick("GameOver");
         vars.deathRef = System.IO.File.Exists(gameOver) ? load(gameOver) : null;
@@ -1978,7 +2041,17 @@ update
                     string category = "";
                     try { category = (string)timer.Run.CategoryName ?? ""; }
                     catch (Exception) { }
-                    string signature = category + "||" + string.Join("|", segmentNames.ToArray());
+                    // Optional variable "Route" of the splits, since 2.10.0
+                    string routeName = "";
+                    try
+                    {
+                        foreach (var variable in timer.Run.Metadata.VariableValueNames)
+                            if (variable.Key != null && variable.Key.Trim().Equals("Route", StringComparison.OrdinalIgnoreCase))
+                                routeName = (variable.Value ?? "").Trim();
+                    }
+                    catch (Exception) { }
+                    ((string[])vars.RouteWanted)[0] = routeName;
+                    string signature = category + "||" + routeName + "||" + string.Join("|", segmentNames.ToArray());
                     if (signature != (string)vars.runSig)
                     {
                         vars.runSig = signature;

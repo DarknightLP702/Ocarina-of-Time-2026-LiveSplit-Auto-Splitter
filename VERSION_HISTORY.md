@@ -3,6 +3,37 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v2.10.0 – Category and Route Update (2026-12-22)
+
+- Fix, Any% Fire Temple: the split never came in a real Any% run. The rule waited for the blue glow of the ocarina when
+  the Bolero of Fire is learned, but only the Ocarina of Time glows and Any% still plays the brown Fairy Ocarina. New
+  picture `BoleroFairy.png` (Link right after the song, area 600,60,500,560, threshold 0.80: own run 0.99, blue ocarina
+  0.86, 37 other videos 0.57 at most). Second way if the Bolero was not seen: the area name "Fire Temple" /
+  "Feuertempel", about 9 seconds later. Checked with a replay of the live run of 2026-12-21, in which the other 20
+  splits came by themselves, and of the older recording with the blue ocarina. Not yet confirmed in a new run.
+- Routes: a category can have several rule files, `<category>.txt` (standard route) and `<category>--<route>.txt` (for
+  example `any--forest-escape.txt`). The route comes from the Run Category ("Any% Forest Escape") or by itself: the file
+  that fits most split names, on a tie the one with the higher share of its own rules used, then the standard route. The
+  `Rules:` log line names the route. A variable `Route` in the split file is read too, but LiveSplit deletes variables
+  that speedrun.com does not know, so the shipped split file does not use it.
+- First route: Any% "Forest Escape" (the current route of the Any% route sheet), `categories/any--forest-escape.txt`
+  and `splits/any-forest-escape.lss` (15 splits). It has no Bolero of Fire, so its Fire Temple split uses the new
+  area-name picture `FireTempleBannerBig.png` (big frame of the first visit, only `en/` and `de/`, area 609,734,461,95;
+  threshold 0.75: own recordings 0.93 (English) and 0.94 (German), 34 other recordings 0.46 at most; replay splits at
+  the area name in both languages). In other languages this split stays manual. In LiveSplit the route file, the timer
+  start and the Kokiri Sword split worked (2026-12-22); a whole run is still to be done, also for Bongo Bongo (blue warp
+  banc storage) and Twinrova (Minuet after the fight).
+- Category choice by split names (no Run Category): the share of the own rules decides a tie, instead of the old rule
+  that All Dungeons and 100% needed three names more. All Dungeons names without a Run Category now get
+  `all-dungeons.txt` (before `glitchless-any.txt`), 100% names `100.txt` (29 of 34 instead of 28 with the Glitchless file).
+- Every picture whose name ends in `Banner` or `BannerBig` counts as a picture with text (language folders). If a rule
+  names one that is in no language folder, the log now says `Missing image`.
+- Credits corrected (README): only `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `4`, `GoronBracelet`, `PotionBottle`,
+  `SariasSong`, `Slingshot` and `ZeldasLetter` come from AutoSplit-rs (checked against every version of its files);
+  `GanonDoor` is made from its screenshot and mask. `FairyBow`, `Ganon`, `GoldenGauntlets`, `Hookshot`, `HoverBoots`,
+  `MegatonHammer`, the four `MirrorShield` pictures and `TrialsDummy` were wrongly listed as AutoSplit-rs pictures
+  since 1.3.3; they come from the project owner. Pictures unchanged. (This was version 2.9.1, withdrawn on 2026-12-21.)
+
 ## v2.9.0 – Glitchless and Language Update (2026-12-21)
 
 - New own pictures from the project owner's clean feed (2026-12-20, English): `DinsFireOwn2.png`, `FaroresWindOwn2.png`
@@ -26,10 +57,10 @@ a fundamental change of how the game is detected (for example memory reading) th
 - French (`fr/`): `start.png` ("Commencer") and `TitleConfirm.png` added from a new recording; the earlier graveyard pictures scored 0.93 (small) and 0.79 (big frame) on it, other languages 0.57 at most (Italian small banner).
 - Japanese (`ja/`): `start.png` and `TitleConfirm.png` added from a new recording.
 - English (`en/`): `GraveyardBanner.png` rebuilt and `GraveyardBannerBig.png` added from a new recording (0.93 and 0.83 own, other languages 0.46 at most). The timer start works on that recording.
-- Hookshot: new picture `HookshotOwn.png` (whole picture, 320x180, item held up) next to the small AutoSplit-rs one, in the Any%, Glitchless, All Dungeons and 100% rules (`Hookshot:0.85 / HookshotOwn:0.85`). On a new recording 0.94 (old) and 0.99 (new); on 28 other recordings 0.62 and 0.59 at most.
+- Hookshot: new picture `HookshotOwn.png` (whole picture, 320x180, item held up) next to the small `Hookshot.png`, in the Any%, Glitchless, All Dungeons and 100% rules (`Hookshot:0.85 / HookshotOwn:0.85`). On a new recording 0.94 (old) and 0.99 (new); on 28 other recordings 0.62 and 0.59 at most.
 - Removed the unused picture `BoomerangOwn.png` (no rule read it; the Boomerang split uses `Boomerang.png`).
 - Any% Fire Temple: new rule "Bolero of Fire learned, then the next loading screen with the small triforce (lower right) within 90 seconds" (`BoleroGlow.png` = the blue glowing ocarina in Link's hands, `LoadingTriforce.png`, area 1570,840,80,60) instead of five black screens after the Hookshot. Replay of a new English recording splits at the loading screen (115 s); on 3 other recordings no split (most similar 0.78). The triforce lights up piece by piece, so it scores only 0.81 even on its own picture and the threshold is 0.65. Not tested in a real run; if the Bolero is not recognised this split stays manual.
-- Megaton Hammer: new picture `MegatonHammerOwn.png` (whole picture, 320x180) next to the AutoSplit-rs one in the Any%, Glitchless, All Dungeons and 100% rules (`MegatonHammer:0.85 / MegatonHammerOwn:0.85`). On a new recording 0.95 (old) and 1.00 (new, its own source); on 27 other recordings 0.65 and 0.63 at most.
+- Megaton Hammer: new picture `MegatonHammerOwn.png` (whole picture, 320x180) next to the old `MegatonHammer.png` in the Any%, Glitchless, All Dungeons and 100% rules (`MegatonHammer:0.85 / MegatonHammerOwn:0.85`). On a new recording 0.95 (old) and 1.00 (new, its own source); on 27 other recordings 0.65 and 0.63 at most.
 - Glitchless Any%: rules for the Requiem of Spirit (`RequiemGlow.png`: the blue glowing ocarina in Link's hands, threshold 0.88; own recording 0.98, Minuet 0.78, Bolero 0.67, others 0.67 at most) and the Silver Gauntlets (`SilverGauntletsOwn.png`, held up, 0.85; own 0.99, 5 other scenes 0.67 at most). Replay: both split at the right moment, no split on the Minuet recording or on another item scene. All 38 splits of the list now have a rule; not tested in a real run.
 - Spanish (Latin America, `es-419/`): `start.png` ("Comenzar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.85) and `GraveyardBannerBig.png` (0.67), from one recording. The graveyard texts read the same as in `es`.
 - Portuguese (`pt/`; two recordings, with the Switch set to Portuguese, show the same text, which uses "tela inicial", so the game seems to have one Portuguese): `start.png` (button "Começar"), `TitleConfirm.png`, `GraveyardBanner.png` (0.83) and `GraveyardBannerBig.png` (0.66), all from one clean feed recording. The replay recognises "Game language recognised: Portuguese" at the save prompt. The recording did not confirm the new game, so the timer start itself is not tested in Portuguese. The German and English TitleConfirm pictures already reach 0.96 to 0.98 on the Portuguese dialog (blurred background), so that picture matters little.
@@ -613,7 +644,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.8.1 | Released: forest escape log shows all blue values |
 | 2.8.2 | Released: capture cards that refuse 1920x1080 are tried with less data (issue #4), warnings for an old DLL and the example area |
 | 2.9.0 | Released: game languages (en, de, fr, es, es-419, it, ja, pt), all Glitchless Any% splits automatic, boss warp and Ganondorf checks, own log folder |
-| 2.10.0 | Category detection reworked, several routes per category supported |
+| 2.10.0 | Released: several routes per category, Any% Forest Escape route, category choice by split names reworked, Any% Fire Temple fix |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |

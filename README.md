@@ -1,4 +1,4 @@
-# Ocarina of Time 2026 LiveSplit Auto Splitter v2.9.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v2.10.0
 
 LiveSplit autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It reads the video signal of your
 capture card by itself, at the same time as OBS or your capture program shows it, recognises moments of the game in it
@@ -30,14 +30,16 @@ Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first col
 | Run Category | Split file | Automatic splits | Played with it |
 |---|---|---|---|
 | `Any%` | `any.lss` | 21 of 21 | yes |
+| `Any%` or `Any% Forest Escape` (Forest Escape route) | `any-forest-escape.lss` | 15 of 15 in English and German, else 14 (Fire Temple by hand) | not yet |
 | `Glitchless Any%` | `glitchless-any.lss` | 38 of 38 | yes (full runs by BerryCowGamez) |
 | `Child Dungeons` | `child-dungeons.lss` | 8 of 9 | yes (one run, all automatic splits fired) |
 | `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 | not yet |
 | `All Dungeons` | `all-dungeons.lss` | 24 of 24 | not yet |
 | `100%` | `100.lss` | 29 of 34 | not yet |
 
-"Played with it" means a whole run was played with the autosplitter. Splits that are new in this version were checked
-on recordings, not yet in a whole run.
+A category can have several routes; the script picks the one that fits your split names (see
+[Routes](docs/rules.md#routes)). "Played with it" means a whole run was played with the autosplitter. Splits that are
+new or changed in this version (Any% Fire Temple) were checked on recordings, not yet in a whole run.
 
 Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and Ice Arrows, Lens of
 Truth, Mask of Truth, Biggoron Sword and Trials Skip in 100%. Your own split lists work too: see
@@ -45,8 +47,8 @@ Truth, Mask of Truth, Biggoron Sword and Trials Skip in 100%. Your own split lis
 
 ## Game languages
 Item pictures have no text, so they work in every language. Only a few pictures contain text (the Start button, the
-"Game Over" lettering, the area name "Graveyard" and the "back to the title screen" dialog). These come in one folder
-per language in `oot26_images`, and the script picks the right language by itself.
+"Game Over" lettering, the area names "Graveyard" and "Fire Temple" and the "back to the title screen" dialog). These
+come in one folder per language in `oot26_images`, and the script picks the right language by itself.
 
 | Language | Folder | Status |
 |---|---|---|
@@ -56,7 +58,8 @@ per language in `oot26_images`, and the script picks the right language by itsel
 
 English and German are the languages that are mainly tested. The other languages get more pictures over time. The
 "Game Over" picture (it stops a death from counting as a loading zone) only exists in English and German so far; in the
-other languages it is compared with those two.
+other languages it is compared with those two. The area name "Fire Temple" also only exists in English and German; the
+standard Any% route splits there without it.
 
 Your language is missing or a text picture does not fit? See [Game language](docs/setup.md#game-language) to add your
 own pictures, or open an issue.
@@ -123,17 +126,20 @@ to `oot26_logs` by itself the first time 2.9.0 is loaded.
 - Look at files from `oot26_images` before you share them.
 
 ## Credits
-Many reference pictures come from [AutoSplit-rs](https://github.com/TorjeAmundsen/AutoSplit-rs) by **Torje Amundsen**
+Some reference pictures come from [AutoSplit-rs](https://github.com/TorjeAmundsen/AutoSplit-rs) by **Torje Amundsen**
 and are used with permission. Thank you!
 
-From AutoSplit-rs: `BombBag`, `DinsFire`, `FairyBow`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `Ganon`,
-`GoldenGauntlets`, `GoronBracelet`, `Hookshot`, `HoverBoots`, `MegatonHammer`, `MirrorShieldAlmostNight`,
-`MirrorShieldDay`, `MirrorShieldDusk`, `MirrorShieldNight`, `PotionBottle`, `SariasSong`, `Slingshot`, `TrialsDummy`
-and `ZeldasLetter` (`.png`). `GanonDoor.png` is made from an AutoSplit-rs screenshot and mask. Thirteen `Own` pictures of the
-Glitchless Any% profile (`BoleroOwn`, `DinsFireOwn`, `EnterCastleOwn`, `EnterForestOwn`, `FaroresWindOwn`,
-`GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`, `OcarinaOfTimeOwn`, `PreludeOwn`,
-`ShadowKeyOwn`) come from a tester's run. The other `Own` and `Own2` pictures, `Boomerang`, `SilverScale`,
-`BoleroGlow`, `RequiemGlow`, `LoadingTriforce` and the language pictures come from the project owner's own recordings.
+From AutoSplit-rs: `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `ForestEscapeDummy4`, `GoronBracelet`,
+`PotionBottle`, `SariasSong`, `Slingshot` and `ZeldasLetter` (`.png`). `GanonDoor.png` is made from an AutoSplit-rs
+screenshot and mask.
+
+Thirteen `Own` pictures of the Glitchless Any% profile (`BoleroOwn`, `DinsFireOwn`, `EnterCastleOwn`,
+`EnterForestOwn`, `FaroresWindOwn`, `GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`,
+`OcarinaOfTimeOwn`, `PreludeOwn`, `ShadowKeyOwn`) come from a tester's run.
+
+All other pictures (for example `Hookshot`, `MegatonHammer`, `FairyBow`, `HoverBoots`, `GoldenGauntlets`, the
+`MirrorShield` pictures, `Ganon`, `TrialsDummy`, the `Own` and `Own2` pictures and the language pictures) come from
+the project owner's own recordings.
 
 The pictures show content of the game, which belongs to Nintendo.
 

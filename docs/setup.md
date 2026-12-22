@@ -78,7 +78,7 @@ Not tested on Windows with OBS yet. If the preview stays black, use an area of t
 
 ## Game language
 Only a few pictures contain game text: `start.png` (Start button), `GameOver.png`, `GraveyardBanner.png` (area name before
-the Shadow Temple, also `GraveyardBannerBig.png` for the big frame of the first visit) and `TitleConfirm.png` (back to the title screen). Item pictures have no text and work in every language.
+the Shadow Temple, also `GraveyardBannerBig.png` for the big frame of the first visit), `FireTempleBannerBig.png` (area name of the Fire Temple, English and German only) and `TitleConfirm.png` (back to the title screen). Item pictures have no text and work in every language.
 
 English is the main language, in `oot26_images/en`. German is the folder `de`. Every language folder in `oot26_images` is compared
 together with it and the best picture counts, so the language is recognised automatically (the log says which one). Folder names:
