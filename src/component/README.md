@@ -24,6 +24,7 @@ recordings, not yet with a real run or a real capture card.
 - `WindowCapture.cs`, `DeviceCapture.cs`: picture of a window, of a capture card or of the OBS Virtual Camera
 - `Checker.cs`: the check thread: follows the timer, captures, checks, asks for timer actions
 - `RunSummary.cs`, `SetupCheck.cs`, `Performance.cs`: run summary, setup check, times and lags for the log
+- `Backup.cs`: copies pictures, rules and `region.txt` to `oot26_backup` next to the data folder at every start
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself
 - `Options.cs`, `SettingsPage.cs`: settings and their page in the layout settings
 - `Component.cs`, `Factory.cs`: the LiveSplit part (category Control, name "OoT26 Autosplitter"), the only place that
@@ -38,6 +39,7 @@ Rules, pictures and detection are ported from the script and do not use LiveSpli
 - The line "Loaded ..." counts all pictures, also those of the language folders.
 - A reset and start between two checks always begins a new run (the script misses it in the first split).
 - With another OoT26 autosplitter in the layout (this component or `oot26*.asl`) it does nothing and says so in the log.
+- The backup also has the German pictures (`de`); the script leaves them out.
 - Without the data folder it waits and creates nothing.
 
 The log is `oot26_logs\component-log.txt` next to the data folder, the one before with a run `component-log_previous.txt`. The
@@ -46,7 +48,6 @@ data folder is `oot26_images` next to the DLL, or the one chosen in the settings
 ## What is still missing
 
 - Test with a real run and a real capture card
-- Backup of the own pictures and settings (`oot26_backup` of the script)
 
 ## Build
 
@@ -79,7 +80,7 @@ With `-Source <folder>` it tests a changed copy of the component, to check that 
 
 `tools\component-test\timer.ps1` runs the whole component with a real LiveSplit timer. A second process shows made-up game
 pictures in a window outside of the screen (about a minute). `capture.ps1` tests `region.txt`, window and screen capture (it
-shows small windows for a few seconds), `summary.ps1` the run summary and the setup check. No test opens a capture card.
+shows small windows for a few seconds), `summary.ps1` the run summary and the setup check, `backup.ps1` the backup. No test opens a capture card.
 
 When the rule files, the split files or the rule logic of the script change, make `reference.txt` again with
 `categories.ps1` (without its first line and without the time before the "Route ... not found" line).

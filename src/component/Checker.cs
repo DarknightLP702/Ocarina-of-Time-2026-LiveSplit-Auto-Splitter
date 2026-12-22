@@ -129,6 +129,7 @@ namespace OoT26
 
         private void Load()
         {
+            Backup.Make(folder, Component.Version, log);   // before region.txt is made, if it is missing
             sets = new List<RuleSet>();   // stays empty if the folder cannot be read
             try { sets = RuleSet.LoadFolder(folder, log); }
             catch (Exception e) { log.Write("Rules could not be read: " + e.GetType().Name); }

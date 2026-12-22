@@ -104,6 +104,12 @@ namespace OoT26
             return pictures.ContainsKey(name);
         }
 
+        // "de", "es-419", "pt_br" ...
+        public static bool IsLanguageFolder(string name)
+        {
+            return languageNames.ContainsKey(name.Split('-', '_')[0]);
+        }
+
         // The Start button, the letterings and every area name (*Banner, *BannerBig)
         public static bool IsTextPicture(string name)
         {
