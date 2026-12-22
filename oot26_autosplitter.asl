@@ -995,13 +995,20 @@ startup
         return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner") || lower.EndsWith("bannerbig");
     };
 
+    var missingImages = new System.Collections.Generic.List<string>();   // for the setup check
+    vars.missingImages = missingImages;
+    Action<string> noteMissing = name => { if (!missingImages.Contains(name)) missingImages.Add(name); };
     var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
     foreach (string refName in ruleImages)
     {
         string refFile = System.IO.Path.Combine(folder, refName + ".png");
         if (!System.IO.File.Exists(refFile))
         {
-            if (!isTextPicture(refName)) log("Missing image: " + refName + ".png");   // text pictures: see setLanguage below
+            if (!isTextPicture(refName))   // text pictures: see setLanguage below
+            {
+                log("Missing image: " + refName + ".png");
+                noteMissing(refName);
+            }
             continue;
         }
         using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
@@ -1591,6 +1598,20 @@ startup
     vars.hits = 0;
     vars.hit = false;
     vars.fired = false;       // the current split was triggered by the script
+    vars.needs = 0.0;         // threshold of the picture with the highest value below, 0 = not a picture
+    vars.firedText = "";      // what triggered the automatic split
+    // Run summary: split index -> { "automatic", "by hand" or "skipped", name, time, detail }
+    vars.runNotes = new System.Collections.Generic.SortedDictionary<int, string[]>();
+    vars.runUndone = new System.Collections.Generic.List<string>();   // automatic splits that were undone
+    vars.runAttempt = 0;      // attempt counter of LiveSplit when the run began
+    vars.runWritten = false;  // the summary of this run is in the log
+    vars.runPause = 0.0;      // longest pause between two checks in this run
+    // Setup check
+    vars.setupText = "";                      // result as last written to the log
+    vars.pictureAt = DateTime.MinValue;       // last picture of the capture
+    vars.flatSince = DateTime.MinValue;       // the picture has only one colour since
+    vars.edges = new int[4];                  // brightest pixel seen at the left, right, upper and lower edge
+    vars.edgeCount = 0;                       // pictures looked at for it
     vars.rangeText = "";      // step the value range below belongs to, empty = nothing measured
     vars.low = 0.0;
     vars.high = 0.0;
@@ -1607,6 +1628,10 @@ startup
     vars.checkTime = 0.0;                     // performance: milliseconds spent in checks since the last report
     vars.checkMax = 0.0;
     vars.checkCount = 0;
+    // Window: last update, longest standstill (ms) and updates since the last report, longest standstill of the run
+    vars.windowTimes = new int[] { Environment.TickCount, 0, 0, 0 };
+    vars.windowSince = DateTime.Now;          // start of the current report, and the processor time of LiveSplit then
+    vars.windowCpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime;
     vars.lastCheckAt = DateTime.MinValue;     // pauses between checks while the timer runs
     vars.longestPause = 0.0;
     vars.nextPauseWarning = DateTime.MinValue;
@@ -1639,7 +1664,11 @@ startup
             vars.deathRef = shrink(deathImage);
         }
     }
-    else log("Missing image: GameOver.png (death protection off)");
+    else
+    {
+        log("Missing image: GameOver.png (death protection off)");
+        noteMissing("GameOver");
+    }
     vars.deathRoi = new System.Drawing.Rectangle(420, 260, 835, 200);
     vars.deathState = 0;      // 0 = alive, 1 = Game Over screen seen, 2 = loading screen after it
     vars.deathHits = 0;
@@ -1796,12 +1825,17 @@ startup
             else
             {
                 refs.Remove(refName);
-                if (isTextPicture(refName)) log("Missing image: " + refName + ".png (in no language folder)");
+                if (isTextPicture(refName))
+                {
+                    log("Missing image: " + refName + ".png (in no language folder)");
+                    noteMissing(refName);
+                }
             }
         }
         string gameOver = pick("GameOver");
         vars.deathRef = System.IO.File.Exists(gameOver) ? load(gameOver) : null;
         vars.startPath = pick("start");
+        if (!System.IO.File.Exists((string)vars.startPath)) noteMissing("start");
         vars.startRef = null;
         vars.startWordRef = null;
         vars.startHits = 0;
@@ -1858,11 +1892,21 @@ update
     // The checks run in their own thread (setting "background", on by default), so a busy LiveSplit window cannot
     // delay them. Settings can only be read here: the checks use these copies
     object gate = vars.checkLock;   // the check thread and this block never change vars at the same time
+    // How long the LiveSplit window stood still, for the log (only this block writes the first value)
+    int[] windowTimes = vars.windowTimes;
+    int windowNow = Environment.TickCount;
+    windowTimes[1] = Math.Max(windowTimes[1], windowNow - windowTimes[0]);
+    windowTimes[3] = Math.Max(windowTimes[3], windowNow - windowTimes[0]);
+    windowTimes[0] = windowNow;
+    windowTimes[2]++;
     bool optPreview = settings["preview"], optDebug = settings["debug"], optEnglish = settings["english"];
     bool optAutoreset = settings["autoreset"], optBackground = settings["background"];
     bool optWideStart = settings["widestart"];
     bool optStart = settings.StartEnabled, optSplit = settings.SplitEnabled, optReset = settings.ResetEnabled;
-    lock (gate)
+    // A check takes 30 to 50 ms. Never wait for it here: this block runs in the LiveSplit window, which would stand still
+    // that long, ten times a second. Everything below can wait for the next update, about 15 ms later
+    if (!System.Threading.Monitor.TryEnter(gate)) return false;
+    try
     {
         vars.optPreview = optPreview;
         vars.optDebug = optDebug;
@@ -1876,6 +1920,7 @@ update
         vars.hit = false;
         vars.startHit = false;
     }
+    finally { System.Threading.Monitor.Exit(gate); }
 
     if (vars.Check == null)
     {
@@ -1963,8 +2008,99 @@ update
                         if (last < 0 && index == 0) vars.Log("Timer started");
                         else if (last >= 0 && index < 0) vars.Log("Timer reset");
                         else if (index >= 0 && index >= timer.Run.Count) vars.Log("Run finished");
+
+                        // Run summary: note every split that was left, write all of them when the run ends or is reset
+                        var notes = (System.Collections.Generic.SortedDictionary<int, string[]>)vars.runNotes;
+                        var undone = (System.Collections.Generic.List<string>)vars.runUndone;
+                        dynamic state = timer;   // the test tools have a simpler timer without some of the values
+                        int attempt = 0;
+                        try { attempt = state.Run.AttemptCount; }
+                        catch (Exception) { }
+                        // Another attempt: a reset and restart between two checks jumps from any split straight to the first
+                        bool otherRun = last >= 0 && index >= 0 && attempt != (int)vars.runAttempt;
+                        Func<string, bool> writeSummary = how =>   // no Action: LiveSplit changes "return;" in the script
+                        {
+                            if ((bool)vars.runWritten || (notes.Count == 0 && undone.Count == 0)) return false;
+                            vars.runWritten = true;
+                            int automatic = 0, byHand = 0, skipped = 0;
+                            foreach (string[] note in notes.Values)
+                            {
+                                if (note[0] == "automatic") automatic++;
+                                else if (note[0] == "skipped") skipped++;
+                                else byHand++;
+                            }
+                            vars.Log(string.Format("Run summary ({0}): {1} automatic, {2} by hand, {3} skipped, {4} splits in the list",
+                                how, automatic, byHand, skipped, timer.Run.Count));
+                            foreach (var note in notes)
+                                vars.Log(string.Format("  {0} \"{1}\"{2}: {3}{4}", note.Key + 1, note.Value[1], note.Value[2],
+                                    note.Value[0], note.Value[3] == "" ? "" : ", " + note.Value[3]));
+                            if (undone.Count > 0)
+                                vars.Log("  Automatic splits that were undone (too early?): " + string.Join(", ", undone.ToArray()));
+                            vars.Log(string.Format("  Longest pause of the checks {0:0.0} s, longest standstill of the LiveSplit window {1:0.00} s",
+                                (double)vars.runPause, windowTimes[3] / 1000.0));
+                            return true;
+                        };
+                        if (last >= 0 && (index < 0 || otherRun))
+                            writeSummary("reset at split " + (last + 1) + (last < timer.Run.Count ? " \"" + timer.Run[last].Name + "\"" : ""));
+                        else if (last >= 0 && index > last)
+                        {
+                            for (int left = last; left < index && left < timer.Run.Count; left++)
+                            {
+                                string time = left == index - 1 ? runTime() : "";
+                                string kind = "by hand";
+                                try
+                                {
+                                    object splitTime = state.Run[left].SplitTime.RealTime;
+                                    if (splitTime == null) kind = "skipped";
+                                    else time = " at " + ((TimeSpan)splitTime).ToString(@"h\:mm\:ss");
+                                }
+                                catch (Exception) { }
+                                int[] map = (int[])vars.ruleMap;
+                                double high = vars.high, needs = vars.needs;
+                                string detail;
+                                if (map == null || left >= map.Length || map[left] < 0) detail = "no rule";
+                                else if (left != last || (!(bool)vars.fired && (string)vars.rangeText == "")) detail = "nothing measured";
+                                else if ((bool)vars.fired)
+                                {
+                                    detail = vars.firedText;
+                                    if (kind == "by hand" && (bool)vars.optSplit) kind = "automatic";
+                                    else detail += ", recognised but not split (setting \"Split\" off?)";
+                                }
+                                else
+                                {
+                                    detail = string.Format("{0}, highest {1:0.00}", (string)vars.rangeText, high);
+                                    if (needs > 0) detail += string.Format(", needs {0:0.00}{1}", needs, high >= needs
+                                        ? " (reached, but too short or already there when the step began)" : high >= needs - 0.05 ? " (almost)" : "");
+                                }
+                                if (kind == "skipped") time = detail = "";
+                                notes[left] = new string[] { kind, timer.Run[left].Name, time, detail };
+                            }
+                            if (index >= timer.Run.Count) writeSummary("finished" + runTime());
+                        }
+                        else if (last >= 0)
+                        {
+                            // Undone splits: an automatic one was probably too early
+                            for (int back = last - 1; back >= index; back--)
+                            {
+                                string[] note;
+                                if (!notes.TryGetValue(back, out note)) continue;
+                                if (note[0] == "automatic") undone.Add((back + 1) + " \"" + note[1] + "\"" + note[2]);
+                                notes.Remove(back);
+                            }
+                            vars.runWritten = false;
+                        }
+                        if (last < 0 || index < 0 || otherRun)
+                        {
+                            notes.Clear();
+                            undone.Clear();
+                            vars.runWritten = false;
+                            vars.runPause = 0.0;
+                            windowTimes[3] = 0;
+                        }
+                        vars.runAttempt = attempt;
                         if (index < 0) vars.cooldownUntil = DateTime.MinValue;
                         vars.fired = false;
+                        vars.firedText = "";
                         vars.rangeText = "";
                         vars.step = 0;
                         vars.armed = false;
@@ -1982,6 +2118,7 @@ update
                         {
                             double pause = (DateTime.Now - (DateTime)vars.lastCheckAt).TotalSeconds;
                             vars.longestPause = Math.Max((double)vars.longestPause, pause);
+                            vars.runPause = Math.Max((double)vars.runPause, pause);
                             if (pause >= 1.5 && DateTime.Now >= (DateTime)vars.nextPauseWarning)
                             {
                                 vars.Log(string.Format("Warning: no check for {0:0.0} s (LiveSplit or the PC was busy), a split can be missed", pause));
@@ -2070,10 +2207,38 @@ update
                         }
                     }
 
+                    // Setup check: one line in the log when everything is ready, otherwise what to look at. Written again
+                    // only when the result changes. The argument is the problem of the picture, "" for none
+                    Action<string, string> setupCheck = (pictureSize, pictureProblem) =>
+                    {
+                        var points = new System.Collections.Generic.List<string>();
+                        if (pictureProblem != "") points.Add(pictureProblem);
+                        int withRule = 0;
+                        foreach (int mapped in (int[])vars.ruleMap) if (mapped >= 0) withRule++;
+                        if (withRule == 0) points.Add("no split name fits a rule: check the split names and the Run Category");
+                        int missing = ((System.Collections.Generic.List<string>)vars.missingImages).Count;
+                        if (missing > 0) points.Add(missing + " image(s) missing, see \"Missing image\" above: copy the whole oot26_images folder of the ZIP");
+                        if (!(bool)vars.optStart) points.Add("\"Start\" is off in the settings: the timer is started by hand");
+                        if (!(bool)vars.optSplit) points.Add("\"Split\" is off in the settings: all splits are made by hand");
+                        string result = points.Count == 0
+                            ? string.Format("Setup check: OK, game picture {0}, {1} of {2} splits with a rule", pictureSize, withRule, timer.Run.Count)
+                            : "Setup check: " + points.Count + " point(s) to look at\n" + string.Join("\n", points.ToArray());
+                        if (result != (string)vars.setupText)
+                        {
+                            vars.setupText = result;
+                            string[] lines = result.Split('\n');
+                            for (int n = 0; n < lines.Length; n++) vars.Log((n == 0 ? "" : "  - ") + lines[n]);
+                        }
+                    };
+                    if ((DateTime)vars.pictureAt == DateTime.MinValue) vars.pictureAt = DateTime.Now;
+
                     using (System.Drawing.Bitmap shot = vars.Grab())
                     {
                         if (shot == null)
                         {
+                            // A single missing picture is no problem
+                            if (report && DateTime.Now - (DateTime)vars.pictureAt >= TimeSpan.FromSeconds(5))
+                                setupCheck("", "no game picture for 5 s: see the lines about the capture above");
                             // Not set up, window closed or minimized: say why once, and again when the reason changes
                             string why = vars.CaptureProblem();
                             if (why == null) why = "Nothing captured";
@@ -2097,6 +2262,52 @@ update
                         }
 
                         byte[] live = vars.Shrink(shot);
+                        vars.pictureAt = DateTime.Now;
+
+                        // Setup check, once per second
+                        if (report)
+                        {
+                            int darkest = 255, brightest = 0;
+                            long sum = 0;
+                            int[] edge = new int[4];   // brightest pixel at the left, right, upper and lower edge
+                            for (int y = 0; y < 36; y++)
+                                for (int x = 0; x < 64; x++)
+                                {
+                                    int p = (y * 64 + x) * 4;
+                                    int value = (live[p] + live[p + 1] + live[p + 2]) / 3;
+                                    darkest = Math.Min(darkest, value);
+                                    brightest = Math.Max(brightest, value);
+                                    sum += value;
+                                    if (x == 0) edge[0] = Math.Max(edge[0], value);
+                                    if (x == 63) edge[1] = Math.Max(edge[1], value);
+                                    if (y == 0) edge[2] = Math.Max(edge[2], value);
+                                    if (y == 35) edge[3] = Math.Max(edge[3], value);
+                                }
+                            // Black borders: an edge that stays black in 90 bright pictures of a run. The area then shows more
+                            // than the game, and all pictures are compared a bit shifted
+                            int[] edges = vars.edges;
+                            if (running && sum / (64 * 36) >= 30)
+                            {
+                                for (int e = 0; e < 4; e++) edges[e] = Math.Max(edges[e], edge[e]);
+                                vars.edgeCount = (int)vars.edgeCount + 1;
+                            }
+                            string border = "";
+                            if ((int)vars.edgeCount >= 90)
+                                for (int e = 0; e < 4; e++)
+                                    if (edges[e] <= 20) border += (border == "" ? "" : ", ") + new string[] { "left", "right", "top", "bottom" }[e];
+
+                            bool flat = brightest - darkest <= 6;
+                            if (!flat) vars.flatSince = DateTime.MinValue;
+                            else if ((DateTime)vars.flatSince == DateTime.MinValue) vars.flatSince = DateTime.Now;
+                            string pictureSize = shot.Width + "x" + shot.Height;
+                            if (!flat)
+                                setupCheck(pictureSize, border != "" ? "the picture has a black border (" + border + "): check the area in region.txt with _current.png"
+                                    : Math.Abs((double)shot.Width / shot.Height - 16.0 / 9.0) > 0.09 ? "the picture is " + pictureSize + ", not 16:9: it may include borders" : "");
+                            // Loading screens are black too, so only a longer time counts
+                            else if (DateTime.Now - (DateTime)vars.flatSince >= TimeSpan.FromSeconds(running ? 30 : 10))
+                                setupCheck(pictureSize, "the picture is only " + (brightest <= 20 ? "black" : "one colour")
+                                    + ": console off, wrong card or area, or a protected picture");
+                        }
 
                         // Black level check: how dark does a black screen get on this capture? Only evenly dark pictures
                         // count (98 % of the pixels alike), so a night scene is not taken for a black screen
@@ -2628,6 +2839,7 @@ update
                             bool isBlue = false;
                             string blueDetail = "";
                             double best = 0;
+                            double bestNeeds = 0;   // threshold of the picture with that value
                             foreach (string alt in rule[step])
                             {
                                 if (alt == "blue")
@@ -2696,7 +2908,11 @@ update
                                 {
                                     if (!refs.ContainsKey(alt)) continue;
                                     double score = imageScore(alt);
-                                    if (score > best) best = score;
+                                    if (score > best)
+                                    {
+                                        best = score;
+                                        bestNeeds = thresholds[alt];
+                                    }
                                     if (score >= thresholds[alt]) matched = true;
                                 }
                             }
@@ -2725,9 +2941,11 @@ update
                                 vars.rangeText = rangeText;
                                 vars.low = best;
                                 vars.high = best;
+                                vars.needs = bestNeeds;
                             }
                             else
                             {
+                                if (best > (double)vars.high) vars.needs = bestNeeds;
                                 vars.low = Math.Min((double)vars.low, best);
                                 vars.high = Math.Max((double)vars.high, best);
                             }
@@ -2747,6 +2965,8 @@ update
                                     fire = true;
                                     vars.Act("split", index);
                                     vars.fired = true;
+                                    vars.firedText = string.Format("{0} {1:0.00}{2}", isBlue ? "blue" : isBrightness ? "brightness"
+                                        : bestNeeds > 0 ? "similarity" : "value", best, bestNeeds > 0 ? string.Format(", needs {0:0.00}", bestNeeds) : "");
                                     vars.cooldownUntil = DateTime.Now.AddSeconds(3);
                                 }
                                 else
@@ -2767,13 +2987,17 @@ update
                             }
                             if (!fire && other.Length > 0)
                             {
-                                double otherBest = 0;
+                                double otherBest = 0, otherNeeds = 0;
                                 bool seen = false;
                                 foreach (string name in other)
                                 {
                                     if (!refs.ContainsKey(name)) continue;
                                     double score = imageScore(name);
-                                    if (score > otherBest) otherBest = score;
+                                    if (score > otherBest)
+                                    {
+                                        otherBest = score;
+                                        otherNeeds = thresholds[name];
+                                    }
                                     if (score >= thresholds[name]) seen = true;
                                 }
                                 if (!seen)
@@ -2790,6 +3014,7 @@ update
                                         vars.elseArmed = false;
                                         vars.Act("split", index);
                                         vars.fired = true;
+                                        vars.firedText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", otherBest, otherNeeds);
                                         vars.cooldownUntil = DateTime.Now.AddSeconds(3);
                                         vars.Log(string.Format("Split {0}, second way: similarity {1:0.00} -> SPLIT{2}",
                                             index + 1, otherBest, runTime()));
@@ -2811,10 +3036,26 @@ update
                     vars.checkCount = (int)vars.checkCount + 1;
                     if (DateTime.Now >= (DateTime)vars.nextPerformance)
                     {
+                        // The LiveSplit window: normal are about 50 updates per second. A standstill is a lag of the timer
+                        // display, the checks go on in their own thread
+                        TimeSpan cpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime;
+                        double windowSeconds = Math.Max(1, (DateTime.Now - (DateTime)vars.windowSince).TotalSeconds);
+                        double standstill = windowTimes[1] / 1000.0;
                         if (running || debug)
+                        {
                             vars.Log(string.Format("Performance: {0} checks, average {1:0} ms, slowest {2:0} ms, longest pause {3:0.0} s",
                                 (int)vars.checkCount, (double)vars.checkTime / (int)vars.checkCount, (double)vars.checkMax,
                                 (double)vars.longestPause));
+                            vars.Log(string.Format("LiveSplit window: {0:0} updates per second, longest standstill {1:0.00} s, processor {2:0} % of one core",
+                                windowTimes[2] / windowSeconds, standstill,
+                                (cpu - (TimeSpan)vars.windowCpu).TotalSeconds / windowSeconds * 100));
+                            if (standstill >= 0.5)
+                                vars.Log(string.Format("Warning: the LiveSplit window stood still for {0:0.0} s, the timer display lagged", standstill));
+                        }
+                        windowTimes[1] = 0;
+                        windowTimes[2] = 0;
+                        vars.windowSince = DateTime.Now;
+                        vars.windowCpu = cpu;
                         // Normal are about 500 checks per minute
                         if (running && (int)vars.checkCount < 300)
                             vars.Log("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
@@ -2845,7 +3086,8 @@ update
         vars.Check = check;
     }
 
-    lock (gate)
+    if (!System.Threading.Monitor.TryEnter(gate)) return false;
+    try
     {
         try
         {
@@ -2902,6 +3144,7 @@ update
         }
         catch (Exception) { }
     }
+    finally { System.Threading.Monitor.Exit(gate); }
     if (!(bool)vars.optBackground || (bool)vars.noThread)
     {
         bool busy;

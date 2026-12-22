@@ -3,6 +3,19 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## Unreleased (after v2.10.0)
+
+- Fix: the LiveSplit window stuttered while the script was loaded (all versions with checks in their own thread). The
+  window waited for every running picture check, about ten times a second for up to 50 ms. It no longer waits. Measured in
+  the script engine: updates over 10 ms went from 115 to 1 in 12 seconds. The picture checks are unchanged. A layout
+  that takes long to draw can still make the window lag; that is not caused by the script.
+- Log: a run summary when the run ends or is reset: which splits were automatic, by hand or skipped, with time, value and
+  the value needed (`almost` = up to 0.05 below it), and automatic splits that were undone.
+- Log: a setup check after loading, `Setup check: OK` or a list of points to look at: no picture, only black, not 16:9,
+  black border, missing images, no split name fits, "Start" or "Split" switched off. Written again when the result changes.
+- Log: a second line per minute, `LiveSplit window: ... updates per second, longest standstill ... s, processor ... % of
+  one core`, and a warning if the window stood still for half a second or more. It shows whether LiveSplit itself lagged.
+
 ## v2.10.0 – Category and Route Update (2026-12-22)
 
 - Fix, Any% Fire Temple: the split never came in a real Any% run. The rule waited for the blue glow of the ocarina when

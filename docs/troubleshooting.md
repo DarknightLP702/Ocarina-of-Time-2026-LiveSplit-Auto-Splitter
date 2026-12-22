@@ -7,17 +7,34 @@ detection data is kept as `log_previous.txt`.
 | Line | Meaning |
 |---|---|
 | `Version 2.10.0: script starting` | the script was loaded |
+| `Setup check: OK, game picture 1920x1080, 21 of 21 splits with a rule` | ready. Otherwise the lines below it say what to look at |
 | `Rules: categories/any.txt (Run Category "Any%")` | which rule file is used and why |
 | `Split 3 "Letter": rule "wachter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
+| `Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, ...` | written when the run ends or is reset, with one line per split (see below) |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
 | `Black level ...` | how dark black screens get on your capture; `black` steps count from that level |
 | `Warning: no check for 5.0 s` / `far fewer checks than normal` | LiveSplit or the PC was busy, splits can be missed |
+| `LiveSplit window: 55 updates per second, longest standstill 0.05 s, ...` | how smooth the LiveSplit window itself ran in the last minute |
+| `Warning: the LiveSplit window stood still for 0.7 s` | the timer display lagged; the picture checks go on. A lower refresh rate in the LiveSplit settings or a simpler layout can help |
 | `Capture device opened: ... (card set to 1920x1080 YUY2 30 fps)` | the card is read directly, in this picture |
 | `Capture device not available (...)` | the card could not be read, see [below](#the-capture-card-is-not-used-capture-device-not-available) |
 | `Warning: oot26_capture.dll is older than the script` | only the `.asl` was updated: copy `oot26_capture.dll` from the same ZIP |
 | `Warning: 125,56,1669,933 is the example area of region.txt` | the card failed and the fallback area is still the Elgato example: set your own area |
+
+## Reading the run summary
+```
+Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, 21 splits in the list
+  1 "Kokiri Sword (Start)" at 0:04:10: automatic, similarity 0.92, needs 0.85
+  2 "Escape" at 0:09:51: by hand, step 1/1 similarity, highest 0.81, needs 0.85 (almost)
+```
+- **automatic:** the value at the moment of the split. It can be just above the needed one, because the split comes as
+  soon as it is reached.
+- **by hand ... (almost):** the picture came close. Your own picture of that moment or a slightly lower threshold helps.
+- **by hand ... (reached, but too short or already there when the step began):** the picture was good enough, but the
+  rule did not count it.
+- **Automatic splits that were undone:** you used Undo after them, so they probably came too early.
 
 ## The timer does not start
 Tick **Debug mode**, open the save prompt with Start highlighted and look at the log. Every second it shows a line like:
