@@ -55,7 +55,10 @@ hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 # lower right within 90 seconds (live recording 2026-12-21: Bolero 87 s, loading 115 s). The glow picture looks at Link's hands only
 # (other songs glow the same, but other places; most similar scene of 28 recordings: 0.78). The triforce lights up piece by piece, so its
 # threshold is low; it only shows on loading screens, and the Bolero step has to come first.
-feuertempel | firetemple = BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90
+# The glow only exists with the Ocarina of Time. Any% still plays the brown Fairy Ocarina, which does not glow (live run 2026-12-21:
+# no split). BoleroFairy is Link holding it right after the song (own run 0.99, blue ocarina 0.86, 37 other videos 0.57 at most).
+# Second way, if the Bolero was not seen: the big area name "Fire Temple" / "Feuertempel" (English and German, some seconds later).
+feuertempel | firetemple = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
 # Item pictures look alike (Link holds the item up): thresholds set between the real moment and the most similar
 # other scene of a whole recorded run (2026-12-09)
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85

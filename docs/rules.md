@@ -9,7 +9,7 @@ The same split name means different moments in different categories, so one file
 | Split name | Any% | All Dungeons / 100% |
 |---|---|---|
 | Shadow Temple | entering the temple (area name, then the fade) | end of the temple (white screen after Bongo Bongo) |
-| Fire Temple | Bolero of Fire learned (blue glowing ocarina), then the loading screen with the small triforce | end of the temple (white screen after Volvagia) |
+| Fire Temple | Bolero of Fire learned (Fairy Ocarina or blue Ocarina of Time), then the loading screen with the small triforce; or the area name "Fire Temple" (English and German) | end of the temple (white screen after Volvagia) |
 
 The files also differ in the order of the route, which decides names like "Escape" (forest escape early, tower
 collapse late). Splits without a rule are split by hand; they do not move the other rules.
@@ -18,21 +18,22 @@ collapse late). Splits without a rule are split by hand; they do not move the ot
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a category in `categories/`. Case, symbols, the
    word order, the word "All" and one typo do not matter: `Any%`, `Glitchless Any%` = `Any% Glitchless`,
    `Child Dungeons` = `All Child Dungeons`, `All Dungeons`, `100%`.
-2. If that category has several **routes** (see below), the route is picked like this: the variable `Route` of your
-   splits if you set one, else the route whose rules fit most of your split names in their order. On a tie the
-   standard route wins.
-3. No Run Category fits: the file that fits most of your split names, if that is at least two thirds of them and
-   five or more. On a tie the file wins that uses the bigger share of its own rules, so an All Dungeons list gets the
-   All Dungeons file and not the bigger Glitchless file. Setting the Run Category is still the safest way.
+2. If that category has several **routes** (see below), the best fitting route is used.
+3. No Run Category fits: the best fitting file of all, if it fits at least two thirds of your split names and five or
+   more. Setting the Run Category is still the safest way.
 4. Else `splits.txt`.
+
+"Best fitting" means: most of your split names get a rule. On a tie the file wins that uses the bigger share of its own
+rules, so an All Dungeons list gets the All Dungeons file and not the bigger Glitchless file; then the standard route.
 
 ## Routes
 A category can have more than one route, each in its own file: the standard route is `<category>.txt`, every other
-route `<category>--<route>.txt`, for example `any.txt` and `any--spirit-before-forest.txt`. A route is picked by:
-- the Run Category with the route in it, for example `Any% Spirit before Forest`, or
-- the variable `Route` in your splits (Edit Splits > Variables; for example `Route` = `spirit-before-forest`,
-  `standard` for the standard route), or
+route `<category>--<route>.txt`, for example `any.txt` and `any--forest-escape.txt`. A route is picked by:
+- the Run Category with the route in it, for example `Any% Forest Escape` (the safest way), or
 - by itself: the route whose rules fit your split names best.
+
+The script also reads a variable `Route` in the split file (`forest-escape`, `standard`), but LiveSplit deletes
+variables that speedrun.com does not know when it loads the splits, so do not rely on it.
 
 The log line `Rules:` names the file and why. If you changed `splits.txt` for your Any% run, move your changes to
 `categories/any.txt`: `splits.txt` is not read when a category file is used.

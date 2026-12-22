@@ -1,6 +1,6 @@
 # Any%, route "Forest Escape" (the current route of the Any% route sheet, tab "[CURRENT] Forest Escape", 2026-12-21).
-# Since 2.10.0. Used when the Run Category is "Any%" and your split names fit this route better than the standard
-# route (any.txt), when the Run Category is "Any% Forest Escape", or with the split variable Route = forest-escape.
+# Since 2.10.0. Used when the Run Category is "Any% Forest Escape", or when it is "Any%" and your split names fit this
+# route better than the standard route (any.txt).
 # The rule format is explained at the top of any.txt.
 #
 # Differences to the standard route (any.txt): no Zelda's Letter, Saria's Song, Goron Bracelet, Bomb Bag, Din's Fire,
@@ -14,8 +14,9 @@ schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct
 bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = warpblue, white<3
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 # Fire Temple: the big area name "Fire Temple" / "Feuertempel" when you enter it the first time (English and German;
-# own recordings 0.93 and 0.94, 34 other recordings 0.46 at most).
-feuertempel | firetemple = FireTempleBannerBig:0.75
+# own recordings 0.93 and 0.94, 34 other recordings 0.46 at most). The way with the Bolero of Fire is the one of any.txt:
+# a short list of the standard route can fit this file too.
+feuertempel | firetemple = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
 silvergauntlets | silvergauntlet | silbergauntlets | silber = SilverGauntletsOwn:0.85
 schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88

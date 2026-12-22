@@ -3,35 +3,36 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
-## v2.10.0 – Category and Route Update (in progress, not released)
+## v2.10.0 – Category and Route Update (2026-12-22)
 
-- Routes: a category can have several rule files, `<category>.txt` (standard route) and `<category>--<route>.txt`
-  (for example `any--spirit-before-forest.txt`). The route comes from the Run Category ("Any% Spirit before Forest"),
-  from the variable `Route` of the splits (LiveSplit: Edit Splits > Variables, `standard` = standard route) or by
-  itself: the route whose rules fit most split names in their order, the standard route on a tie. An unknown
-  `Route` value is logged and the best fitting route is used. The `Rules:` log line names the route.
-- Category choice by split names (no Run Category): on a tie the file with the higher share of its own rules used
-  wins, instead of the old rule that All Dungeons and 100% needed three names more. All Dungeons names without a Run
-  Category now get `all-dungeons.txt` (before `glitchless-any.txt`), 100% names `100.txt` (29 of 34 instead of 28 with
-  the Glitchless file).
-- Category test: new cases with a test route (two routes, one more split, route in the Run Category, `Route`
-  variable, `standard`, unknown route, no category). All earlier cases give the same file and counts as before, except
-  the two fixed ones above. Engine test (own thread on and off) fine.
+- Fix, Any% Fire Temple: the split never came in a real Any% run. The rule waited for the blue glow of the ocarina when
+  the Bolero of Fire is learned, but only the Ocarina of Time glows and Any% still plays the brown Fairy Ocarina. New
+  picture `BoleroFairy.png` (Link right after the song, area 600,60,500,560, threshold 0.80: own run 0.99, blue ocarina
+  0.86, 37 other videos 0.57 at most). Second way if the Bolero was not seen: the area name "Fire Temple" /
+  "Feuertempel", about 9 seconds later. Checked with a replay of the live run of 2026-12-21, in which the other 20
+  splits came by themselves, and of the older recording with the blue ocarina. Not yet confirmed in a new run.
+- Routes: a category can have several rule files, `<category>.txt` (standard route) and `<category>--<route>.txt` (for
+  example `any--forest-escape.txt`). The route comes from the Run Category ("Any% Forest Escape") or by itself: the file
+  that fits most split names, on a tie the one with the higher share of its own rules used, then the standard route. The
+  `Rules:` log line names the route. A variable `Route` in the split file is read too, but LiveSplit deletes variables
+  that speedrun.com does not know, so the shipped split file does not use it.
 - First route: Any% "Forest Escape" (the current route of the Any% route sheet), `categories/any--forest-escape.txt`
-  and `splits/any-forest-escape.lss` (15 splits, Route variable set). It has no Bolero of Fire, so its Fire Temple
-  split uses the new area-name picture `FireTempleBannerBig.png` (big frame of the first visit, `en/` and `de/`, area
-  609,734,461,95, wider than the graveyard banner for "Feuertempel"; threshold 0.75: own recordings 0.93 (English) and
-  0.94 (German), 34 other recordings 0.46 at most; replay splits at the area name in both languages). Every picture whose name ends in `Banner` or
-  `BannerBig` now counts as a picture with text (language folders). Bongo Bongo and Twinrova use the boss warp rule;
-  not checked for this route (blue warp banc storage, Minuet after Twinrova). The standard Any% list keeps `any.txt`.
-
-## Next version – Credits Fix (not released; a 2.9.1 release was withdrawn on 2026-12-21)
-
-- README credits corrected: only `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `4`, `GoronBracelet`, `PotionBottle`,
+  and `splits/any-forest-escape.lss` (15 splits). It has no Bolero of Fire, so its Fire Temple split uses the new
+  area-name picture `FireTempleBannerBig.png` (big frame of the first visit, only `en/` and `de/`, area 609,734,461,95;
+  threshold 0.75: own recordings 0.93 (English) and 0.94 (German), 34 other recordings 0.46 at most; replay splits at
+  the area name in both languages). In other languages this split stays manual. In LiveSplit the route file, the timer
+  start and the Kokiri Sword split worked (2026-12-22); a whole run is still to be done, also for Bongo Bongo (blue warp
+  banc storage) and Twinrova (Minuet after the fight).
+- Category choice by split names (no Run Category): the share of the own rules decides a tie, instead of the old rule
+  that All Dungeons and 100% needed three names more. All Dungeons names without a Run Category now get
+  `all-dungeons.txt` (before `glitchless-any.txt`), 100% names `100.txt` (29 of 34 instead of 28 with the Glitchless file).
+- Every picture whose name ends in `Banner` or `BannerBig` counts as a picture with text (language folders). If a rule
+  names one that is in no language folder, the log now says `Missing image`.
+- Credits corrected (README): only `BombBag`, `DinsFire`, `ForestEscapeDummy1` to `4`, `GoronBracelet`, `PotionBottle`,
   `SariasSong`, `Slingshot` and `ZeldasLetter` come from AutoSplit-rs (checked against every version of its files);
   `GanonDoor` is made from its screenshot and mask. `FairyBow`, `Ganon`, `GoldenGauntlets`, `Hookshot`, `HoverBoots`,
   `MegatonHammer`, the four `MirrorShield` pictures and `TrialsDummy` were wrongly listed as AutoSplit-rs pictures
-  since 1.3.3; they come from the project owner. Pictures unchanged.
+  since 1.3.3; they come from the project owner. Pictures unchanged. (This was version 2.9.1, withdrawn on 2026-12-21.)
 
 ## v2.9.0 – Glitchless and Language Update (2026-12-21)
 
@@ -643,7 +644,7 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.8.1 | Released: forest escape log shows all blue values |
 | 2.8.2 | Released: capture cards that refuse 1920x1080 are tried with less data (issue #4), warnings for an old DLL and the example area |
 | 2.9.0 | Released: game languages (en, de, fr, es, es-419, it, ja, pt), all Glitchless Any% splits automatic, boss warp and Ganondorf checks, own log folder |
-| 2.10.0 | Category detection reworked, several routes per category supported (in progress) |
+| 2.10.0 | Released: several routes per category, Any% Forest Escape route, category choice by split names reworked, Any% Fire Temple fix |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
 | 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |

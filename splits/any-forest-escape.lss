@@ -8,9 +8,7 @@
     <Run id="" />
     <Platform usesEmulator="False"></Platform>
     <Region></Region>
-    <Variables>
-      <Variable name="Route">forest-escape</Variable>
-    </Variables>
+    <Variables />
   </Metadata>
   <Offset>00:00:00</Offset>
   <AttemptCount>0</AttemptCount>
