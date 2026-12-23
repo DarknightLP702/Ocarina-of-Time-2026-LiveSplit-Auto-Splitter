@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 2.10.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.0.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -27,14 +27,20 @@ state("LiveSplit") {}
 
 startup
 {
-    settings.Add("preview", false, "Save preview image _current.png (for setup only)");
-    settings.Add("debug", false, "Debug mode: log start button, Game Over and brightness values every second");
-    settings.Add("english", false, "English game text only (off: all game languages with pictures are recognised automatically)");
+    // LiveSplit cuts long texts off, so the explanation is in the tooltip. A group that is off switches its settings off too
+    settings.Add("background", true, "Check the pictures in an own thread (recommended)");
+    settings.SetToolTip("background", "No missed splits while LiveSplit is busy");
     settings.Add("autoreset", false, "Reset the timer 10 seconds after a finished run");
-    settings.Add("background", true, "Check the pictures in an own thread (recommended: no missed splits while LiveSplit is busy)");
-    settings.Add("widestart", false, "Start button: also look for it a bit shifted, smaller or larger (for captures that crop or shrink the picture)");
+    settings.Add("detection", true, "Detection");
+    settings.Add("widestart", false, "Look for the Start button in a wider area", "detection");
+    settings.SetToolTip("widestart", "Also a bit shifted, smaller or larger, for captures that crop or shrink the picture");
+    settings.Add("setup", true, "Setup and help");
+    settings.Add("preview", false, "Save preview image", "setup");
+    settings.SetToolTip("preview", "_current.png and _start_area.png in oot26_logs, only needed for the setup");
+    settings.Add("debug", false, "Debug mode: more values in the log", "setup");
+    settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "2.10.0";   // used for the log and the backup folder
+    string version = "3.0.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -75,11 +81,11 @@ startup
             System.IO.Directory.CreateDirectory(backup);
             int copied = 0;
             var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
-            // Pictures in the language folders (en, fr, es ...); folders with a dash ("es-419") count too
+            // Pictures in the language folders (en, de, fr ...); folders with a dash ("es-419") count too
             foreach (string subFolder in System.IO.Directory.GetDirectories(folder))
             {
                 string subName = System.IO.Path.GetFileName(subFolder).Split('-', '_')[0].ToLowerInvariant();
-                if (System.Array.IndexOf(new string[] { "en", "fr", "es", "it", "nl", "pt", "ru", "ja", "zh", "ko", "pl", "th" }, subName) >= 0)
+                if (System.Array.IndexOf(new string[] { "en", "de", "fr", "es", "it", "nl", "pt", "ru", "ja", "zh", "ko", "pl", "th" }, subName) >= 0)
                     files.AddRange(System.IO.Directory.GetFiles(subFolder));
             }
             string categoryBackup = System.IO.Path.Combine(folder, "categories");
@@ -503,6 +509,9 @@ startup
     Func<System.Drawing.Bitmap> deviceGrab = null;
     DateTime nextDeviceTry = DateTime.MinValue;
     int deviceMisses = 0;
+    DateTime deviceOpenedAt = DateTime.MinValue;
+    int deviceStallWait = 0;     // seconds until a device that stopped is opened again
+    bool deviceWorked = false;   // it has delivered pictures since region.txt was read
     string deviceNote = null;   // why the device is not used
     string deviceNoteLogged = null;   // fallback message as last written to the log
     Action closeDevice = () =>
@@ -517,7 +526,7 @@ startup
         if (deviceOpen == null)
         {
             if (DateTime.Now < nextDeviceTry) return null;
-            nextDeviceTry = DateTime.Now.AddSeconds(10);
+            nextDeviceTry = DateTime.Now.AddSeconds(Math.Max(10, deviceStallWait));
             if (deviceType == null)
             {
                 string dll = System.IO.Path.Combine(baseDir, "oot26_capture.dll");
@@ -535,10 +544,11 @@ startup
                 // Only the .asl replaced after an update: the old DLL still works, but without the newer fixes
                 Version helper = deviceType.Assembly.GetName().Version;
                 log("Capture helper " + helper.ToString(3) + " loaded");
-                if (helper < new Version(2, 4))
-                    log("Warning: oot26_capture.dll is older than the script (needs 2.4.0, from the ZIP of version " + version
+                if (helper < new Version(2, 5))
+                    log("Warning: oot26_capture.dll is older than the script (needs 2.5.0, from the ZIP of version " + version
                         + "). " + (helper < new Version(2, 3) ? "Capture cards that refuse 1920x1080 are not tried with less data. " : "")
-                        + "The OBS Virtual Camera is not used by itself while OBS has the capture card");
+                        + (helper < new Version(2, 4) ? "The OBS Virtual Camera is not used by itself while OBS has the capture card. " : "")
+                        + "A capture card with wrong time stamps can stop delivering pictures");
             }
             var reasons = new System.Collections.Generic.List<string>();
             // "auto" stands for every capture card the helper finds
@@ -614,17 +624,31 @@ startup
                 deviceNote = "Capture device not available (" + string.Join("; ", reasons.ToArray()) + ")";
                 return null;
             }
-            if (early != null) return early;
+            deviceOpenedAt = DateTime.Now;
+            if (early != null)
+            {
+                deviceWorked = true;
+                return early;
+            }
         }
         System.Drawing.Bitmap picture = deviceGrab();
         if (picture != null)
         {
             deviceMisses = 0;
+            deviceWorked = true;
             return picture;
         }
-        // No picture for a second, three times in a row: close and open again later
+        // No picture for a second, three times in a row: close and open again later. At once if it worked for two
+        // minutes, otherwise after 10, 20 and then 40 s: opening a card can disturb other programs that show it
         deviceNote = "The capture device delivers no picture";
-        if (++deviceMisses >= 3) closeDevice();
+        if (++deviceMisses < 3) return null;
+        deviceStallWait = DateTime.Now - deviceOpenedAt > TimeSpan.FromMinutes(2) ? 0
+            : Math.Min(40, Math.Max(10, deviceStallWait * 2));
+        nextDeviceTry = DateTime.Now.AddSeconds(deviceStallWait);
+        System.Reflection.PropertyInfo delivery = deviceType.GetProperty("Delivery");   // since helper 2.5
+        log("Capture device stopped" + (delivery == null ? "" : ": " + delivery.GetValue(deviceOpen, null)) + ". Opened again "
+            + (deviceStallWait == 0 ? "now" : "in " + deviceStallWait + " s"));
+        closeDevice();
         return null;
     };
 
@@ -642,6 +666,8 @@ startup
             nextWindowSearch = DateTime.MinValue;
             closeDevice();
             nextDeviceTry = DateTime.MinValue;
+            deviceStallWait = 0;
+            deviceWorked = false;
         }
         if (areaProblem != null)
         {
@@ -657,7 +683,8 @@ startup
                 deviceNoteLogged = null;
                 return picture;
             }
-            if (areaWindow != null || !areaRect.IsEmpty)
+            // A device that has worked and stops: the example area of the ZIP would only show other windows
+            if (areaWindow != null || !(areaRect.IsEmpty || areaRect == exampleArea && deviceWorked))
             {
                 // A fallback is configured: say once that it is used (without it, the reason goes to captureNote)
                 if (deviceNote != null && deviceNote != deviceNoteLogged)
@@ -705,6 +732,50 @@ startup
             }
             return shot;
         }
+    };
+
+    // Average colour of a part of the picture: red, green, blue
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, double[]> average = (image, area) =>
+    {
+        long[] sum = new long[3];
+        System.Drawing.Imaging.BitmapData data = image.LockBits(area, System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+        try
+        {
+            byte[] row = new byte[area.Width * 3];
+            for (int y = 0; y < area.Height; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row, 0, row.Length);
+                for (int i = 0; i < row.Length; i++) sum[2 - i % 3] += row[i];
+            }
+        }
+        finally { image.UnlockBits(data); }
+        double count = area.Width * area.Height;
+        return new double[] { sum[0] / count, sum[1] / count, sum[2] / count };
+    };
+
+    // A button of the menu: brightness of its upper frame (highlighted 250, plain 90)
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, double> frameLight = (image, button) =>
+    {
+        if (button.X < 0 || button.Y < 0 || button.Right > image.Width || button.Bottom > image.Height) return 0.0;
+        double best = 0;
+        for (int y = 0; y <= button.Height * 16 / 82; y++)
+        {
+            double[] row = average(image, new System.Drawing.Rectangle(button.X + button.Width * 40 / 310, button.Y + y,
+                Math.Max(1, button.Width * 230 / 310), 1));
+            best = Math.Max(best, (row[0] + row[1] + row[2]) / 3);
+        }
+        return best;
+    };
+
+    // Blue in relation to red inside of a button, left and right of the longest word
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, double> insideBlue = (image, button) =>
+    {
+        if (button.X < 0 || button.Y < 0 || button.Right > image.Width || button.Bottom > image.Height) return 0.0;
+        int width = Math.Max(1, button.Width * 26 / 310), top = button.Y + button.Height * 22 / 82, height = Math.Max(1, button.Height * 38 / 82);
+        double[] left = average(image, new System.Drawing.Rectangle(button.X + button.Width * 18 / 310, top, width, height));
+        double[] right = average(image, new System.Drawing.Rectangle(button.X + button.Width * 266 / 310, top, width, height));
+        return (left[2] + right[2]) / Math.Max(1.0, left[0] + right[0]);
     };
 
     // Shrink the image to 64x36, 4 values per pixel: R, G, B, alpha
@@ -948,7 +1019,17 @@ startup
                     string token = alts[m].Trim().ToLowerInvariant();
                     double threshold = 0.80;
                     int colon = token.IndexOf(':');
-                    if (colon > 0)
+                    if (token.StartsWith("warpblue:"))
+                    {
+                        // "warpblue:20": own limit of this rule instead of 55, stays in the word (see warpBlueNeeds)
+                        int needs;
+                        if (!int.TryParse(token.Substring(colon + 1), out needs) || needs < 1 || needs > 255)
+                        {
+                            log(shortName + " line " + lineNumber + ": warpblue needs a whole number from 1 to 255, using 55");
+                            token = "warpblue";
+                        }
+                    }
+                    else if (colon > 0)
                     {
                         double parsed;
                         if (double.TryParse(token.Substring(colon + 1),
@@ -963,7 +1044,7 @@ startup
                     alts[m] = token;
                     if (token == "")
                         log(shortName + " line " + lineNumber + ": empty step, this rule cannot finish");
-                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && token != "warpblue" && token != "warm" && token != "death")
+                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && !token.StartsWith("warpblue") && token != "warm" && token != "death")
                     {
                         if (fileThreshold.ContainsKey(token) && fileThreshold[token] != threshold)
                             log(shortName + " line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
@@ -995,13 +1076,20 @@ startup
         return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner") || lower.EndsWith("bannerbig");
     };
 
+    var missingImages = new System.Collections.Generic.List<string>();   // for the setup check
+    vars.missingImages = missingImages;
+    Action<string> noteMissing = name => { if (!missingImages.Contains(name)) missingImages.Add(name); };
     var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
     foreach (string refName in ruleImages)
     {
         string refFile = System.IO.Path.Combine(folder, refName + ".png");
         if (!System.IO.File.Exists(refFile))
         {
-            if (!isTextPicture(refName)) log("Missing image: " + refName + ".png");   // text pictures: see setLanguage below
+            if (!isTextPicture(refName))   // text pictures: see "Language of the game text" below
+            {
+                log("Missing image: " + refName + ".png");
+                noteMissing(refName);
+            }
             continue;
         }
         using (System.IO.MemoryStream refStream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(refFile)))
@@ -1544,6 +1632,8 @@ startup
     vars.captureLogged = loadProblem;   // capture problem as last written to the log
     vars.FindButton = findButton;
     vars.Shrink = shrink;
+    vars.FrameLight = frameLight;
+    vars.InsideBlue = insideBlue;
     vars.Compare = compare;
     vars.ChooseRules = chooseRules;
     vars.RuleKeys = ruleKeys;
@@ -1591,10 +1681,25 @@ startup
     vars.hits = 0;
     vars.hit = false;
     vars.fired = false;       // the current split was triggered by the script
+    vars.needs = 0.0;         // threshold of the picture with the highest value below, 0 = not a picture
+    vars.firedText = "";      // what triggered the automatic split
+    // Run summary: split index -> { "automatic", "by hand" or "skipped", name, time, detail }
+    vars.runNotes = new System.Collections.Generic.SortedDictionary<int, string[]>();
+    vars.runUndone = new System.Collections.Generic.List<string>();   // automatic splits that were undone
+    vars.runAttempt = 0;      // attempt counter of LiveSplit when the run began
+    vars.runWritten = false;  // the summary of this run is in the log
+    vars.runPause = 0.0;      // longest pause between two checks in this run
+    // Setup check
+    vars.setupText = "";                      // result as last written to the log
+    vars.pictureAt = DateTime.MinValue;       // last picture of the capture
+    vars.flatSince = DateTime.MinValue;       // the picture has only one colour since
+    vars.edges = new int[4];                  // brightest pixel seen at the left, right, upper and lower edge
+    vars.edgeCount = 0;                       // pictures looked at for it
     vars.rangeText = "";      // step the value range below belongs to, empty = nothing measured
     vars.low = 0.0;
     vars.high = 0.0;
     vars.nextCheck = DateTime.MinValue;
+    vars.nextStartCheck = DateTime.MinValue;
     vars.checkLock = new object();   // the check thread and the update block take turns
     vars.Check = null;               // one check, made in the first update (it needs the timer)
     vars.Act = null;                 // start, split or restart the timer
@@ -1607,6 +1712,10 @@ startup
     vars.checkTime = 0.0;                     // performance: milliseconds spent in checks since the last report
     vars.checkMax = 0.0;
     vars.checkCount = 0;
+    // Window: last update, longest standstill (ms) and updates since the last report, longest standstill of the run
+    vars.windowTimes = new int[] { Environment.TickCount, 0, 0, 0 };
+    vars.windowSince = DateTime.Now;          // start of the current report, and the processor time of LiveSplit then
+    vars.windowCpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime;
     vars.lastCheckAt = DateTime.MinValue;     // pauses between checks while the timer runs
     vars.longestPause = 0.0;
     vars.nextPauseWarning = DateTime.MinValue;
@@ -1639,7 +1748,11 @@ startup
             vars.deathRef = shrink(deathImage);
         }
     }
-    else log("Missing image: GameOver.png (death protection off)");
+    else
+    {
+        log("Missing image: GameOver.png (death protection off)");
+        noteMissing("GameOver");
+    }
     vars.deathRoi = new System.Drawing.Rectangle(420, 260, 835, 200);
     vars.deathState = 0;      // 0 = alive, 1 = Game Over screen seen, 2 = loading screen after it
     vars.deathHits = 0;
@@ -1650,7 +1763,12 @@ startup
     vars.startWordRef = null;
     vars.startSize = new System.Drawing.Size(310, 82);   // size of start.png
     vars.startHit = false;
-    vars.startHits = 0;
+    // Menu with the Start button: when it was seen last (MinValue = not open), the last check with the highlight on Start,
+    // since when that is gone again, and whether this menu was counted already
+    vars.menuSeen = DateTime.MinValue;
+    vars.startLitAt = DateTime.MinValue;
+    vars.startPlainSince = DateTime.MinValue;
+    vars.startPressed = false;
     vars.restartPending = false;
     vars.restartAfterReset = false;
     vars.endedSince = DateTime.MinValue;
@@ -1658,15 +1776,14 @@ startup
     vars.startRoi = new System.Drawing.Rectangle(680, 525, 310, 82);
     // Place where the wider search found the button (setting "widestart"), also in a 1669x933 picture; empty = none
     vars.startPlace = System.Drawing.Rectangle.Empty;
-    vars.startSeenAt = System.Drawing.Rectangle.Empty;   // where the Start button was seen at the last hit
+    vars.startSeenAt = System.Drawing.Rectangle.Empty;   // where the Start button was seen last
     vars.nextStartSearch = DateTime.MinValue;
 
     // Language of the game text. Pictures with text are in a folder per language (oot26_images/en, /de, /fr, /es ...)
     // under the same name. English is the base: its picture is the main one, the others are kept as more pictures.
-    // Automatic (default): all are compared and the best one counts. While "English game text only" is enabled, the
-    // English picture replaces the others and the other languages are left out. Without a picture in the English folder
-    // the next language that has one takes its place. A picture next to the images (the place of the German pictures
-    // before 2.9.0) still counts as German when de/ has none
+    // All are compared and the best one counts. Without a picture in the English folder the next language that has one
+    // takes its place. A picture next to the images (the place of the German pictures before 2.9.0) still counts as
+    // German when de/ has none
     string englishPictures = System.IO.Path.Combine(folder, "en");
     // Folder name -> language name for the log. Only these folders count; "es-419" or "pt_br" style names count as their
     // first part ("Spanish (es-419)"), so two versions of one language can sit next to each other
@@ -1704,7 +1821,6 @@ startup
         languageFolders.Insert(englishFirst ? 1 : 0, germanEntry);
         break;
     }
-    vars.LanguageFolders = languageFolders;
     Func<string, byte[]> load = file =>
     {
         using (System.IO.MemoryStream stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
@@ -1724,7 +1840,7 @@ startup
             return shrink(middle);
         }
     };
-    // Pictures of the other languages in automatic mode: picture name -> list of { language, picture }
+    // Pictures of the other languages: picture name -> list of { language, picture }
     var otherRefs = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object[]>>();
     vars.OtherRefs = otherRefs;
     var deathOthers = new System.Collections.Generic.List<object[]>();   // { language, Game Over picture }
@@ -1732,91 +1848,79 @@ startup
     var startOthers = new System.Collections.Generic.List<object[]>();   // { language, button, word in the middle }
     vars.StartOthers = startOthers;
     var mainOf = new System.Collections.Generic.Dictionary<string, string>();   // picture name -> language of its main picture
-    vars.MainOf = mainOf;
-    Action<bool> setLanguage = englishOnly =>
+    var available = new System.Collections.Generic.List<string>();
+    // The picture to use as the main one; the ones of other languages are kept as more pictures
+    Func<string, string> pickLanguage = name =>
     {
-        var available = new System.Collections.Generic.List<string>();
-        otherRefs.Clear();
-        deathOthers.Clear();
-        startOthers.Clear();
-        mainOf.Clear();
-        // The picture to use as the main one; in automatic mode the ones of other languages are kept as more pictures
-        Func<string, string> pick = name =>
+        string legacy = System.IO.Path.Combine(folder, name + ".png");   // where the German pictures were before 2.9.0
+        string germanFile = System.IO.Path.Combine(folder, "de", name + ".png");
+        // { file, language }: English, German, ... in the order of the language folders; the old place counts as German
+        var candidates = new System.Collections.Generic.List<string[]>();
+        foreach (string[] language in languageFolders)
+            candidates.Add(new string[] { System.IO.Path.Combine(language[0], name + ".png"), language[1], System.IO.Path.GetFileName(language[0]) + "/" + name });
+        // Pictures without text (items ...) are the same in every language: the one next to the images is the main one
+        if (!isTextPicture(name)) candidates.Insert(0, new string[] { legacy, "", "" });
+        else if (!System.IO.File.Exists(germanFile))
         {
-            string legacy = System.IO.Path.Combine(folder, name + ".png");   // where the German pictures were before 2.9.0
-            string english = System.IO.Path.Combine(englishPictures, name + ".png");
-            string germanFile = System.IO.Path.Combine(folder, "de", name + ".png");
-            if (englishOnly)
-            {
-                if (System.IO.File.Exists(english))
-                {
-                    available.Add("en/" + name);
-                    mainOf[name] = "English";
-                    return english;
-                }
-                mainOf[name] = "German";
-                return System.IO.File.Exists(germanFile) ? germanFile : legacy;
-            }
-            // { file, language }: English, German, ... in the order of the language folders; the old place counts as German
-            var candidates = new System.Collections.Generic.List<string[]>();
-            foreach (string[] language in languageFolders)
-                candidates.Add(new string[] { System.IO.Path.Combine(language[0], name + ".png"), language[1], System.IO.Path.GetFileName(language[0]) + "/" + name });
-            // Pictures without text (items ...) are the same in every language: the one next to the images is the main one
-            if (!isTextPicture(name)) candidates.Insert(0, new string[] { legacy, "", "" });
-            else if (!System.IO.File.Exists(germanFile))
-            {
-                bool englishFirst = languageFolders.Count > 0 && System.IO.Path.GetFileName(languageFolders[0][0]).Equals("en", StringComparison.OrdinalIgnoreCase);
-                candidates.Insert(englishFirst ? 1 : 0, new string[] { legacy, "German", name });
-            }
-            string main = "";
-            foreach (string[] candidate in candidates)
-            {
-                if (!System.IO.File.Exists(candidate[0])) continue;
-                if (candidate[2] != "") available.Add(candidate[2]);
-                if (main == "")
-                {
-                    main = candidate[0];   // the first language with a picture is the main one
-                    mainOf[name] = candidate[1];
-                    continue;
-                }
-                if (name == "GameOver") deathOthers.Add(new object[] { candidate[1], load(candidate[0]) });
-                else if (name == "start") startOthers.Add(new object[] { candidate[1], load(candidate[0]), loadWord(candidate[0]) });
-                else
-                {
-                    if (!otherRefs.ContainsKey(name)) otherRefs[name] = new System.Collections.Generic.List<object[]>();
-                    otherRefs[name].Add(new object[] { candidate[1], load(candidate[0]) });
-                }
-            }
-            return main == "" ? legacy : main;
-        };
-        foreach (string refName in ruleImages)
+            bool englishFirst = languageFolders.Count > 0 && System.IO.Path.GetFileName(languageFolders[0][0]).Equals("en", StringComparison.OrdinalIgnoreCase);
+            candidates.Insert(englishFirst ? 1 : 0, new string[] { legacy, "German", name });
+        }
+        string main = "";
+        foreach (string[] candidate in candidates)
         {
-            string file = pick(refName);
-            if (System.IO.File.Exists(file)) refs[refName] = load(file);
+            if (!System.IO.File.Exists(candidate[0])) continue;
+            if (candidate[2] != "") available.Add(candidate[2]);
+            if (main == "")
+            {
+                main = candidate[0];   // the first language with a picture is the main one
+                mainOf[name] = candidate[1];
+                continue;
+            }
+            if (name == "GameOver") deathOthers.Add(new object[] { candidate[1], load(candidate[0]) });
+            else if (name == "start") startOthers.Add(new object[] { candidate[1], load(candidate[0]), loadWord(candidate[0]) });
             else
             {
-                refs.Remove(refName);
-                if (isTextPicture(refName)) log("Missing image: " + refName + ".png (in no language folder)");
+                if (!otherRefs.ContainsKey(name)) otherRefs[name] = new System.Collections.Generic.List<object[]>();
+                otherRefs[name].Add(new object[] { candidate[1], load(candidate[0]) });
             }
         }
-        string gameOver = pick("GameOver");
-        vars.deathRef = System.IO.File.Exists(gameOver) ? load(gameOver) : null;
-        vars.startPath = pick("start");
-        vars.startRef = null;
-        vars.startWordRef = null;
-        vars.startHits = 0;
-        vars.language = "";   // last recognised language
-        var languageList = new System.Collections.Generic.List<string>();
-        bool germanFolder = false;
-        foreach (string[] language in languageFolders) if (language[1] == "German") germanFolder = true;
-        if (!germanFolder) languageList.Add("German");
-        foreach (string[] language in languageFolders) languageList.Add(language[1]);
-        log("Game text: " + (englishOnly ? "English only" : "automatic (" + string.Join(" / ", languageList.ToArray()) + ")")
-            + ", pictures in language folders: " + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
-        foreach (string textPicture in new string[] { "start", "GraveyardBanner", "TitleConfirm" })
-            if (!System.IO.File.Exists(System.IO.Path.Combine(englishPictures, textPicture + ".png")))
-                log("Missing image: en/" + textPicture + ".png, the picture of another language is the main one");
+        return main == "" ? legacy : main;
     };
+    foreach (string refName in ruleImages)
+    {
+        string file = pickLanguage(refName);
+        if (System.IO.File.Exists(file)) refs[refName] = load(file);
+        else
+        {
+            refs.Remove(refName);
+            if (isTextPicture(refName))
+            {
+                log("Missing image: " + refName + ".png (in no language folder)");
+                noteMissing(refName);
+            }
+        }
+    }
+    string gameOver = pickLanguage("GameOver");
+    vars.deathRef = System.IO.File.Exists(gameOver) ? load(gameOver) : null;
+    vars.startPath = pickLanguage("start");
+    if (!System.IO.File.Exists((string)vars.startPath)) noteMissing("start");
+    vars.startRef = null;
+    vars.startWordRef = null;
+    vars.menuSeen = DateTime.MinValue;
+    vars.startLitAt = DateTime.MinValue;
+    vars.startPlainSince = DateTime.MinValue;
+    vars.startPressed = false;
+    vars.language = "";   // last recognised language
+    var languageList = new System.Collections.Generic.List<string>();
+    bool germanFolder = false;
+    foreach (string[] language in languageFolders) if (language[1] == "German") germanFolder = true;
+    if (!germanFolder) languageList.Add("German");
+    foreach (string[] language in languageFolders) languageList.Add(language[1]);
+    log("Game text: automatic (" + string.Join(" / ", languageList.ToArray()) + "), pictures in language folders: "
+        + (available.Count == 0 ? "none" : string.Join(", ", available.ToArray())));
+    foreach (string textPicture in new string[] { "start", "GraveyardBanner", "TitleConfirm" })
+        if (!System.IO.File.Exists(System.IO.Path.Combine(englishPictures, textPicture + ".png")))
+            log("Missing image: en/" + textPicture + ".png, the picture of another language is the main one");
     // Log the language once a picture matches clearly better in one of them: the value of the main picture
     // against the best of the other languages
     Action<string, double, string, double, double> noteLanguage = (pictureName, mainScore, otherLanguage, otherScore, needed) =>
@@ -1845,10 +1949,7 @@ startup
         return best;
     };
     vars.BestOther = bestOther;
-    vars.SetLanguage = setLanguage;
     vars.NoteLanguage = noteLanguage;
-    vars.english = false;
-    setLanguage(false);
 
     log("Script loaded");
 }
@@ -1858,15 +1959,24 @@ update
     // The checks run in their own thread (setting "background", on by default), so a busy LiveSplit window cannot
     // delay them. Settings can only be read here: the checks use these copies
     object gate = vars.checkLock;   // the check thread and this block never change vars at the same time
-    bool optPreview = settings["preview"], optDebug = settings["debug"], optEnglish = settings["english"];
+    // How long the LiveSplit window stood still, for the log (only this block writes the first value)
+    int[] windowTimes = vars.windowTimes;
+    int windowNow = Environment.TickCount;
+    windowTimes[1] = Math.Max(windowTimes[1], windowNow - windowTimes[0]);
+    windowTimes[3] = Math.Max(windowTimes[3], windowNow - windowTimes[0]);
+    windowTimes[0] = windowNow;
+    windowTimes[2]++;
+    bool optPreview = settings["preview"], optDebug = settings["debug"];
     bool optAutoreset = settings["autoreset"], optBackground = settings["background"];
     bool optWideStart = settings["widestart"];
     bool optStart = settings.StartEnabled, optSplit = settings.SplitEnabled, optReset = settings.ResetEnabled;
-    lock (gate)
+    // A check takes 30 to 50 ms. Never wait for it here: this block runs in the LiveSplit window, which would stand still
+    // that long, ten times a second. Everything below can wait for the next update, about 15 ms later
+    if (!System.Threading.Monitor.TryEnter(gate)) return false;
+    try
     {
         vars.optPreview = optPreview;
         vars.optDebug = optDebug;
-        vars.optEnglish = optEnglish;
         vars.optAutoreset = optAutoreset;
         vars.optBackground = optBackground;
         vars.optWideStart = optWideStart;
@@ -1876,6 +1986,7 @@ update
         vars.hit = false;
         vars.startHit = false;
     }
+    finally { System.Threading.Monitor.Exit(gate); }
 
     if (vars.Check == null)
     {
@@ -1963,8 +2074,99 @@ update
                         if (last < 0 && index == 0) vars.Log("Timer started");
                         else if (last >= 0 && index < 0) vars.Log("Timer reset");
                         else if (index >= 0 && index >= timer.Run.Count) vars.Log("Run finished");
+
+                        // Run summary: note every split that was left, write all of them when the run ends or is reset
+                        var notes = (System.Collections.Generic.SortedDictionary<int, string[]>)vars.runNotes;
+                        var undone = (System.Collections.Generic.List<string>)vars.runUndone;
+                        dynamic state = timer;   // the test tools have a simpler timer without some of the values
+                        int attempt = 0;
+                        try { attempt = state.Run.AttemptCount; }
+                        catch (Exception) { }
+                        // Another attempt: a reset and restart between two checks jumps from any split straight to the first
+                        bool otherRun = last >= 0 && index >= 0 && attempt != (int)vars.runAttempt;
+                        Func<string, bool> writeSummary = how =>   // no Action: LiveSplit changes "return;" in the script
+                        {
+                            if ((bool)vars.runWritten || (notes.Count == 0 && undone.Count == 0)) return false;
+                            vars.runWritten = true;
+                            int automatic = 0, byHand = 0, skipped = 0;
+                            foreach (string[] note in notes.Values)
+                            {
+                                if (note[0] == "automatic") automatic++;
+                                else if (note[0] == "skipped") skipped++;
+                                else byHand++;
+                            }
+                            vars.Log(string.Format("Run summary ({0}): {1} automatic, {2} by hand, {3} skipped, {4} splits in the list",
+                                how, automatic, byHand, skipped, timer.Run.Count));
+                            foreach (var note in notes)
+                                vars.Log(string.Format("  {0} \"{1}\"{2}: {3}{4}", note.Key + 1, note.Value[1], note.Value[2],
+                                    note.Value[0], note.Value[3] == "" ? "" : ", " + note.Value[3]));
+                            if (undone.Count > 0)
+                                vars.Log("  Automatic splits that were undone (too early?): " + string.Join(", ", undone.ToArray()));
+                            vars.Log(string.Format("  Longest pause of the checks {0:0.0} s, longest standstill of the LiveSplit window {1:0.00} s",
+                                (double)vars.runPause, windowTimes[3] / 1000.0));
+                            return true;
+                        };
+                        if (last >= 0 && (index < 0 || otherRun))
+                            writeSummary("reset at split " + (last + 1) + (last < timer.Run.Count ? " \"" + timer.Run[last].Name + "\"" : ""));
+                        else if (last >= 0 && index > last)
+                        {
+                            for (int left = last; left < index && left < timer.Run.Count; left++)
+                            {
+                                string time = left == index - 1 ? runTime() : "";
+                                string kind = "by hand";
+                                try
+                                {
+                                    object splitTime = state.Run[left].SplitTime.RealTime;
+                                    if (splitTime == null) kind = "skipped";
+                                    else time = " at " + ((TimeSpan)splitTime).ToString(@"h\:mm\:ss");
+                                }
+                                catch (Exception) { }
+                                int[] map = (int[])vars.ruleMap;
+                                double high = vars.high, needs = vars.needs;
+                                string detail;
+                                if (map == null || left >= map.Length || map[left] < 0) detail = "no rule";
+                                else if (left != last || (!(bool)vars.fired && (string)vars.rangeText == "")) detail = "nothing measured";
+                                else if ((bool)vars.fired)
+                                {
+                                    detail = vars.firedText;
+                                    if (kind == "by hand" && (bool)vars.optSplit) kind = "automatic";
+                                    else detail += ", recognised but not split (setting \"Split\" off?)";
+                                }
+                                else
+                                {
+                                    detail = string.Format("{0}, highest {1:0.00}", (string)vars.rangeText, high);
+                                    if (needs > 0) detail += string.Format(", needs {0:0.00}{1}", needs, high >= needs
+                                        ? " (reached, but too short or already there when the step began)" : high >= needs - 0.05 ? " (almost)" : "");
+                                }
+                                if (kind == "skipped") time = detail = "";
+                                notes[left] = new string[] { kind, timer.Run[left].Name, time, detail };
+                            }
+                            if (index >= timer.Run.Count) writeSummary("finished" + runTime());
+                        }
+                        else if (last >= 0)
+                        {
+                            // Undone splits: an automatic one was probably too early
+                            for (int back = last - 1; back >= index; back--)
+                            {
+                                string[] note;
+                                if (!notes.TryGetValue(back, out note)) continue;
+                                if (note[0] == "automatic") undone.Add((back + 1) + " \"" + note[1] + "\"" + note[2]);
+                                notes.Remove(back);
+                            }
+                            vars.runWritten = false;
+                        }
+                        if (last < 0 || index < 0 || otherRun)
+                        {
+                            notes.Clear();
+                            undone.Clear();
+                            vars.runWritten = false;
+                            vars.runPause = 0.0;
+                            windowTimes[3] = 0;
+                        }
+                        vars.runAttempt = attempt;
                         if (index < 0) vars.cooldownUntil = DateTime.MinValue;
                         vars.fired = false;
+                        vars.firedText = "";
                         vars.rangeText = "";
                         vars.step = 0;
                         vars.armed = false;
@@ -1972,8 +2174,19 @@ update
                         if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
                     }
 
-                    if (DateTime.Now < (DateTime)vars.nextCheck) return true;
-                    vars.nextCheck = DateTime.Now.AddMilliseconds(100);
+                    // While the menu with the Start button is open, the button is also checked in between: the light of a press
+                    // is short. The steps of the splits count checks, so they stay out of these
+                    bool startOnly = DateTime.Now < (DateTime)vars.nextCheck;
+                    if (startOnly)
+                    {
+                        if ((DateTime)vars.menuSeen == DateTime.MinValue || (bool)vars.startPressed || DateTime.Now < (DateTime)vars.nextStartCheck) return true;
+                        vars.nextStartCheck = vars.nextCheck;
+                    }
+                    else
+                    {
+                        vars.nextCheck = DateTime.Now.AddMilliseconds(100);
+                        vars.nextStartCheck = DateTime.Now.AddMilliseconds(50);
+                    }
 
                     // Pauses between checks while the timer runs: LiveSplit or the PC was busy, a picture can be missed
                     if (timer.CurrentPhase == TimerPhase.Running)
@@ -1982,6 +2195,7 @@ update
                         {
                             double pause = (DateTime.Now - (DateTime)vars.lastCheckAt).TotalSeconds;
                             vars.longestPause = Math.Max((double)vars.longestPause, pause);
+                            vars.runPause = Math.Max((double)vars.runPause, pause);
                             if (pause >= 1.5 && DateTime.Now >= (DateTime)vars.nextPauseWarning)
                             {
                                 vars.Log(string.Format("Warning: no check for {0:0.0} s (LiveSplit or the PC was busy), a split can be missed", pause));
@@ -1992,7 +2206,7 @@ update
                     }
                     else vars.lastCheckAt = DateTime.MinValue;
 
-                    bool report = DateTime.Now >= (DateTime)vars.nextReport;
+                    bool report = !startOnly && DateTime.Now >= (DateTime)vars.nextReport;
                     if (report) vars.nextReport = DateTime.Now.AddSeconds(1);
 
                     bool preview = vars.optPreview;
@@ -2007,17 +2221,6 @@ update
                         catch (Exception) { }
                     }
 
-                    // Settings are only readable here: switch the pictures when the language setting changes
-                    bool useEnglish = vars.optEnglish;
-                    if (useEnglish != (bool)vars.english)
-                    {
-                        vars.SetLanguage(useEnglish);
-                        vars.english = useEnglish;
-                        vars.step = 0;
-                        vars.armed = false;
-                        vars.hits = 0;
-                    }
-
                     bool running = timer.CurrentPhase == TimerPhase.Running;
                     bool debug = vars.optDebug;
 
@@ -2025,7 +2228,6 @@ update
                     string options = "Settings: start " + ((bool)vars.optStart ? "on" : "off")
                         + ", split " + ((bool)vars.optSplit ? "on" : "off") + ", reset " + ((bool)vars.optReset ? "on" : "off")
                         + ", reset after finished run " + ((bool)vars.optAutoreset ? "on" : "off") + ", own thread " + ((bool)vars.optBackground ? "on" : "off")
-                        + ", English only " + (useEnglish ? "on" : "off")
                         + ", wider start search " + ((bool)vars.optWideStart ? "on" : "off")
                         + ", debug " + (debug ? "on" : "off") + ", preview " + (preview ? "on" : "off");
                     if (options != (string)vars.options)
@@ -2070,10 +2272,38 @@ update
                         }
                     }
 
+                    // Setup check: one line in the log when everything is ready, otherwise what to look at. Written again
+                    // only when the result changes. The argument is the problem of the picture, "" for none
+                    Action<string, string> setupCheck = (pictureSize, pictureProblem) =>
+                    {
+                        var points = new System.Collections.Generic.List<string>();
+                        if (pictureProblem != "") points.Add(pictureProblem);
+                        int withRule = 0;
+                        foreach (int mapped in (int[])vars.ruleMap) if (mapped >= 0) withRule++;
+                        if (withRule == 0) points.Add("no split name fits a rule: check the split names and the Run Category");
+                        int missing = ((System.Collections.Generic.List<string>)vars.missingImages).Count;
+                        if (missing > 0) points.Add(missing + " image(s) missing, see \"Missing image\" above: copy the whole oot26_images folder of the ZIP");
+                        if (!(bool)vars.optStart) points.Add("\"Start\" is off in the settings: the timer is started by hand");
+                        if (!(bool)vars.optSplit) points.Add("\"Split\" is off in the settings: all splits are made by hand");
+                        string result = points.Count == 0
+                            ? string.Format("Setup check: OK, game picture {0}, {1} of {2} splits with a rule", pictureSize, withRule, timer.Run.Count)
+                            : "Setup check: " + points.Count + " point(s) to look at\n" + string.Join("\n", points.ToArray());
+                        if (result != (string)vars.setupText)
+                        {
+                            vars.setupText = result;
+                            string[] lines = result.Split('\n');
+                            for (int n = 0; n < lines.Length; n++) vars.Log((n == 0 ? "" : "  - ") + lines[n]);
+                        }
+                    };
+                    if ((DateTime)vars.pictureAt == DateTime.MinValue) vars.pictureAt = DateTime.Now;
+
                     using (System.Drawing.Bitmap shot = vars.Grab())
                     {
                         if (shot == null)
                         {
+                            // A single missing picture is no problem
+                            if (report && DateTime.Now - (DateTime)vars.pictureAt >= TimeSpan.FromSeconds(5))
+                                setupCheck("", "no game picture for 5 s: see the lines about the capture above");
                             // Not set up, window closed or minimized: say why once, and again when the reason changes
                             string why = vars.CaptureProblem();
                             if (why == null) why = "Nothing captured";
@@ -2097,12 +2327,58 @@ update
                         }
 
                         byte[] live = vars.Shrink(shot);
+                        vars.pictureAt = DateTime.Now;
+
+                        // Setup check, once per second
+                        if (report)
+                        {
+                            int darkest = 255, brightest = 0;
+                            long sum = 0;
+                            int[] edge = new int[4];   // brightest pixel at the left, right, upper and lower edge
+                            for (int y = 0; y < 36; y++)
+                                for (int x = 0; x < 64; x++)
+                                {
+                                    int p = (y * 64 + x) * 4;
+                                    int value = (live[p] + live[p + 1] + live[p + 2]) / 3;
+                                    darkest = Math.Min(darkest, value);
+                                    brightest = Math.Max(brightest, value);
+                                    sum += value;
+                                    if (x == 0) edge[0] = Math.Max(edge[0], value);
+                                    if (x == 63) edge[1] = Math.Max(edge[1], value);
+                                    if (y == 0) edge[2] = Math.Max(edge[2], value);
+                                    if (y == 35) edge[3] = Math.Max(edge[3], value);
+                                }
+                            // Black borders: an edge that stays black in 90 bright pictures of a run. The area then shows more
+                            // than the game, and all pictures are compared a bit shifted
+                            int[] edges = vars.edges;
+                            if (running && sum / (64 * 36) >= 30)
+                            {
+                                for (int e = 0; e < 4; e++) edges[e] = Math.Max(edges[e], edge[e]);
+                                vars.edgeCount = (int)vars.edgeCount + 1;
+                            }
+                            string border = "";
+                            if ((int)vars.edgeCount >= 90)
+                                for (int e = 0; e < 4; e++)
+                                    if (edges[e] <= 20) border += (border == "" ? "" : ", ") + new string[] { "left", "right", "top", "bottom" }[e];
+
+                            bool flat = brightest - darkest <= 6;
+                            if (!flat) vars.flatSince = DateTime.MinValue;
+                            else if ((DateTime)vars.flatSince == DateTime.MinValue) vars.flatSince = DateTime.Now;
+                            string pictureSize = shot.Width + "x" + shot.Height;
+                            if (!flat)
+                                setupCheck(pictureSize, border != "" ? "the picture has a black border (" + border + "): check the area in region.txt with _current.png"
+                                    : Math.Abs((double)shot.Width / shot.Height - 16.0 / 9.0) > 0.09 ? "the picture is " + pictureSize + ", not 16:9: it may include borders" : "");
+                            // Loading screens are black too, so only a longer time counts
+                            else if (DateTime.Now - (DateTime)vars.flatSince >= TimeSpan.FromSeconds(running ? 30 : 10))
+                                setupCheck(pictureSize, "the picture is only " + (brightest <= 20 ? "black" : "one colour")
+                                    + ": console off, wrong card or area, or a protected picture");
+                        }
 
                         // Black level check: how dark does a black screen get on this capture? Only evenly dark pictures
                         // count (98 % of the pixels alike), so a night scene is not taken for a black screen
                         bool evenlyDark = false;
                         double level = 0;
-                        if (running)
+                        if (!startOnly)
                         {
                             for (int p = 0; p < live.Length; p += 4)
                                 level += live[p] + live[p + 1] + live[p + 2];
@@ -2115,12 +2391,12 @@ update
                                 evenlyDark = alike >= live.Length / 4 * 98 / 100;
                             }
                         }
-                        if (evenlyDark)
+                        if (evenlyDark && running)
                         {
                             vars.blackChecks = (int)vars.blackChecks + 1;
                             vars.blackLow = Math.Min((double)vars.blackLow, level);
                         }
-                        else
+                        else if (!startOnly)
                         {
                             // A black screen of at least half a second is over: note how dark it was
                             if ((int)vars.blackChecks >= 5)
@@ -2141,7 +2417,10 @@ update
                             vars.blackLow = 255.0;
                         }
 
-                        // Start button: a highlighted button that disappears means A was pressed
+                        // Start button of the menu "Previous autosave data will be overwritten". Measured at 60 pictures per
+                        // second: the highlight is a white frame that moves between Start and Cancel in about 0.08 s. A press
+                        // fills the button inside with lilac light for about 0.12 s, then the frame goes out and both buttons
+                        // stay plain for about a second (after Cancel the menu is gone within 0.2 s)
                         if (System.IO.File.Exists((string)vars.startPath))
                         {
                             if (vars.startRef == null)
@@ -2195,7 +2474,7 @@ update
                                 return bestArea;
                             };
                             // Values at a place: the button, the word in its middle, and 1 if the English picture fits
-                            // better. null = the place is not inside the picture
+                            // better, and the best word of all languages. null = the place is not inside the picture
                             Func<System.Drawing.Rectangle, double[]> valuesAt = area =>
                             {
                                 if (area.X < 0 || area.Y < 0 || shot.Width < area.Right || shot.Height < area.Bottom) return null;
@@ -2241,6 +2520,7 @@ update
                                     // Other languages: the one whose button and word fit best together; the third
                                     // value is its place in the list plus 1 (0 = the main picture)
                                     double chosenLanguage = 0;
+                                    double anyWord = wordScore;
                                     var startOthers = (System.Collections.Generic.List<object[]>)vars.StartOthers;
                                     double bestOtherScore = -1, bestOtherWord = -1;
                                     int bestOtherIndex = -1;
@@ -2248,6 +2528,7 @@ update
                                     {
                                         double otherScore = vars.Compare((byte[])startOthers[o][1], buttonLive);
                                         double otherWord = vars.Compare((byte[])startOthers[o][2], wordLive);
+                                        anyWord = Math.Max(anyWord, otherWord);
                                         if (bestOtherIndex < 0 || otherScore + otherWord > bestOtherScore + bestOtherWord)
                                         {
                                             bestOtherScore = otherScore;
@@ -2266,7 +2547,7 @@ update
                                             chosenLanguage = bestOtherIndex + 1;
                                         }
                                     }
-                                    return new double[] { startScore, wordScore, chosenLanguage };
+                                    return new double[] { startScore, wordScore, chosenLanguage, anyWord };
                                 }
                             };
                             double centred = buttonAt(roi);
@@ -2347,9 +2628,6 @@ update
                                 using (System.Drawing.Bitmap button = shot.Clone(roi, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
                                 {
                                     double startScore = values[0], wordScore = values[1];
-                                    byte[] buttonRef = values[2] > 0
-                                        ? (byte[])((System.Collections.Generic.List<object[]>)vars.StartOthers)[(int)values[2] - 1][1]
-                                        : (byte[])vars.startRef;
                                     if (debug && report) vars.Log(string.Format(
                                         "Debug: start button {0:0.00} (needs 0.90), word {1:0.00} (needs 0.65){2}", startScore, wordScore, wideText));
                                     // The preview also shows where the button is looked for: with the Start button highlighted
@@ -2372,43 +2650,75 @@ update
                                             + "game picture (borders, cut edges), correct it: other checks use measured places too",
                                             place.X - normal.X, place.Y - normal.Y, 100.0 * place.Width / normal.Width, 100.0 * place.Height / normal.Height));
                                     }
-                                    if (startScore >= 0.90 && wordScore >= 0.65)
+                                    // The Start button with its word is there, highlighted or not. Without highlight only the
+                                    // word tells where the button is: the place where it was before may fit better
+                                    double anyWord = values[3];
+                                    if ((DateTime)vars.menuSeen != DateTime.MinValue && roi != (System.Drawing.Rectangle)vars.startSeenAt)
                                     {
-                                        vars.startHits = (int)vars.startHits + 1;
-                                        vars.startSeenAt = roi;
+                                        double[] before = valuesAt((System.Drawing.Rectangle)vars.startSeenAt);
+                                        if (before != null && before[3] > anyWord)
+                                        {
+                                            anyWord = before[3];
+                                            roi = (System.Drawing.Rectangle)vars.startSeenAt;
+                                        }
                                     }
-                                    else
+                                    bool wordSeen = anyWord >= ((DateTime)vars.menuSeen == DateTime.MinValue ? 0.65 : 0.55);
+                                    if (wordSeen)
                                     {
-                                        // If the highlight is now on the button below, the cursor only moved down.
-                                        // "Below" is under the place where the Start button was seen
-                                        double belowScore = 0;
-                                        System.Drawing.Rectangle seenAt = (int)vars.startHits >= 2 ? (System.Drawing.Rectangle)vars.startSeenAt : roi;
+                                        vars.startSeenAt = roi;
+                                        vars.menuSeen = DateTime.Now;
+                                    }
+                                    if ((DateTime)vars.menuSeen != DateTime.MinValue)
+                                    {
+                                        // While the light covers the word, the place where the button was before counts
+                                        System.Drawing.Rectangle seenAt = (System.Drawing.Rectangle)vars.startSeenAt;
                                         System.Drawing.Rectangle below = new System.Drawing.Rectangle(
                                             seenAt.X, seenAt.Y + seenAt.Height, seenAt.Width, seenAt.Height);
-                                        if ((int)vars.startHits >= 2 && shot.Height >= below.Bottom)
+                                        bool lit = vars.FrameLight(shot, seenAt) >= 170.0;
+                                        bool gone = !wordSeen && (!lit || (DateTime.Now - (DateTime)vars.menuSeen).TotalSeconds >= 1.0);
+                                        bool counts = false;
+                                        if ((bool)vars.startPressed) { }   // nothing more until the menu is gone
+                                        else if (lit && !gone)
                                         {
-                                            using (System.Drawing.Bitmap next = shot.Clone(below, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-                                            {
-                                                belowScore = vars.Compare(buttonRef, vars.Shrink(next));
-                                            }
+                                            vars.startPlainSince = DateTime.MinValue;
+                                            vars.startLitAt = DateTime.Now;
+                                            // More blue inside of Start than of Cancel: plain 0.00, pressed up to 0.60
+                                            counts = vars.InsideBlue(shot, seenAt) - vars.InsideBlue(shot, below) >= 0.12;
                                         }
-                                        if ((int)vars.startHits >= 2 && belowScore >= 0.75)
-                                            vars.Log("Cursor moved from Start to the button below: no timer start");
-                                        else if ((int)vars.startHits >= 2)
+                                        else if ((DateTime)vars.startLitAt != DateTime.MinValue)
                                         {
-                                            // A was pressed on Start
-                                            if (timer.CurrentPhase == TimerPhase.NotRunning)
+                                            if (!gone && vars.FrameLight(shot, below) >= 105.0)
                                             {
-                                                vars.Act("start", -1);
-                                                vars.Log("Start button pressed -> TIMER START");
+                                                vars.startLitAt = DateTime.MinValue;
+                                                vars.startPlainSince = DateTime.MinValue;
+                                                vars.Log("Cursor moved from Start to the button below: no timer start");
                                             }
                                             else
                                             {
-                                                vars.Act("restart", -1);
-                                                vars.Log("Start button pressed while running -> RESET AND RESTART");
+                                                // The light was missed. After a press the menu stays, after "back" it is gone at once
+                                                if ((DateTime)vars.startPlainSince == DateTime.MinValue) vars.startPlainSince = DateTime.Now;
+                                                counts = gone ? (DateTime.Now - (DateTime)vars.startLitAt).TotalSeconds >= 0.5
+                                                    : (DateTime.Now - (DateTime)vars.startPlainSince).TotalSeconds >= 0.3;
                                             }
                                         }
-                                        vars.startHits = 0;
+                                        if (counts) vars.startPressed = true;
+                                        if (gone)
+                                        {
+                                            vars.menuSeen = DateTime.MinValue;
+                                            vars.startLitAt = DateTime.MinValue;
+                                            vars.startPlainSince = DateTime.MinValue;
+                                            vars.startPressed = false;
+                                        }
+                                        if (counts && timer.CurrentPhase == TimerPhase.NotRunning)
+                                        {
+                                            vars.Act("start", -1);
+                                            vars.Log("Start button pressed -> TIMER START");
+                                        }
+                                        else if (counts)
+                                        {
+                                            vars.Act("restart", -1);
+                                            vars.Log("Start button pressed while running -> RESET AND RESTART");
+                                        }
                                     }
                                 }
                             }
@@ -2421,6 +2731,7 @@ update
                             vars.restartAfterReset = false;
                             if (timer.CurrentPhase == TimerPhase.NotRunning) vars.Act("start", -1);
                         }
+                        if (startOnly) return true;
 
                         // Death protection: from the Game Over screen until the loading screen after it is over,
                         // no split step counts, so that black screen is not taken for a loading zone
@@ -2442,7 +2753,9 @@ update
                             double total = 0;
                             for (int p = 0; p < live.Length; p += 4)
                                 total += live[p] + live[p + 1] + live[p + 2];
-                            bool dark = total / (live.Length / 4 * 3) < 6.0;
+                            // The loading screen after it. Also on a capture whose black is not 0 (as for the word black below)
+                            bool dark = total / (live.Length / 4 * 3) < 6.0 || (evenlyDark && (int)vars.blackCount >= 1
+                                && (double)vars.blackBest >= 1.0 && level < (double)vars.blackBest + 6.0);
                             if (debug && report)
                                 vars.Log(string.Format("Debug: game over {0:0.00} (needs 0.75), brightness {1:0.00}, death state {2}",
                                     deathScore, total / (live.Length / 4 * 3), (int)vars.deathState));
@@ -2553,6 +2866,11 @@ update
                                 return blue >= 25 ? blue - red : 0.0;
                             };
 
+                            // Limit of a warp blue word: 55, or the number of the rule ("warpblue:20"), 0 = another word.
+                            // King Dodongo needs less: over his brown room the beam only reaches 28 (issue #15)
+                            Func<string, double> warpBlueNeeds = word =>
+                                word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Substring(9)) : 0.0;
+
                             // Warm picture (fire, orange light): red minus blue of the whole picture. The explosion fading into
                             // the white screen after Ganondorf is up to 62; the cool castle before the white screen of Farore's Wind
                             // stays below 0 (measured, clean feed)
@@ -2574,7 +2892,7 @@ update
                                 foreach (string before in rule[step - 1])
                                 {
                                     if (refs.ContainsKey(before) && imageScore(before) >= thresholds[before]) vars.stepStarted = DateTime.Now;
-                                    if (before == "warpblue" && warpBlueValue() >= 55.0) vars.stepStarted = DateTime.Now;
+                                    if (warpBlueNeeds(before) > 0 && warpBlueValue() >= warpBlueNeeds(before)) vars.stepStarted = DateTime.Now;
                                     if (before == "warm" && warmValue() >= 25.0) vars.stepStarted = DateTime.Now;
                                 }
                                 if (DateTime.Now - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
@@ -2628,6 +2946,7 @@ update
                             bool isBlue = false;
                             string blueDetail = "";
                             double best = 0;
+                            double bestNeeds = 0;   // threshold of the picture with that value
                             foreach (string alt in rule[step])
                             {
                                 if (alt == "blue")
@@ -2652,13 +2971,13 @@ update
                                     // All three parts for the log, so a log shows which one is missing
                                     blueDetail = string.Format(" (blue {0:0} needs 25, minus green {1:0} needs 5)", blue, blue - green);
                                 }
-                                else if (alt == "warpblue")
+                                else if (warpBlueNeeds(alt) > 0)
                                 {
                                     // Blue light beam of the boss warp, in front of its white screen (see warpBlueValue above)
                                     isBlue = true;
                                     best = warpBlueValue();
-                                    if (best >= 55.0) matched = true;
-                                    blueDetail = " (needs 55)";
+                                    if (best >= warpBlueNeeds(alt)) matched = true;
+                                    blueDetail = string.Format(" (needs {0:0})", warpBlueNeeds(alt));
                                 }
                                 else if (alt == "warm")
                                 {
@@ -2696,7 +3015,11 @@ update
                                 {
                                     if (!refs.ContainsKey(alt)) continue;
                                     double score = imageScore(alt);
-                                    if (score > best) best = score;
+                                    if (score > best)
+                                    {
+                                        best = score;
+                                        bestNeeds = thresholds[alt];
+                                    }
                                     if (score >= thresholds[alt]) matched = true;
                                 }
                             }
@@ -2725,9 +3048,11 @@ update
                                 vars.rangeText = rangeText;
                                 vars.low = best;
                                 vars.high = best;
+                                vars.needs = bestNeeds;
                             }
                             else
                             {
+                                if (best > (double)vars.high) vars.needs = bestNeeds;
                                 vars.low = Math.Min((double)vars.low, best);
                                 vars.high = Math.Max((double)vars.high, best);
                             }
@@ -2747,6 +3072,8 @@ update
                                     fire = true;
                                     vars.Act("split", index);
                                     vars.fired = true;
+                                    vars.firedText = string.Format("{0} {1:0.00}{2}", isBlue ? "blue" : isBrightness ? "brightness"
+                                        : bestNeeds > 0 ? "similarity" : "value", best, bestNeeds > 0 ? string.Format(", needs {0:0.00}", bestNeeds) : "");
                                     vars.cooldownUntil = DateTime.Now.AddSeconds(3);
                                 }
                                 else
@@ -2767,13 +3094,17 @@ update
                             }
                             if (!fire && other.Length > 0)
                             {
-                                double otherBest = 0;
+                                double otherBest = 0, otherNeeds = 0;
                                 bool seen = false;
                                 foreach (string name in other)
                                 {
                                     if (!refs.ContainsKey(name)) continue;
                                     double score = imageScore(name);
-                                    if (score > otherBest) otherBest = score;
+                                    if (score > otherBest)
+                                    {
+                                        otherBest = score;
+                                        otherNeeds = thresholds[name];
+                                    }
                                     if (score >= thresholds[name]) seen = true;
                                 }
                                 if (!seen)
@@ -2790,6 +3121,7 @@ update
                                         vars.elseArmed = false;
                                         vars.Act("split", index);
                                         vars.fired = true;
+                                        vars.firedText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", otherBest, otherNeeds);
                                         vars.cooldownUntil = DateTime.Now.AddSeconds(3);
                                         vars.Log(string.Format("Split {0}, second way: similarity {1:0.00} -> SPLIT{2}",
                                             index + 1, otherBest, runTime()));
@@ -2799,7 +3131,7 @@ update
 
                             if (report || advance)
                                 vars.Log(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
-                                    index + 1, step + 1, rule.Length, isBlue ? (Array.IndexOf(rule[step], "warpblue") >= 0 ? "warp blue minus red" : "blue minus red (needs 15)") : isBrightness ? "brightness" : "similarity", best,
+                                    index + 1, step + 1, rule.Length, isBlue ? (Array.Exists(rule[step], word => warpBlueNeeds(word) > 0) ? "warp blue minus red" : "blue minus red (needs 15)") : isBrightness ? "brightness" : "similarity", best,
                                     blueDetail, advance ? (fire ? " -> SPLIT" + runTime() : " -> next step" + runTime()) : ""));
                         }
                     }
@@ -2811,10 +3143,26 @@ update
                     vars.checkCount = (int)vars.checkCount + 1;
                     if (DateTime.Now >= (DateTime)vars.nextPerformance)
                     {
+                        // The LiveSplit window: normal are about 50 updates per second. While LiveSplit is busy drawing the layout
+                        // it updates the script less often, although the timer display can still run smoothly
+                        TimeSpan cpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime;
+                        double windowSeconds = Math.Max(1, (DateTime.Now - (DateTime)vars.windowSince).TotalSeconds);
+                        double standstill = windowTimes[1] / 1000.0;
                         if (running || debug)
+                        {
                             vars.Log(string.Format("Performance: {0} checks, average {1:0} ms, slowest {2:0} ms, longest pause {3:0.0} s",
                                 (int)vars.checkCount, (double)vars.checkTime / (int)vars.checkCount, (double)vars.checkMax,
                                 (double)vars.longestPause));
+                            vars.Log(string.Format("LiveSplit window: {0:0} updates per second, longest standstill {1:0.00} s, processor {2:0} % of one core",
+                                windowTimes[2] / windowSeconds, standstill,
+                                (cpu - (TimeSpan)vars.windowCpu).TotalSeconds / windowSeconds * 100));
+                            if (standstill >= 0.5)
+                                vars.Log(string.Format("Warning: LiveSplit did not update the script for {0:0.0} s (busy drawing), the checks and splits go on", standstill));
+                        }
+                        windowTimes[1] = 0;
+                        windowTimes[2] = 0;
+                        vars.windowSince = DateTime.Now;
+                        vars.windowCpu = cpu;
                         // Normal are about 500 checks per minute
                         if (running && (int)vars.checkCount < 300)
                             vars.Log("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
@@ -2845,7 +3193,8 @@ update
         vars.Check = check;
     }
 
-    lock (gate)
+    if (!System.Threading.Monitor.TryEnter(gate)) return false;
+    try
     {
         try
         {
@@ -2902,6 +3251,7 @@ update
         }
         catch (Exception) { }
     }
+    finally { System.Threading.Monitor.Exit(gate); }
     if (!(bool)vars.optBackground || (bool)vars.noThread)
     {
         bool busy;

@@ -21,7 +21,8 @@ gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -sc
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
 saria = SariasSong / SariasSongOwn:0.85
 bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue, white<3
+# King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
 # Boomerang: the picture of the All Dungeons route
 rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.85
 boomerang | bumerang = Boomerang:0.85
@@ -33,7 +34,8 @@ mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / Mast
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 bolero | bolerooffire = BoleroOwn:0.85
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
-volvagia | firemedallion | firemeda | feueramulett | -enter = warpblue, white<3
+# Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
+volvagia | firemedallion | firemeda | feueramulett | -enter = warpblue:48, white<3
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
 farore | faore | faroreswind | fw = FaroresWindOwn:0.90 / FaroresWindOwn2:0.80
 ironboots | iron | -knuckle = IronBootsOwn:0.85

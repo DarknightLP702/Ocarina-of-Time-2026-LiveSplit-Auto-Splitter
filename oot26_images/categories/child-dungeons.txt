@@ -21,7 +21,8 @@ goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | 
 # Not "bomb" alone: it also fits "Bombchus"
 bombbag | bombentasche | -chu = BombBag / BombBagOwn:0.85
 # Dodongo's Cavern and Jabu-Jabu: the blue warp after the boss, as for Gohma
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue, white<3
+# King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
 # Boomerang and Silver Scale: the moment the item is held up. The Silver Scale is also in "Silver Scale + Bug" (BOoB): the Bug is not detected, so that split stays manual
 boomerang | bumerang = Boomerang:0.85

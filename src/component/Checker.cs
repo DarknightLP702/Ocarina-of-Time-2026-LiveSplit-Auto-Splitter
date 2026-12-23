@@ -1,0 +1,381 @@
+// OoT26 Autosplitter component
+// Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Threading;
+using LiveSplit.Model;
+
+namespace OoT26
+{
+    // The loaded splits, read by the LiveSplit window for the check thread
+    public sealed class RunInfo
+    {
+        public string Category, Route;
+        public string[] Names;
+
+        public bool Same(RunInfo other)
+        {
+            if (other == null || Category != other.Category || Route != other.Route || Names.Length != other.Names.Length) return false;
+            for (int i = 0; i < Names.Length; i++) if (Names[i] != other.Names[i]) return false;
+            return true;
+        }
+    }
+
+    // Captures and checks the game picture in an own thread, so a busy LiveSplit window cannot delay it and the checks
+    // cannot make the window lag. It never touches the timer itself: "act" hands that to the LiveSplit window
+    public sealed class Checker
+    {
+        private const int CheckMilliseconds = 100;
+
+        private readonly string folder;
+        private readonly FileLog log;
+        private readonly LiveSplitState state;
+        private readonly Action<TimerActions, int> act;   // what to do and the split it was meant for
+        private readonly Thread thread;
+        private readonly ManualResetEvent stop = new ManualResetEvent(false);
+        private readonly Performance performance;
+
+        // Handed over by the LiveSplit window, never changed afterwards
+        private volatile RunInfo wantedRun;
+        private volatile Options wantedOptions;
+
+        // Only for the check thread
+        private Options options;
+        private RunInfo run;
+        private Choice choice;
+        private List<RuleSet> sets;
+        private PictureStore pictures;
+        private Detection detection;
+        private Capture capture;
+        private RunSummary summary;
+        private SetupCheck setup;
+        private int split = -1, attempt;
+        private volatile Status status = new Status();
+        private Bitmap small;                    // for the settings page
+        private volatile int pictureWanted = Environment.TickCount - 60000;
+        private DateTime nextCheck = DateTime.MinValue, nextStartCheck = DateTime.MinValue, nextReport = DateTime.MinValue;
+        private string captureProblem = "", lastError = "";
+
+        public Checker(string folder, FileLog log, LiveSplitState state, RunInfo run, Options options, Action<TimerActions, int> act)
+        {
+            this.folder = folder;
+            this.log = log;
+            this.state = state;
+            this.act = act;
+            wantedRun = run;
+            wantedOptions = options;
+            performance = new Performance(log, DateTime.UtcNow);
+            thread = new Thread(Work) { IsBackground = true, Name = "OoT26 checks" };   // never keeps LiveSplit open
+            thread.Start();
+        }
+
+        public RunInfo Run { set { wantedRun = value; } }
+        public Options Options { set { wantedOptions = value; } }
+        public Status Status { get { return status; } }   // for the settings page
+
+        // Small picture of the game for the settings page, null = no new one. Made as long as it is asked for
+        public Bitmap TakePicture()
+        {
+            pictureWanted = Environment.TickCount;
+            return Interlocked.Exchange(ref small, null);
+        }
+
+        public Performance Performance { get { return performance; } }
+
+        // Gives the capture device back too. A check that hangs in a device does not hang LiveSplit
+        public void Stop()
+        {
+            stop.Set();
+            thread.Join(2000);
+        }
+
+        private void Work()
+        {
+            try
+            {
+                WaitForData();
+                while (!stop.WaitOne(10))
+                {
+                    try
+                    {
+                        if (capture == null) Load();
+                        Prepare();
+                        FollowTimer();
+                        DateTime now = DateTime.UtcNow;
+                        if (now < nextCheck)
+                        {
+                            if (detection.Button.Waiting && now >= nextStartCheck) CheckStart(now);
+                            continue;
+                        }
+                        nextCheck = now.AddMilliseconds(CheckMilliseconds);
+                        nextStartCheck = now.AddMilliseconds(CheckMilliseconds / 2);
+                        Check(now);
+                    }
+                    catch (Exception e) { NoteError(e); }
+                }
+            }
+            finally
+            {
+                if (capture != null) capture.Dispose();
+                Bitmap left = Interlocked.Exchange(ref small, null);
+                if (left != null) left.Dispose();
+            }
+        }
+
+        private void NoteError(Exception e)
+        {
+            // Never log the raw error message: it can contain local file paths
+            string problem = e.GetType().Name;
+            if (problem == lastError) return;
+            lastError = problem;
+            log.Write("Error: " + problem + (problem == "Win32Exception" ? " (screen capture not possible, e.g. PC locked)" : ""));
+        }
+
+        // --- Data, splits and settings ---
+
+        // Without the data folder nothing is read, captured or created
+        private void WaitForData()
+        {
+            if (Directory.Exists(folder)) return;
+            status = new Status { Kind = StatusKind.Attention, Title = "Almost done", NoData = true, Points = new[] {
+                "Choose the folder oot26_images from the ZIP you downloaded." } };
+            log.Write("Data folder not found: copy oot26_images next to the DLL or choose it in the settings of the component");
+            while (!Directory.Exists(folder) && !stop.WaitOne(1000)) { }
+        }
+
+        private void Load()
+        {
+            Backup.Make(folder, Component.Version, log);   // before region.txt is made, if it is missing
+            sets = new List<RuleSet>();   // stays empty if the folder cannot be read
+            try { sets = RuleSet.LoadFolder(folder, log); }
+            catch (Exception e) { log.Write("Rules could not be read: " + e.GetType().Name); }
+            summary = new RunSummary(log);
+            setup = new SetupCheck(log);
+            capture = new Capture(folder, log);
+            captureProblem = capture.Problem ?? "";
+        }
+
+        private void LoadPictures()
+        {
+            var loaded = new List<string>();
+            var names = new List<string>();
+            foreach (RuleSet set in sets)
+            {
+                loaded.Add(set.Name + " (" + set.Rules.Count + " rules)");
+                foreach (string name in set.Thresholds.Keys)
+                    if (!names.Contains(name)) names.Add(name);
+            }
+            pictures = new PictureStore(folder, names, log);
+            log.Write("Loaded " + string.Join(", ", loaded.ToArray()) + " and " + pictures.Count + " images");
+            detection = new Detection(pictures, log);
+            detection.SetRules(choice);
+            split = -1;   // the new detection does not know the running timer yet
+        }
+
+        // Takes over changed settings and splits
+        private void Prepare()
+        {
+            Options wanted = wantedOptions;
+            if (!ReferenceEquals(wanted, options))
+            {
+                bool first = options == null;
+                options = wanted;
+                log.Write(options.ToString());
+                if (first) LoadPictures();
+                if (!options.Preview) DeletePreview();
+            }
+            detection.Button.WideSearch = options.WideStart;
+            detection.Button.Debug = options.Debug;
+            detection.Death.Debug = options.Debug;
+
+            RunInfo loaded = wantedRun;
+            if (ReferenceEquals(loaded, run)) return;
+            run = loaded;   // also after an error: try again only when the splits change
+            choice = null;
+            choice = RuleChooser.Choose(sets, run.Category, run.Names, run.Route, log);
+            for (int i = 0; i < run.Names.Length; i++)
+                log.Write(string.Format("Split {0} \"{1}\": {2}", i + 1, run.Names[i],
+                    HasRule(i) ? "rule \"" + choice.Rules[i].Keys[0] + "\"" : "no rule, split manually"));
+            detection.SetRules(choice);
+        }
+
+        private bool HasRule(int index)
+        {
+            return choice != null && index < choice.Rules.Length && choice.Rules[index] != null;
+        }
+
+        // --- Timer ---
+
+        // Run time for log lines, so they can be matched with a recording of the run
+        private string Time()
+        {
+            TimeSpan? time = state.CurrentTime.RealTime;
+            return time == null ? "" : " at " + time.Value.ToString(@"h\:mm\:ss");
+        }
+
+        private TimeSpan? SplitTime(int index)
+        {
+            return index < state.Run.Count ? state.Run[index].SplitTime.RealTime : null;
+        }
+
+        private void FollowTimer()
+        {
+            int index = state.CurrentSplitIndex, count = state.Run.AttemptCount;
+            // Another attempt without a stop in between: reset and started again between two looks
+            if (split >= 0 && index >= 0 && count != attempt) Move(-1);
+            attempt = count;
+            if (index != split) Move(index);
+        }
+
+        private void Move(int index)
+        {
+            RuleRunner runner = detection.Runner;
+            var result = new SplitResult
+            {
+                HasMeasured = runner.RangeText != "", RangeText = runner.RangeText, High = runner.High, Needs = runner.Needs,
+                Fired = detection.Fired, FiredText = runner.FiredText
+            };
+            int last = split;
+            split = index;
+            detection.SplitChanged(index, run.Names.Length, Time);
+            summary.SplitChanged(last, index, state.Run.AttemptCount, run.Names, SplitTime, HasRule, options.Split, result, Time);
+        }
+
+        // --- One check of the picture, about ten times a second ---
+
+        private void Check(DateTime now)
+        {
+            TimerPhase phase = state.CurrentPhase;
+            bool running = phase == TimerPhase.Running;
+            bool report = now >= nextReport;
+            if (report) nextReport = now.AddSeconds(1);
+            double pause = performance.Begin(now, running);
+            if (pause > 0) summary.NotePause(pause);
+            summary.NoteStandstill(performance.NewStandstill());
+            if (report) setup.Configure(run.Names.Length, CountRules(), pictures.MissingCount, options.Start, options.Split);
+
+            Stopwatch watch = Stopwatch.StartNew();
+            using (Bitmap shot = capture.Grab())
+            {
+                if (shot == null)
+                {
+                    if (!report) return;
+                    setup.NoPicture(now);
+                    NoteStatus(false, running);
+                    // Not set up, window closed or minimized: say why once, and again when the reason changes
+                    string why = capture.Problem ?? "Nothing captured";
+                    if (why != captureProblem) log.Write(why);
+                    captureProblem = why;
+                    return;
+                }
+                if (captureProblem != "") log.Write("The game picture is captured again");
+                captureProblem = "";
+                setup.PictureSeen(now);
+
+                int expected = split;
+                TimerActions actions = detection.Check(shot, now, running, phase != TimerPhase.NotRunning, Time);
+                if (actions != TimerActions.None) act(actions, expected);
+                if (report) setup.Picture(detection.Frame, shot.Size, running, now);
+                if (report) NoteStatus(true, running);
+                if (report && Environment.TickCount - pictureWanted < 3000) MakeSmall(shot);
+                if (report && options.Preview) SavePreview(shot);
+            }
+            lastError = "";
+            performance.End(DateTime.UtcNow, watch.Elapsed.TotalMilliseconds, running, options.Debug);
+        }
+
+        // --- For the settings page, once per second ---
+
+        private void NoteStatus(bool picture, bool running)
+        {
+            var next = new Status { Language = pictures.Language };
+            if (choice != null && choice.Set != null)
+                next.Rules = "Knows " + CountRules() + " of " + run.Names.Length + " splits (" + Path.GetFileName(choice.Set.Name) + ")";
+            if (running && split >= 0 && split < run.Names.Length)
+                next.Split = run.Names[split] + (HasRule(split) ? "" : " (by hand, no rule)");
+            if (picture && setup.PictureSize != "") next.Picture = setup.PictureSize + ", " + capture.Source;
+            if (setup.Points == null) next.Title = "Looking for the game";
+            else
+            {
+                // The points are written for the log, next to its other lines. Here the reason itself helps more
+                next.Points = Array.ConvertAll(setup.Points, point => point.Replace(" above", " in the log"));
+                if (!picture && setup.PictureSize == "" && capture.Problem != null) next.Points[0] = capture.Problem;
+                if (picture && capture.ExampleUsed)
+                {
+                    var points = new List<string>(next.Points);
+                    points.Insert(0, "No capture card is read, so you see a part of your screen here. The log says why");
+                    next.Points = points.ToArray();
+                }
+                next.Kind = next.Points.Length == 0 ? StatusKind.Ready : StatusKind.Attention;
+                next.Title = next.Points.Length > 0 ? "Please check" : running ? "Running" : "Ready";
+            }
+            status = next;
+        }
+
+        private void MakeSmall(Bitmap shot)
+        {
+            var made = new Bitmap(352, 198, PixelFormat.Format24bppRgb);
+            using (Graphics g = Graphics.FromImage(made))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                g.DrawImage(shot, 0, 0, made.Width, made.Height);
+            }
+            Bitmap old = Interlocked.Exchange(ref small, made);
+            if (old != null) old.Dispose();
+        }
+
+        // In between while the menu with the Start button is open. The steps of the splits count checks, so they stay out
+        private void CheckStart(DateTime now)
+        {
+            nextStartCheck = nextCheck;
+            TimerPhase phase = state.CurrentPhase;
+            using (Bitmap shot = capture.Grab())
+            {
+                if (shot == null) return;
+                TimerActions actions = detection.CheckStart(shot, now, phase == TimerPhase.Running, phase != TimerPhase.NotRunning, false);
+                if (actions != TimerActions.None) act(actions, split);
+            }
+        }
+
+        private int CountRules()
+        {
+            int count = 0;
+            for (int i = 0; i < run.Names.Length; i++) if (HasRule(i)) count++;
+            return count;
+        }
+
+        // --- Preview pictures for the setup ---
+
+        private string CurrentPath { get { return Path.Combine(log.Folder, "_current.png"); } }
+        private string StartAreaPath { get { return Path.Combine(log.Folder, "_start_area.png"); } }
+
+        private void SavePreview(Bitmap shot)
+        {
+            try
+            {
+                shot.Save(CurrentPath, ImageFormat.Png);
+                Rectangle place = detection.Button.Place;
+                if (place.IsEmpty) return;
+                // Where the Start button is looked for: with the button highlighted it can replace start.png
+                using (Bitmap button = shot.Clone(place, PixelFormat.Format24bppRgb))
+                    button.Save(StartAreaPath, ImageFormat.Png);
+            }
+            catch (Exception) { }   // file held by another program: the detection goes on
+        }
+
+        private void DeletePreview()
+        {
+            try
+            {
+                File.Delete(CurrentPath);
+                File.Delete(StartAreaPath);
+            }
+            catch (Exception) { }
+        }
+    }
+}

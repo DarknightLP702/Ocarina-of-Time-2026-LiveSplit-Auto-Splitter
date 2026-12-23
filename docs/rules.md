@@ -66,6 +66,8 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 - a picture from `oot26_images` (file name without `.png`),
 - `black` (black screen), `fullblack` (completely black, the end of a fade), `white` (white screen, for example the
   blue warp after a boss), `blue` (blue picture, the view into the shaft at the forest escape),
+- `warpblue` (the blue light beam of the warp after a boss; `warpblue, white<3` tells it from Farore's Wind, which has
+  the same white screen), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
 - `death` (the Game Over screen).
 
 **Options** of a step:
@@ -74,6 +76,7 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 |---|---|
 | `image1 / image2` | either picture |
 | `image:0.85` | own threshold (default 0.80) |
+| `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
 | `image*1`, `image*3` | one or three matching checks in a row instead of two |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
