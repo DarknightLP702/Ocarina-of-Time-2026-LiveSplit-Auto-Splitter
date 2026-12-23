@@ -24,23 +24,46 @@ namespace OoT26
         private readonly TimerModel model;
         private readonly Control window = new Control();   // brings the timer actions of the check thread into this thread
         private readonly Timer clock = new Timer { Interval = 15 };
+        private readonly System.Threading.Timer beat;
+        private int beatWaits;
         private Options options = new Options();
+        private readonly Skin skin;
+        private bool undressed;
         private SettingsPage page;       // made when it is opened for the first time
         private FileLog log;             // made on the first look, after the settings are known
         private Checker checker;
         private RunInfo run;
-        private DateTime endedSince = DateTime.MinValue, nextLook = DateTime.MinValue;
+        private DateTime endedSince = DateTime.MinValue, nextLook = DateTime.MinValue, nextUpdate = DateTime.MinValue;
         private string lastError = "";
-        private bool second, disposed;   // second: another OoT26 autosplitter is in the layout
+        private volatile bool disposed;
+        private bool second;   // second: another OoT26 autosplitter is in the layout
 
         // LiveSplit makes components in the thread of its window
         public Component(LiveSplitState state)
         {
             this.state = state;
             model = new TimerModel { CurrentState = state };
+            skin = new Skin(state);
             IntPtr made = window.Handle;   // BeginInvoke needs it
             clock.Tick += (sender, e) => Look();
             clock.Start();
+            beat = new System.Threading.Timer(unused => Beat(), null, 15, 15);
+        }
+
+        // Measures whether the window answers. The clock above cannot: Windows holds its ticks back as long as there is something
+        // to draw, so with a layout that takes long to draw they stop for seconds although the window runs smoothly
+        private void Beat()
+        {
+            if (disposed || System.Threading.Interlocked.Exchange(ref beatWaits, 1) == 1) return;
+            try
+            {
+                window.BeginInvoke((Action)(() =>
+                {
+                    System.Threading.Interlocked.Exchange(ref beatWaits, 0);
+                    if (!disposed && checker != null) checker.Performance.WindowUpdated();
+                }));
+            }
+            catch (Exception) { }   // the window is already closed. An error in this thread would end LiveSplit
         }
 
         public override string ComponentName { get { return Name; } }
@@ -55,9 +78,11 @@ namespace OoT26
             }
         }
 
+        private static string OwnFile { get { return Assembly.GetExecutingAssembly().Location; } }
+
         private static string NormalFolder
         {
-            get { return Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "oot26_images"); }
+            get { return Path.Combine(Path.GetDirectoryName(OwnFile), "oot26_images"); }
         }
 
         public override void Update(IInvalidator invalidator, LiveSplitState current, float width, float height,
@@ -70,16 +95,18 @@ namespace OoT26
             if (disposed || state.Run == null) return;
             try
             {
-                LookForSecond();
-                if (second) return;
+                bool inLayout = InLayout();
+                if (inLayout) LookForSecond();
+                Dress(inLayout && !second);
+                if (!inLayout || second) return;
 
                 RunInfo loaded = ReadRun(state.Run);
                 bool same = loaded.Same(run);
                 if (!same) run = loaded;
                 if (checker == null) checker = new Checker(DataFolder, log, state, run, options.Copy(), Send);
                 else if (!same) checker.Run = run;
-                checker.Performance.WindowUpdated();
                 ResetFinishedRun();
+                LookForUpdate();
             }
             catch (Exception e)
             {
@@ -87,6 +114,28 @@ namespace OoT26
                 if (log != null && lastError != e.GetType().Name) log.Write("Error in the LiveSplit window: " + e.GetType().Name);
                 lastError = e.GetType().Name;
             }
+        }
+
+        // The look must never stop the splits: after an error LiveSplit keeps its own
+        private void Dress(bool allowed)
+        {
+            if (undressed) return;
+            try { skin.Follow(allowed && options.Wooden, allowed && options.WoodenTimer, page); }
+            catch (Exception e)
+            {
+                undressed = true;
+                if (log != null) log.Write("Look of LiveSplit switched off after an error: " + e.GetType().Name);
+                try { skin.Dispose(); }
+                catch (Exception) { }
+            }
+        }
+
+        private void LookForUpdate()
+        {
+            if (state.CurrentPhase != TimerPhase.NotRunning || DateTime.UtcNow < nextUpdate) return;
+            if (nextUpdate == DateTime.MinValue && !SelfUpdate.Installed) SelfUpdate.Clean(OwnFile);
+            nextUpdate = DateTime.UtcNow.AddSeconds(5);
+            SelfUpdate.Look(OwnFile, DataFolder, log);
         }
 
         private static RunInfo ReadRun(IRun run)
@@ -102,6 +151,22 @@ namespace OoT26
             }
             catch (Exception) { }
             return info;
+        }
+
+        // LiveSplit can leave a component behind when a layout is loaded or its changes are taken back. Such a component must
+        // not go on: it would start and split a second time
+        private bool InLayout()
+        {
+            if (state.Layout == null) return true;
+            foreach (IComponent other in state.Layout.Components)
+                if (ReferenceEquals(other, this)) return true;
+            if (checker != null)
+            {
+                StopChecker();
+                log.Write("The component was taken out of the layout: stopped");
+                nextLook = DateTime.MinValue;
+            }
+            return false;
         }
 
         // Two autosplitters would split everything twice and take the capture card from each other
@@ -187,9 +252,19 @@ namespace OoT26
 
         public override Control GetSettingsControl(LayoutMode mode)
         {
-            if (page == null || page.IsDisposed) page = new SettingsPage(() => Use(page.Read()));
+            if (page == null || page.IsDisposed) page = new SettingsPage(() => Use(page.Read()), ReadStatus,
+                () => checker == null ? null : checker.TakePicture(), () => DataFolder,
+                () => log == null ? "" : log.Folder);
             page.Fill(options);
             return page;
+        }
+
+        private static readonly Status starting = new Status(), off = new Status { Kind = StatusKind.Off, Title = "Not active",
+            Points = new[] { "Another OoT26 autosplitter is in the layout. Remove one of the two" } };
+
+        private Status ReadStatus()
+        {
+            return second ? off : checker == null ? starting : checker.Status;
         }
 
         public override XmlNode GetSettings(XmlDocument document)
@@ -233,6 +308,8 @@ namespace OoT26
         public override void Dispose()
         {
             disposed = true;
+            beat.Dispose();
+            skin.Dispose();
             StopChecker();
             clock.Dispose();
             window.Dispose();

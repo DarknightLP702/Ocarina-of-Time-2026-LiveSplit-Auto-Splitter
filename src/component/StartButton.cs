@@ -7,15 +7,23 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace OoT26
 {
-    // Start button: a highlighted button that disappears means A was pressed (ported from the .asl script)
+    // Start button of the menu "Previous autosave data will be overwritten": tells when A is pressed on Start.
+    // Measured at 60 pictures per second: the highlight is a white frame that moves between Start and Cancel in about
+    // 0.08 s. A press fills the button inside with lilac light for about 0.12 s, then the frame goes out and both
+    // buttons stay plain for about a second (after Cancel the menu is gone within 0.2 s)
     public sealed class StartButton
     {
         private const double ButtonNeeds = 0.90, WordNeeds = 0.65;
-        private const double BelowNeeds = 0.75;       // the button below is highlighted: the cursor only moved down
-        private const int HitsNeeded = 2;
+        private const double WordKeeps = 0.55;        // enough while the menu is open
+        private const double FrameNeeds = 170.0;      // brightness of the frame: highlighted 250, plain 90
+        private const double MovedNeeds = 105.0;      // the frame of Cancel begins to light up
+        private const double FlashNeeds = 0.12;       // more blue inside of Start than of Cancel: plain 0.00, pressed up to 0.60
+        private const double PlainSeconds = 0.30;     // both buttons plain for so long: Start was pressed
+        private const double GapSeconds = 0.50;       // no check for so long after the highlight, and the menu is gone
 
         private static readonly Rectangle measured = new Rectangle(680, 525, 310, 82);   // in a 1669x933 picture
 
@@ -31,6 +39,7 @@ namespace OoT26
         {
             public double Button, Word;
             public Sample Sample;      // the language that fits best
+            public double AnyWord;     // the best word of all languages, also without the highlight
 
             public bool Seen { get { return Button >= ButtonNeeds && Word >= WordNeeds; } }
         }
@@ -40,8 +49,11 @@ namespace OoT26
         private readonly List<Sample> samples = new List<Sample>();   // the main language first
         private readonly Size sampleSize;      // of the main picture
         private readonly ButtonSearch search;
-        private int hits;                      // checks in a row with the highlighted button
-        private Rectangle seenAt;              // where it was seen at the last hit
+        private Rectangle menuAt;              // where the Start button was seen last
+        private DateTime menuSeen = DateTime.MinValue;   // when, MinValue = the menu is not open
+        private DateTime litAt = DateTime.MinValue;      // last check with the highlight on Start, MinValue = it is not there
+        private DateTime plainSince = DateTime.MinValue; // no highlight on Start any more
+        private bool pressed;                  // counted already; nothing more until the menu is gone
         private Rectangle learned = Rectangle.Empty;   // place found by the wider search, in a 1669x933 picture
         private DateTime nextSearch = DateTime.MinValue;
 
@@ -72,8 +84,18 @@ namespace OoT26
         // Where the button was looked for in the last check, for the preview; empty = outside of the picture
         public Rectangle Place { get; private set; }
 
+        // The menu is open: the light of a press is short, so the button is checked more often
+        public bool Waiting { get { return menuSeen != DateTime.MinValue && !pressed; } }
+
         // For the tests
-        public string State { get { return hits + " " + (hits > 0 ? seenAt.ToString() : "") + " " + learned; } }
+        public string State
+        {
+            get
+            {
+                return (menuSeen == DateTime.MinValue ? "" : menuAt.ToString()) + " " + menuSeen.Ticks + " " + litAt.Ticks + " "
+                    + plainSince.Ticks + " " + pressed + " " + learned;
+            }
+        }
 
         // Every check. true = A was pressed on Start
         public bool Check(Bitmap shot, DateTime now, bool running, bool report)
@@ -119,23 +141,114 @@ namespace OoT26
                     reading.Button, reading.Word, wideText));
             if (found) Learn(place, shot);
 
-            if (reading.Seen)
+            return Pressed(shot, now, place, reading.AnyWord);
+        }
+
+        // "value": how well the word fits at the place, with the button highlighted or not
+        private bool Pressed(Bitmap shot, DateTime now, Rectangle place, double value)
+        {
+            // Without highlight only the word tells where the button is: the place where it was before may fit better
+            if (menuSeen != DateTime.MinValue && place != menuAt)
             {
-                hits++;
-                seenAt = place;
+                Reading before = Read(shot, menuAt);
+                if (before != null && before.AnyWord > value)
+                {
+                    value = before.AnyWord;
+                    place = menuAt;
+                }
+            }
+            bool word = value >= (menuSeen == DateTime.MinValue ? WordNeeds : WordKeeps);   // the Start button is there
+            if (word)
+            {
+                menuAt = place;
+                menuSeen = now;
+            }
+            if (menuSeen == DateTime.MinValue) return false;
+
+            // While the light covers the word, the place where the button was before counts
+            var below = new Rectangle(menuAt.X, menuAt.Y + menuAt.Height, menuAt.Width, menuAt.Height);
+            bool lit = FrameLight(shot, menuAt) >= FrameNeeds;
+            bool gone = !word && (!lit || (now - menuSeen).TotalSeconds >= 1.0);
+            if (pressed)
+            {
+                if (gone) Forget();
                 return false;
             }
-            bool was = hits >= HitsNeeded;
-            hits = 0;
-            if (!was) return false;
-            // If the highlight is now on the button below the place where Start was seen, the cursor only moved down
-            var below = new Rectangle(seenAt.X, seenAt.Y + seenAt.Height, seenAt.Width, seenAt.Height);
-            if (below.Bottom <= shot.Height && reading.Sample.Button.Compare(Cut(shot, below)) >= BelowNeeds)
+            if (lit && !gone)
             {
+                plainSince = DateTime.MinValue;
+                litAt = now;
+                return pressed = Blue(shot, menuAt) - Blue(shot, below) >= FlashNeeds;
+            }
+            if (litAt == DateTime.MinValue)
+            {
+                if (gone) Forget();
+                return false;
+            }
+            if (!gone && FrameLight(shot, below) >= MovedNeeds)
+            {
+                litAt = DateTime.MinValue;
+                plainSince = DateTime.MinValue;
                 log.Write("Cursor moved from Start to the button below: no timer start");
                 return false;
             }
-            return true;
+            // The light was missed. After a press the menu stays, after "back" it is gone at once
+            if (gone)
+            {
+                bool missed = (now - litAt).TotalSeconds >= GapSeconds;
+                Forget();
+                return missed;
+            }
+            if (plainSince == DateTime.MinValue) plainSince = now;
+            return pressed = (now - plainSince).TotalSeconds >= PlainSeconds;
+        }
+
+        private void Forget()
+        {
+            menuSeen = litAt = plainSince = DateTime.MinValue;
+            pressed = false;
+        }
+
+        // Average colour of a part of the picture: red, green, blue
+        private static double[] Average(Bitmap shot, Rectangle area)
+        {
+            var sum = new long[3];
+            BitmapData data = shot.LockBits(area, ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+            try
+            {
+                var row = new byte[area.Width * 3];
+                for (int y = 0; y < area.Height; y++)
+                {
+                    Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row, 0, row.Length);
+                    for (int i = 0; i < row.Length; i++) sum[2 - i % 3] += row[i];
+                }
+            }
+            finally { shot.UnlockBits(data); }
+            double count = area.Width * area.Height;
+            return new[] { sum[0] / count, sum[1] / count, sum[2] / count };
+        }
+
+        // The brightest row of the upper frame, 0..255
+        private static double FrameLight(Bitmap shot, Rectangle button)
+        {
+            if (!Inside(shot, button)) return 0.0;
+            double best = 0;
+            for (int y = 0; y <= button.Height * 16 / 82; y++)
+            {
+                double[] row = Average(shot, new Rectangle(button.X + button.Width * 40 / 310, button.Y + y, Math.Max(1, button.Width * 230 / 310), 1));
+                best = Math.Max(best, (row[0] + row[1] + row[2]) / 3);
+            }
+            return best;
+        }
+
+        // Blue in relation to red inside of the button, left and right of the longest word
+        private static double Blue(Bitmap shot, Rectangle button)
+        {
+            if (!Inside(shot, button)) return 0.0;
+            int width = Math.Max(1, button.Width * 26 / 310), top = button.Y + button.Height * 22 / 82, height = Math.Max(1, button.Height * 38 / 82);
+            double[] left = Average(shot, new Rectangle(button.X + button.Width * 18 / 310, top, width, height));
+            double[] right = Average(shot, new Rectangle(button.X + button.Width * 266 / 310, top, width, height));
+            return (left[2] + right[2]) / Math.Max(1.0, left[0] + right[0]);
         }
 
         private static bool Inside(Bitmap shot, Rectangle area)
@@ -212,12 +325,16 @@ namespace OoT26
             }
 
             Reading main = Measure(samples[0], button, word), other = null;
+            double anyWord = main.Word;
             for (int i = 1; i < samples.Count; i++)
             {
                 Reading one = Measure(samples[i], button, word);
+                anyWord = Math.Max(anyWord, one.Word);
                 if (other == null || one.Button + one.Word > other.Button + other.Word) other = one;
             }
+            main.AnyWord = anyWord;
             if (other == null) return main;
+            other.AnyWord = anyWord;
             if (main.Button >= ButtonNeeds || other.Button >= ButtonNeeds)
                 pictures.NoteLanguage(main.Sample.Language, main.Word, other.Sample.Language, other.Word, WordNeeds);
             return other.Button + other.Word > main.Button + main.Word ? other : main;

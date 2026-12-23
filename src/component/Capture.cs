@@ -36,6 +36,12 @@ namespace OoT26
         // Why the last Grab gave no picture, null = it was fine
         public string Problem { get; private set; }
 
+        // For the settings page: where the last picture comes from
+        public string Source { get; private set; }
+
+        // A device is wanted but does not work, and the area is the example of the ZIP: it rarely shows the game
+        public bool ExampleUsed { get; private set; }
+
         // Check region.txt once and explain problems in the log
         private void CheckRegion()
         {
@@ -94,6 +100,7 @@ namespace OoT26
             }
             string areaWindow = region.Window;
             Rectangle area = region.Area;
+            ExampleUsed = false;
             if (region.Devices.Count > 0)
             {
                 bool ownFallback = areaWindow != null || !(area.IsEmpty || area == exampleArea);
@@ -102,13 +109,17 @@ namespace OoT26
                 {
                     Problem = null;
                     deviceNoteLogged = null;
+                    Source = device.Name;
                     return picture;
                 }
-                if (areaWindow == null && area.IsEmpty)
+                // A device that has worked and stops: the example area would only show other windows
+                bool example = areaWindow == null && area == exampleArea;
+                if (areaWindow == null && area.IsEmpty || example && device.Worked)
                 {
                     Problem = device.Note;
                     return null;
                 }
+                ExampleUsed = example;
                 LogFallback(areaWindow, area);
             }
             if (areaWindow != null)
@@ -116,6 +127,7 @@ namespace OoT26
                 string why;
                 Bitmap picture = window.Grab(areaWindow, area, out why);
                 Problem = why;
+                Source = "window";
                 return picture;
             }
             if (area.IsEmpty)
@@ -125,6 +137,7 @@ namespace OoT26
                 return null;
             }
             Problem = null;
+            Source = "area of the screen";
             return CopyScreen(area);
         }
 

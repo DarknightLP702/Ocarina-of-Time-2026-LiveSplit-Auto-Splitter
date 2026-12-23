@@ -8,13 +8,16 @@ using System.Drawing;
 namespace OoT26
 {
     // Capture cards and the OBS Virtual Camera, read by CaptureDevice (src\capture-helper, built in). A device that
-    // cannot be opened is tried again every 10 s; after three checks without a picture it is closed
+    // cannot be opened is tried again every 10 s; after three checks without a picture it is closed. Opening a card can
+    // disturb other programs that show it, so one that stops again and again is opened less and less often
     public sealed class DeviceCapture : IDisposable
     {
         private readonly ILog log;
         private CaptureDevice deviceOpen;
         private DateTime nextDeviceTry = DateTime.MinValue;
+        private DateTime openedAt;
         private int deviceMisses;
+        private int stallWait;   // seconds until a device that stopped is opened again
 
         public DeviceCapture(ILog log)
         {
@@ -24,11 +27,18 @@ namespace OoT26
         // Why the device is not used (of the last attempt)
         public string Note { get; private set; }
 
+        // It has delivered pictures since region.txt was read
+        public bool Worked { get; private set; }
+
+        public string Name { get { return deviceOpen == null ? "" : deviceOpen.Name; } }
+
         // region.txt has changed: open the device again, without waiting
         public void Reset()
         {
             Close();
             nextDeviceTry = DateTime.MinValue;
+            stallWait = 0;
+            Worked = false;
         }
 
         private void Close()
@@ -49,7 +59,7 @@ namespace OoT26
             if (deviceOpen == null)
             {
                 if (DateTime.Now < nextDeviceTry) return null;
-                nextDeviceTry = DateTime.Now.AddSeconds(10);
+                nextDeviceTry = DateTime.Now.AddSeconds(Math.Max(10, stallWait));
                 var reasons = new List<string>();
                 // "auto" stands for every capture card that is found
                 var tries = new List<string>();
@@ -116,17 +126,29 @@ namespace OoT26
                     Note = "Capture device not available (" + string.Join("; ", reasons.ToArray()) + ")";
                     return null;
                 }
-                if (early != null) return early;
+                openedAt = DateTime.Now;
+                if (early != null)
+                {
+                    Worked = true;
+                    return early;
+                }
             }
             Bitmap picture = deviceOpen.Grab();
             if (picture != null)
             {
                 deviceMisses = 0;
+                Worked = true;
                 return picture;
             }
-            // No picture for a second, three times in a row: close and open again later
+            // No picture for a second, three times in a row: close and open again later. At once if it worked for two
+            // minutes, otherwise after 10, 20 and then 40 s
             Note = "The capture device delivers no picture";
-            if (++deviceMisses >= 3) Close();
+            if (++deviceMisses < 3) return null;
+            stallWait = DateTime.Now - openedAt > TimeSpan.FromMinutes(2) ? 0 : Math.Min(40, Math.Max(10, stallWait * 2));
+            nextDeviceTry = DateTime.Now.AddSeconds(stallWait);
+            log.Write("Capture device stopped: " + deviceOpen.Delivery + ". Opened again "
+                + (stallWait == 0 ? "now" : "in " + stallWait + " s"));
+            Close();
             return null;
         }
     }

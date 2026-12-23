@@ -10,7 +10,7 @@ namespace OoT26
 {
     // The reference pictures of the data folder, with the ones of all languages, and how well they fit a frame.
     // Pictures with text are in a folder per language (oot26_images\en, \de, \fr ...) under the same name; English is
-    // the main one. All languages are compared and the best one counts, or only English if that is wanted
+    // the main one. All languages are compared and the best one counts
     public sealed class PictureStore
     {
         public const string GameOver = "GameOver", StartButton = "start";
@@ -60,14 +60,12 @@ namespace OoT26
         private readonly Dictionary<string, List<Entry>> pictures =
             new Dictionary<string, List<Entry>>(StringComparer.OrdinalIgnoreCase);
         private readonly string folder;
-        private readonly bool englishOnly;
         private readonly ILog log;
         private readonly HashSet<string> missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        public PictureStore(string folder, IEnumerable<string> names, bool englishOnly, ILog log)
+        public PictureStore(string folder, IEnumerable<string> names, ILog log)
         {
             this.folder = folder;
-            this.englishOnly = englishOnly;
             this.log = log;
             Language = "";
 
@@ -80,8 +78,7 @@ namespace OoT26
             var known = new List<string>();
             foreach (LanguageFolder language in languages) known.Add(language.Language);
             if (!known.Contains("German")) known.Insert(0, "German");
-            log.Write("Game text: " + (englishOnly ? "English only" : "automatic (" + string.Join(" / ", known.ToArray()) + ")")
-                + ", pictures in language folders: "
+            log.Write("Game text: automatic (" + string.Join(" / ", known.ToArray()) + "), pictures in language folders: "
                 + (fromLanguages.Count == 0 ? "none" : string.Join(", ", fromLanguages.ToArray())));
         }
 
@@ -179,25 +176,16 @@ namespace OoT26
         {
             bool text = IsTextPicture(name);
             var entries = new List<Entry>();
-            if (englishOnly)
+            if (!text) Add(entries, name, "");
+            // Before 2.9.0 the German pictures were next to the language folders: used where de\ has none
+            bool oldGerman = text && !File.Exists(Path.Combine(folder, "de", name + ".png"));
+            bool englishFirst = languages.Count > 0 && languages[0].Folder.Equals("en", StringComparison.OrdinalIgnoreCase);
+            if (oldGerman && !englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
+            for (int i = 0; i < languages.Count; i++)
             {
-                // English, else German, else the picture next to the language folders
-                if (Add(entries, Path.Combine("en", name), "English")) fromLanguages.Add("en/" + name);
-                else if (!Add(entries, Path.Combine("de", name), "German")) Add(entries, name, "German");
-            }
-            else
-            {
-                if (!text) Add(entries, name, "");
-                // Before 2.9.0 the German pictures were next to the language folders: used where de\ has none
-                bool oldGerman = text && !File.Exists(Path.Combine(folder, "de", name + ".png"));
-                bool englishFirst = languages.Count > 0 && languages[0].Folder.Equals("en", StringComparison.OrdinalIgnoreCase);
-                if (oldGerman && !englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
-                for (int i = 0; i < languages.Count; i++)
-                {
-                    if (Add(entries, Path.Combine(languages[i].Folder, name), languages[i].Language))
-                        fromLanguages.Add(languages[i].Folder + "/" + name);
-                    if (i == 0 && oldGerman && englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
-                }
+                if (Add(entries, Path.Combine(languages[i].Folder, name), languages[i].Language))
+                    fromLanguages.Add(languages[i].Folder + "/" + name);
+                if (i == 0 && oldGerman && englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
             }
             if (entries.Count > 0) pictures[name] = entries;
             else

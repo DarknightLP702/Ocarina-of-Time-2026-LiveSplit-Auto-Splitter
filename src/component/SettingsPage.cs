@@ -2,67 +2,341 @@
 // Copyright (c) 2026 Marc. SPDX-License-Identifier: GPL-3.0-only
 
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 
 namespace OoT26
 {
-    // The page of the component in the layout settings of LiveSplit
-    public sealed class SettingsPage : UserControl
+    // The page of the component in the layout settings of LiveSplit. "Overview" is all most people need: what the
+    // autosplitter sees, whether everything is fine, and what it may do. The rest is on "More". The page fills
+    // the window of LiveSplit and grows with it
+    public sealed class SettingsPage : UserControl, IBackground
     {
-        private readonly TableLayoutPanel rows = new TableLayoutPanel();
-        private readonly TextBox folder = new TextBox();
-        private readonly CheckBox start, split, reset, autoReset, english, wide, debug, preview;
-        private readonly Action changed;
-        private bool filling;   // the boxes are being set by the program
+        private const int PageWidth = 476, PageHeight = 510;   // all places on the page are given for this size
+        private const string HelpPage = "https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter#readme";
 
-        // "changed" is called after every change by the user
-        public SettingsPage(Action changed)
+        private readonly Action changed;
+        private readonly Func<Status> readStatus;
+        private readonly Func<Bitmap> takePicture;
+        private readonly Look look;
+        private readonly ToolTip tips = new ToolTip { AutoPopDelay = 20000 };
+        private readonly Timer clock = new Timer { Interval = 400 };
+        private readonly List<Control> overview = new List<Control>(), more = new List<Control>();
+        private readonly Dictionary<Control, Rectangle> places = new Dictionary<Control, Rectangle>();
+        private int left;                // of the page in a window that is wider than the page can grow
+        private readonly SwitchCard start, split, reset, autoReset, wide, debug, preview, wooden, woodenTimer;
+        private readonly CardButton overviewTab, moreTab, choose;
+        private readonly TextBox folder = new TextBox();
+        private readonly PictureBox game = new PictureBox();
+        private Bitmap back;             // everything that does not change, painted once
+        private bool showMore;
+        private Status status = new Status();
+        private string headline = "", details = "";
+        private bool filling;            // the switches are being set by the program
+
+        // "changed" is called after every change by the user, "readStatus" and "takePicture" while the page is visible.
+        // The page disposes the pictures. The two folders are the ones in use, for the buttons
+        public SettingsPage(Action changed, Func<Status> readStatus, Func<Bitmap> takePicture, Func<string> dataFolder,
+            Func<string> logFolder)
         {
             this.changed = changed;
-            Size = new Size(476, 360);
-            Padding = new Padding(7);
-            rows.Dock = DockStyle.Fill;
-            rows.ColumnCount = 1;
-            rows.AutoScroll = true;
-            Controls.Add(rows);
-            start = Box("Start: start the timer when Start is pressed in the game");
-            split = Box("Split: split automatically");
-            reset = Box("Reset: reset and start again when Start is pressed while the timer runs");
-            autoReset = Box("Reset the timer 10 seconds after a finished run");
-            english = Box("English game text only (off: all game languages are recognised automatically)");
-            wide = Box("Start button: also look for it a bit shifted, smaller or larger");
-            debug = Box("Debug mode: more values in the log every second");
-            preview = Box("Save preview image _current.png in oot26_logs (for setup only)");
-            var title = new Label { Text = "Data folder (empty: oot26_images next to the DLL):", AutoSize = true, Margin = new Padding(3, 10, 3, 0) };
-            rows.Controls.Add(title);
-            folder.Width = 440;
+            this.readStatus = readStatus;
+            this.takePicture = takePicture;
+            AutoScaleMode = AutoScaleMode.None;   // scaled here
+            using (Graphics g = CreateGraphics()) look = new Look(g.DpiX / 96f);
+            Font = look.Text;
+            DoubleBuffered = true;
+            Size = new Size(P(PageWidth), P(PageHeight));
+
+            overviewTab = Button(null, 102, 70, 132, 40, "Overview", () => Show(false));
+            moreTab = Button(null, 242, 70, 132, 40, "More", () => Show(true));
+
+            game.BackColor = Color.FromArgb(10, 14, 14);
+            game.SizeMode = PictureBoxSizeMode.StretchImage;
+            tips.SetToolTip(game, "This is what the autosplitter sees. It must show only your game");
+            Add(overview, game, 23, 129, 192, 109);
+            choose = Button(overview, 223, 203, 232, 40, "Choose the folder...", Browse);
+
+            start = Switch(overview, 251, "Start the timer", "when you press Start in the game", "Starts at the question \"Start / Cancel\" of a new file");
+            split = Switch(overview, 301, "Split", "at every split it knows", "The log says which of your splits it knows. The others are split by hand");
+            reset = Switch(overview, 351, "Start over", "when you press Start again during a run", "Resets the timer and starts it again");
+            autoReset = Switch(overview, 401, "Reset after a finished run", "10 seconds after the last split", "New best times are kept without asking");
+            Button(overview, 6, 459, 168, 44, "Set up the picture", () => Open(Path.Combine(dataFolder(), "region.txt")),
+                "Opens region.txt: only needed if the picture above does not show your game");
+            Button(overview, 182, 459, 138, 44, "Open the log", () => Open(logFolder()), "What was detected and why. Send component-log.txt when you report a problem");
+            Button(overview, 328, 459, 142, 44, "Help", () => Open(HelpPage), "Opens the instructions in the browser");
+
+            wide = Switch(more, 116, "Look harder for the Start button", "if the timer does not start by itself", "For captures that crop, shift or shrink the picture. Leave it off when the timer starts");
+            debug = Switch(more, 166, "Write more into the log", "before a run in which you want to report a problem", "Debug mode: Start button, Game Over and brightness every second");
+            preview = Switch(more, 216, "Save a test picture", "to check in full size what the autosplitter sees", "_current.png in the folder of the log, only for the setup. Turn it off again afterwards");
+            folder.BorderStyle = BorderStyle.FixedSingle;
+            tips.SetToolTip(folder, "Folder oot26_images with the pictures and rules. Empty: next to the DLL");
             // Not with every letter: the data is read again each time. Enter closes the settings without leaving the box
             folder.Leave += (sender, e) => Changed();
             folder.PreviewKeyDown += (sender, e) => { if (e.KeyCode == Keys.Enter) Changed(); };
-            rows.Controls.Add(folder);
-            var browse = new Button { Text = "Browse...", AutoSize = true };
-            browse.Click += (sender, e) => Browse();
-            rows.Controls.Add(browse);
+            Add(more, folder, 26, 415, 310, 24);
+            Button(more, 344, 405, 116, 44, "Choose...", Browse);
+            Button(more, 6, 459, 172, 44, "Open this folder", () => Open(dataFolder()), "Your pictures, rules and region.txt");
+            wooden = Switch(more, 266, "All of LiveSplit in this look", "wood for the windows and menus", "Only the look, nothing is saved in your layout");
+            woodenTimer = Switch(more, 316, "Timer in this look too", "leave it off if your stream makes the timer transparent", "Wood behind the splits. Your layout is not changed. A layout with an own picture, video or green screen keeps it");
+            Show(false);
+
+            // Shown: go on. That the window was closed is not reported, the clock finds out
+            clock.Tick += (sender, e) => { if (Visible) ShowStatus(); else clock.Stop(); };
+            VisibleChanged += (sender, e) =>
+            {
+                if (!Visible) return;
+                clock.Start();
+                ShowStatus();
+            };
         }
 
-        private CheckBox Box(string text)
+        // --- Building the page ---
+
+        private int P(double pixels) { return look.P(pixels); }
+        private Rectangle Area(int x, int y, int width, int height) { return new Rectangle(left + P(x), P(y), P(width), P(height)); }
+
+        private void Add(List<Control> page, Control control, int x, int y, int width, int height)
         {
-            var box = new CheckBox { Text = text, AutoSize = true };
-            box.CheckedChanged += (sender, e) => Changed();
-            rows.Controls.Add(box);
-            return box;
+            if (page != null) page.Add(control);
+            places[control] = new Rectangle(x, y, width, height);
+            Controls.Add(control);
+        }
+
+        private SwitchCard Switch(List<Control> page, int y, string caption, string words, string tip)
+        {
+            var card = new SwitchCard(look, caption, words);
+            card.CheckedChanged += (sender, e) => Changed();
+            tips.SetToolTip(card, tip);
+            Add(page, card, 6, y, PageWidth - 12, 56);
+            return card;
+        }
+
+        private CardButton Button(List<Control> page, int x, int y, int width, int height, string caption, Action action, string tip = "")
+        {
+            var button = new CardButton(look, caption);
+            button.Click += (sender, e) => action();
+            tips.SetToolTip(button, tip);
+            Add(page, button, x, y, width, height);
+            return button;
+        }
+
+        // LiveSplit puts the page into its window: take all of it
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+            if (Parent != null) Dock = DockStyle.Fill;
+        }
+
+        // Some LiveSplit versions leave an edge and room for a scroll bar around the page: not needed, it always fits
+        protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+        {
+            if (Parent == null) base.SetBoundsCore(x, y, width, height, specified);
+            else base.SetBoundsCore(0, 0, Parent.ClientSize.Width, Parent.ClientSize.Height, BoundsSpecified.All);
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (places.Count > 0) Place();
+        }
+
+        // Everything as large as the window allows
+        private void Place()
+        {
+            if (Width < 50 || Height < 50) return;   // minimised
+            Margin = Padding.Empty;
+            var around = Parent as ScrollableControl;
+            if (around != null) around.AutoScroll = false;
+            float scale = Math.Min(3f, Math.Min((float)Width / PageWidth, (float)Height / PageHeight));
+            Font[] before = Math.Abs(scale - look.Scale) > .001f ? look.SetScale(scale) : null;
+            left = (Width - P(PageWidth)) / 2;
+            SuspendLayout();
+            Font = look.Text;
+            folder.Font = look.Small;
+            folder.BackColor = Look.Input;
+            folder.ForeColor = Look.Cream;
+            foreach (KeyValuePair<Control, Rectangle> place in places)
+                place.Key.Bounds = Area(place.Value.X, place.Value.Y, place.Value.Width, place.Value.Height);
+            ResumeLayout();
+            if (before != null) foreach (Font font in before) font.Dispose();
+            NewBack();
+        }
+
+        private void NewBack()
+        {
+            if (back != null) back.Dispose();
+            back = null;
+            Invalidate(true);
+        }
+
+        private void Show(bool second)
+        {
+            showMore = second;
+            overviewTab.Chosen = !second;
+            moreTab.Chosen = second;
+            SuspendLayout();
+            foreach (Control control in overview) control.Visible = !second && (control != choose || status.NoData);
+            foreach (Control control in more) control.Visible = second;
+            ResumeLayout();
+            NewBack();
+        }
+
+        private void PaintBack()
+        {
+            back = new Bitmap(Width, Height);
+            using (Graphics g = Graphics.FromImage(back))
+            {
+                g.Clear(Look.Night);
+                Look.Best(g);
+                Bitmap page = Look.Page;
+                // The forest as high as the head of the page, below it the boards. What does not fit is cut
+                float edge = page.Width * 89f / PageWidth, wide = (float)Width / page.Width;
+                float head = 89 * look.Scale, high = Math.Min(edge, head / wide), boards = Math.Max(wide, (Height - head) / (page.Height - edge));
+                g.DrawImage(page, new RectangleF(0, 0, Width, head + 1), new RectangleF(0, (edge - high) * .5f, page.Width, high), GraphicsUnit.Pixel);
+                g.DrawImage(page, new RectangleF(0, head, Width, Height - head), new RectangleF((page.Width - Width / boards) / 2, edge, Width / boards, (Height - head) / boards), GraphicsUnit.Pixel);
+                look.Draw(g, Part.Title, Area(10, 6, 300, 48));
+                look.Draw(g, Part.Watch, Area(PageWidth - 88, 3, 78, 78));
+                Look.Write(g, "Version " + Component.Version, look.Small, Area(20, 52, 200, 16), Look.Cream, TextFormatFlags.Default);
+                // A quiet echo of the banner ornament, where the green head ends
+                int ornamentY = (int)Math.Round(head), middle = left + P(PageWidth / 2);
+                using (var line = new Pen(Look.Brass, Math.Max(1f, look.Scale)))
+                using (var gold = new SolidBrush(Look.Gold))
+                {
+                    g.DrawLine(line, left + P(12), ornamentY, middle - P(9), ornamentY);
+                    g.DrawLine(line, middle + P(9), ornamentY, left + P(PageWidth - 12), ornamentY);
+                    Point[] diamond = { new Point(middle, ornamentY - P(3)), new Point(middle + P(4), ornamentY),
+                        new Point(middle, ornamentY + P(3)), new Point(middle - P(4), ornamentY) };
+                    g.FillPolygon(gold, diamond);
+                }
+                if (!showMore) look.Draw(g, Part.Card, Area(6, 116, PageWidth - 12, 136));
+                else
+                {
+                    look.Plate(g, Part.RowOff, Area(6, 368, PageWidth - 12, 88));
+                    Look.Write(g, "Folder with the pictures and rules (oot26_images)", look.Bold, Area(26, 385, 420, 20), Look.Cream, TextFormatFlags.Default);
+                }
+            }
+        }
+
+        void IBackground.PaintBehind(Graphics g, Control control)
+        {
+            if (back == null) PaintBack();
+            g.DrawImageUnscaled(back, -control.Left, -control.Top);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (back == null) PaintBack();
+            e.Graphics.DrawImageUnscaled(back, 0, 0);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (showMore) return;
+            look.Draw(e.Graphics, status.Kind == StatusKind.Ready ? Part.GemGreen : status.Kind == StatusKind.Attention ? Part.GemAmber : Part.GemGrey, Area(228, 126, 20, 34));
+            Look.Write(e.Graphics, status.Title, look.Large, Area(254, 130, 196, 26), Look.Cream, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            // Only whole lines; a long text gets the smaller letters
+            Rectangle area = Area(229, 160, 224, status.NoData ? 46 : 80);
+            Font font = TextHeight(e.Graphics, headline, look.Text, area.Width) <= area.Height ? look.Text : look.Small;
+            int used = Math.Min(TextHeight(e.Graphics, headline, font, area.Width), area.Height / font.Height * font.Height);
+            Look.Write(e.Graphics, headline, font, new Rectangle(area.X, area.Y, area.Width, used), Look.Cream, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+            int rest = (area.Height - used - P(2)) / look.Small.Height * look.Small.Height;
+            if (rest > 0 && !status.NoData)
+                Look.Write(e.Graphics, details, look.Small, new Rectangle(area.X, area.Bottom - rest, area.Width, rest), Look.Soft, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+        }
+
+        private static int TextHeight(Graphics g, string words, Font font, int width)
+        {
+            return TextRenderer.MeasureText(g, words, font, new Size(width, 9999), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Height;
+        }
+
+        // --- What the autosplitter does at the moment ---
+
+        private void ShowStatus()
+        {
+            Status now = readStatus();
+            if (!ReferenceEquals(now, status))
+            {
+                bool other = now.NoData != status.NoData;
+                string before = status.Title + status.Kind + headline + details;
+                status = now;
+                headline = Headline(now);
+                var lines = new List<string>();
+                if (now.Rules != "") lines.Add(now.Rules);
+                if (now.Language != "") lines.Add("Game language: " + now.Language);
+                if (now.Picture != "") lines.Add("Picture: " + now.Picture);
+                details = string.Join("\n", lines.ToArray());
+                if (other) choose.Visible = !showMore && now.NoData;
+                if (before != now.Title + now.Kind + headline + details)
+                {
+                    tips.SetToolTip(this, headline + "\n\n" + details);
+                    Invalidate(Area(224, 126, PageWidth - 236, 116));
+                }
+            }
+            Bitmap picture = takePicture();
+            if (picture != null) SetPicture(picture);
+            else if (now.Picture == "" && game.Image != null) SetPicture(null);
+        }
+
+        // One or two sentences everybody understands
+        private string Headline(Status now)
+        {
+            if (now.Points.Length > 0) return string.Join("\n", Array.ConvertAll(now.Points, Simple));
+            if (now.Split != "") return "Next: " + now.Split;
+            if (SelfUpdate.Installed) return "A new version is installed. Start LiveSplit again to use it.";
+            if (now.Kind != StatusKind.Ready) return "One moment, please.";
+            return start.Checked ? "Press Start in the game, the timer starts by itself." : "Start the timer yourself.";
+        }
+
+        // The usual problems without technical words. The exact reason is in the log
+        private static string Simple(string point)
+        {
+            if (point.StartsWith("Capture device not available", StringComparison.Ordinal))
+                return "Your capture card was not found, or another program (like OBS) keeps it for itself. The log says more.";
+            if (point.StartsWith("The capture device delivers no picture", StringComparison.Ordinal))
+                return "Your capture card sends no picture. Is the console on?";
+            return char.ToUpperInvariant(point[0]) + point.Substring(1);
+        }
+
+        private void SetPicture(Bitmap picture)
+        {
+            Image old = game.Image;
+            game.Image = picture;
+            if (old != null) old.Dispose();
+        }
+
+        private void Open(string path)
+        {
+            try
+            {
+                if (path == HelpPage || path != "" && (File.Exists(path) || Directory.Exists(path))) Process.Start(path);
+                else MessageBox.Show(this, "This is not there yet:\n" + path, Component.Name);
+            }
+            catch (Exception) { }   // no program for it
         }
 
         private void Browse()
         {
-            using (var dialog = new FolderBrowserDialog { Description = "Folder oot26_images", SelectedPath = folder.Text })
+            using (var dialog = new FolderBrowserDialog { Description = "Choose the folder oot26_images from the ZIP", SelectedPath = folder.Text })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                folder.Text = dialog.SelectedPath;
+                string chosen = dialog.SelectedPath, inside = Path.Combine(chosen, "oot26_images");
+                if (Directory.Exists(inside)) chosen = inside;   // the folder of the ZIP was chosen
+                if (!Directory.Exists(Path.Combine(chosen, "categories")))
+                {
+                    MessageBox.Show(this, "This is not the right folder. Choose the folder oot26_images from the ZIP.", Component.Name);
+                    return;
+                }
+                folder.Text = chosen;
                 Changed();
             }
         }
+
+        // --- Settings ---
 
         private void Changed()
         {
@@ -76,10 +350,11 @@ namespace OoT26
             split.Checked = options.Split;
             reset.Checked = options.Reset;
             autoReset.Checked = options.AutoReset;
-            english.Checked = options.EnglishOnly;
             wide.Checked = options.WideStart;
             debug.Checked = options.Debug;
             preview.Checked = options.Preview;
+            wooden.Checked = options.Wooden;
+            woodenTimer.Checked = options.WoodenTimer;
             folder.Text = options.DataFolder;
             filling = false;
         }
@@ -89,9 +364,22 @@ namespace OoT26
             return new Options
             {
                 Start = start.Checked, Split = split.Checked, Reset = reset.Checked, AutoReset = autoReset.Checked,
-                EnglishOnly = english.Checked, WideStart = wide.Checked, Debug = debug.Checked, Preview = preview.Checked,
+                WideStart = wide.Checked, Debug = debug.Checked, Preview = preview.Checked, Wooden = wooden.Checked, WoodenTimer = woodenTimer.Checked,
                 DataFolder = folder.Text.Trim()
             };
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                clock.Dispose();
+                tips.Dispose();
+                SetPicture(null);
+                if (back != null) back.Dispose();
+            }
+            base.Dispose(disposing);
+            if (disposing) look.Dispose();
         }
     }
 }

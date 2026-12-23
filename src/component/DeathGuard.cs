@@ -17,14 +17,16 @@ namespace OoT26
         private enum State { Alive, GameOver, Loading }
 
         private readonly PictureStore pictures;
+        private readonly BlackLevel black;
         private readonly ILog log;
         private State state;
         private int hits, bright;       // checks in a row with the lettering, bright checks after the loading screen
         private DateTime seen;          // last time the lettering was seen
 
-        public DeathGuard(PictureStore pictures, ILog log)
+        public DeathGuard(PictureStore pictures, BlackLevel black, ILog log)
         {
             this.pictures = pictures;
+            this.black = black;
             this.log = log;
         }
 
@@ -45,7 +47,7 @@ namespace OoT26
         {
             if (!pictures.Contains(PictureStore.GameOver)) return DeathChange.None;
             double score = pictures.Score(PictureStore.GameOver, frame, Needed);
-            bool dark = frame.Colours.Brightness < 6.0;
+            bool dark = black.IsBlack(frame.Colours);   // the loading screen after it
             if (Debug && report)
                 log.Write(string.Format("Debug: game over {0:0.00} (needs 0.75), brightness {1:0.00}, death state {2}",
                     score, frame.Colours.Brightness, (int)state));

@@ -11,7 +11,8 @@ namespace OoT26
     {
         public string DataFolder = "";   // "" = oot26_images next to the DLL
         public bool Start = true, Split = true, Reset = true;
-        public bool AutoReset, EnglishOnly, WideStart, Debug, Preview;
+        public bool AutoReset, WideStart, Debug, Preview;
+        public bool Wooden = true, WoodenTimer;   // the look of LiveSplit, nothing for the log. Timer: off, streams may make its background transparent
 
         public Options Copy()
         {
@@ -25,10 +26,11 @@ namespace OoT26
             Add(settings, "Split", Split);
             Add(settings, "Reset", Reset);
             Add(settings, "AutoReset", AutoReset);
-            Add(settings, "EnglishOnly", EnglishOnly);
             Add(settings, "WideStart", WideStart);
             Add(settings, "Debug", Debug);
             Add(settings, "Preview", Preview);
+            Add(settings, "Wooden", Wooden);
+            Add(settings, "WoodenTimer", WoodenTimer);
         }
 
         // Missing or damaged entries keep their default
@@ -42,10 +44,11 @@ namespace OoT26
             options.Split = Read(settings, "Split", options.Split);
             options.Reset = Read(settings, "Reset", options.Reset);
             options.AutoReset = Read(settings, "AutoReset", options.AutoReset);
-            options.EnglishOnly = Read(settings, "EnglishOnly", options.EnglishOnly);
             options.WideStart = Read(settings, "WideStart", options.WideStart);
             options.Debug = Read(settings, "Debug", options.Debug);
             options.Preview = Read(settings, "Preview", options.Preview);
+            options.Wooden = Read(settings, "Wooden", options.Wooden);
+            options.WoodenTimer = Read(settings, "WoodenTimer", options.WoodenTimer);
             return options;
         }
 
@@ -53,7 +56,7 @@ namespace OoT26
         public override string ToString()
         {
             return "Settings: start " + OnOff(Start) + ", split " + OnOff(Split) + ", reset " + OnOff(Reset)
-                + ", reset after finished run " + OnOff(AutoReset) + ", English only " + OnOff(EnglishOnly)
+                + ", reset after finished run " + OnOff(AutoReset)
                 + ", wider start search " + OnOff(WideStart) + ", debug " + OnOff(Debug) + ", preview " + OnOff(Preview);
         }
 

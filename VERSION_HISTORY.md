@@ -3,8 +3,45 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
-## Unreleased (after v2.10.0)
+## v3.0.0 – Component Update
 
+- New: the autosplitter as a LiveSplit component, `LiveSplit.OoT26.dll`, the main version from now on. It uses the same pictures and rules as the script
+  and splits at the same moments (compared picture by picture in made-up runs and own recordings). It reads the capture
+  card without a second DLL and checks in its own thread. Its settings page looks like a wooden menu: the live
+  game picture, a green gem when everything is fine or a simple sentence about what to do, and four switches; everything
+  that is rarely needed is on a second page. The page fills the settings window and grows with it. All of LiveSplit gets
+  the same look: windows and menus (on), background of the timer (off until you switch it on, because streams often make
+  it transparent). The layout file stays as it is. The DLL is copied into LiveSplit by hand only once: when a newer one lies
+  next to `oot26_images`, it installs it by itself for the next start of LiveSplit. The script stays; use only one of the two. Not yet played in a whole run.
+- Fix, timer start: a quick press on Start right after the cursor reached it did not start the timer, and moving the cursor
+  from Start to Cancel could start it by mistake. Until now the script waited until the highlighted button disappeared. Now
+  it sees the press itself: the inside of the button lights up for about 0.12 s. If that moment is missed, it still starts
+  when both buttons stay plain for 0.3 s. Leaving the prompt from Start does not start the timer any more. The timer starts
+  about 0.1 to 0.2 s earlier than before: not before the press, but 0.05 to 0.07 s after it (it was too late until now).
+  While the prompt is open, the button is checked every 0.05 s.
+  Checked with a stream recording of 2026-12-22 (four presses, one of them missed and one counted twice before: now exactly
+  four starts), the menus of six languages and a live test with the component (two presses, five moves from Start to
+  Cancel: all right); leaving the prompt with B was only simulated.
+- Fix, King Dodongo (issue #15, BerryCowGamez): the split never came. The rule waits for the blue light of the warp (blue
+  minus red of at least 55), but over the brown floor of his room it only reaches 28. The rule now has its own limit,
+  `warpblue:20`, in the four categories with this split. New in the rule files: a number after `warpblue`. Checked with
+  the recording of the run in the report: King Dodongo now splits at the white screen; Gohma, Barinade and Volvagia as
+  before. Not yet confirmed in a new run.
+- Fix, Volvagia: the limit was close. The blue light only reaches 58 to 73 over his red room, 55 was needed; it is 48 now.
+  Farore's Wind, which has the same white screen, reaches 46 in the Water Temple.
+- Fix, Game Over: on a capture whose black is not 0 the loading screen after a death was not recognised, and the splits
+  stayed paused for up to 15 seconds. It now counts from the measured black level, like the black steps of the rules.
+- Fix, capture card: the picture could stop after some seconds and the card was opened again and again (seen with an Elgato
+  4K60 Pro MK.2 whose driver gave wrong time stamps). In between, the example area of the screen was used, so other windows
+  were compared. Now the time stamps do not matter any more (capture helper 2.5.0), a card that stops again and again is
+  opened less often (after 10, 20, 40 s), and once a card has worked the example area is not used for it. An own area or
+  window still is. The log says how many pictures came. Tested with a stand-in for the card; the real card ran without a
+  stop, but its driver gave correct time stamps this time.
+- Capture card: reading a picture costs about a fifth of the processor time (1920x1080: 5.6 instead of 28 ms, measured
+  without a card; the pictures are the same to the byte). Script and component.
+- Script settings: shorter texts in two groups, the explanation is in the tooltip. Saved settings stay as they are.
+- Script setting "English game text only" removed: the game language has been recognised by itself since v1.4.0, in every
+  language with pictures. If it was on, it is simply ignored.
 - Fix: the LiveSplit window stuttered while the script was loaded (all versions with checks in their own thread). The
   window waited for every running picture check, about ten times a second for up to 50 ms. It no longer waits. Measured in
   the script engine: updates over 10 ms went from 115 to 1 in 12 seconds. The picture checks are unchanged. A layout
@@ -16,7 +53,8 @@ a fundamental change of how the game is detected (for example memory reading) th
 - Log: a setup check after loading, `Setup check: OK` or a list of points to look at: no picture, only black, not 16:9,
   black border, missing images, no split name fits, "Start" or "Split" switched off. Written again when the result changes.
 - Log: a second line per minute, `LiveSplit window: ... updates per second, longest standstill ... s, processor ... % of
-  one core`, and a warning if the window stood still for half a second or more. It shows whether LiveSplit itself lagged.
+  one core`, and a warning after half a second or more without an answer. The script only sees how often LiveSplit updates
+  it: with a layout that takes long to draw this gets rare although the timer display is smooth.
 
 ## v2.10.0 – Category and Route Update (2026-12-22)
 

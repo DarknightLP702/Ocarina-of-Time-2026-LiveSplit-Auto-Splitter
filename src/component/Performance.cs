@@ -30,7 +30,7 @@ namespace OoT26
             processor = Process.GetCurrentProcess().TotalProcessorTime;
         }
 
-        // Every tick in the thread of the LiveSplit window
+        // In the thread of the LiveSplit window, about 60 times per second as long as it answers
         public void WindowUpdated()
         {
             int now = Environment.TickCount, gap = now - windowLast;

@@ -10,7 +10,7 @@ namespace OoT26
     public sealed class RuleRunner
     {
         // Limits of the colour words, 0..255. Measured on own recordings and captures of testers, see the script
-        private const double WhiteNeeds = 205.0, WarmNeeds = 25.0, WarpBlueNeeds = 55.0;
+        private const double WhiteNeeds = 205.0, WarmNeeds = 25.0;
         private const double BlueNeeds = 25.0, BlueOverRed = 15.0, BlueOverGreen = 5.0;
         private const double TurnedAwayBrightness = 45.0;
 
@@ -139,7 +139,7 @@ namespace OoT26
             bool other = !fire && CheckOtherWay(frame, time);
             if (report || advance)
                 log.Write(string.Format("Split {0}, step {1}/{2}: {3} {4:0.00}{5}{6}", split + 1, current + 1, rule.Steps.Length,
-                    reading.Kind == Kind.Blue ? (Array.IndexOf(of.Alternatives, "warpblue") >= 0 ? "warp blue minus red" : "blue minus red (needs 15)")
+                    reading.Kind == Kind.Blue ? (Array.Exists(of.Alternatives, word => RuleSet.WarpBlueNeeds(word) > 0) ? "warp blue minus red" : "blue minus red (needs 15)")
                         : reading.Kind == Kind.Brightness ? "brightness" : "similarity",
                     reading.Value, reading.Detail, !advance ? "" : (fire ? " -> SPLIT" : " -> next step") + time()));
             return fire || other;
@@ -184,8 +184,11 @@ namespace OoT26
             int limit = rule.Steps[step].LimitSeconds;
             if (limit <= 0) return;
             foreach (string before in rule.Steps[step - 1].Alternatives)
-                if (Seen(before, frame) || (before == "warpblue" && frame.Colours.WarpBlue >= WarpBlueNeeds)
+            {
+                double blueNeeds = RuleSet.WarpBlueNeeds(before);
+                if (Seen(before, frame) || (blueNeeds > 0 && frame.Colours.WarpBlue >= blueNeeds)
                     || (before == "warm" && frame.Colours.Warm >= WarmNeeds)) stepStarted = now;
+            }
             if (now - stepStarted <= TimeSpan.FromSeconds(limit)) return;
             log.Write(string.Format("Split {0}: step {1} not seen within {2} s, back to step 1", split + 1, step + 1, limit));
             Restart();
@@ -258,6 +261,15 @@ namespace OoT26
             ColourValues colours = frame.Colours;
             foreach (string name in of.Alternatives)
             {
+                double blueNeeds = RuleSet.WarpBlueNeeds(name);
+                if (blueNeeds > 0)   // light beam of the boss warp, in front of its white screen
+                {
+                    reading.Kind = Kind.Blue;
+                    reading.Value = colours.WarpBlue;
+                    if (reading.Value >= blueNeeds) reading.Matched = true;
+                    reading.Detail = string.Format(" (needs {0:0})", blueNeeds);
+                    continue;
+                }
                 switch (name)
                 {
                     case "blue":   // the view into a shaft
@@ -267,12 +279,6 @@ namespace OoT26
                             && colours.BlueMinusGreen >= BlueOverGreen) reading.Matched = true;
                         reading.Detail = string.Format(" (blue {0:0} needs 25, minus green {1:0} needs 5)",
                             colours.PartBlue, colours.BlueMinusGreen);
-                        break;
-                    case "warpblue":   // light beam of the boss warp, in front of its white screen
-                        reading.Kind = Kind.Blue;
-                        reading.Value = colours.WarpBlue;
-                        if (reading.Value >= WarpBlueNeeds) reading.Matched = true;
-                        reading.Detail = " (needs 55)";
                         break;
                     case "warm":
                         reading.Value = colours.Warm;

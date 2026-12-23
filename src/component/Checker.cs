@@ -55,7 +55,10 @@ namespace OoT26
         private RunSummary summary;
         private SetupCheck setup;
         private int split = -1, attempt;
-        private DateTime nextCheck = DateTime.MinValue, nextReport = DateTime.MinValue;
+        private volatile Status status = new Status();
+        private Bitmap small;                    // for the settings page
+        private volatile int pictureWanted = Environment.TickCount - 60000;
+        private DateTime nextCheck = DateTime.MinValue, nextStartCheck = DateTime.MinValue, nextReport = DateTime.MinValue;
         private string captureProblem = "", lastError = "";
 
         public Checker(string folder, FileLog log, LiveSplitState state, RunInfo run, Options options, Action<TimerActions, int> act)
@@ -73,6 +76,15 @@ namespace OoT26
 
         public RunInfo Run { set { wantedRun = value; } }
         public Options Options { set { wantedOptions = value; } }
+        public Status Status { get { return status; } }   // for the settings page
+
+        // Small picture of the game for the settings page, null = no new one. Made as long as it is asked for
+        public Bitmap TakePicture()
+        {
+            pictureWanted = Environment.TickCount;
+            return Interlocked.Exchange(ref small, null);
+        }
+
         public Performance Performance { get { return performance; } }
 
         // Gives the capture device back too. A check that hangs in a device does not hang LiveSplit
@@ -95,8 +107,13 @@ namespace OoT26
                         Prepare();
                         FollowTimer();
                         DateTime now = DateTime.UtcNow;
-                        if (now < nextCheck) continue;
+                        if (now < nextCheck)
+                        {
+                            if (detection.Button.Waiting && now >= nextStartCheck) CheckStart(now);
+                            continue;
+                        }
                         nextCheck = now.AddMilliseconds(CheckMilliseconds);
+                        nextStartCheck = now.AddMilliseconds(CheckMilliseconds / 2);
                         Check(now);
                     }
                     catch (Exception e) { NoteError(e); }
@@ -105,6 +122,8 @@ namespace OoT26
             finally
             {
                 if (capture != null) capture.Dispose();
+                Bitmap left = Interlocked.Exchange(ref small, null);
+                if (left != null) left.Dispose();
             }
         }
 
@@ -123,6 +142,8 @@ namespace OoT26
         private void WaitForData()
         {
             if (Directory.Exists(folder)) return;
+            status = new Status { Kind = StatusKind.Attention, Title = "Almost done", NoData = true, Points = new[] {
+                "Choose the folder oot26_images from the ZIP you downloaded." } };
             log.Write("Data folder not found: copy oot26_images next to the DLL or choose it in the settings of the component");
             while (!Directory.Exists(folder) && !stop.WaitOne(1000)) { }
         }
@@ -149,7 +170,7 @@ namespace OoT26
                 foreach (string name in set.Thresholds.Keys)
                     if (!names.Contains(name)) names.Add(name);
             }
-            pictures = new PictureStore(folder, names, options.EnglishOnly, log);
+            pictures = new PictureStore(folder, names, log);
             log.Write("Loaded " + string.Join(", ", loaded.ToArray()) + " and " + pictures.Count + " images");
             detection = new Detection(pictures, log);
             detection.SetRules(choice);
@@ -162,10 +183,10 @@ namespace OoT26
             Options wanted = wantedOptions;
             if (!ReferenceEquals(wanted, options))
             {
-                bool other = options == null || options.EnglishOnly != wanted.EnglishOnly;
+                bool first = options == null;
                 options = wanted;
                 log.Write(options.ToString());
-                if (other) LoadPictures();
+                if (first) LoadPictures();
                 if (!options.Preview) DeletePreview();
             }
             detection.Button.WideSearch = options.WideStart;
@@ -245,6 +266,7 @@ namespace OoT26
                 {
                     if (!report) return;
                     setup.NoPicture(now);
+                    NoteStatus(false, running);
                     // Not set up, window closed or minimized: say why once, and again when the reason changes
                     string why = capture.Problem ?? "Nothing captured";
                     if (why != captureProblem) log.Write(why);
@@ -259,10 +281,65 @@ namespace OoT26
                 TimerActions actions = detection.Check(shot, now, running, phase != TimerPhase.NotRunning, Time);
                 if (actions != TimerActions.None) act(actions, expected);
                 if (report) setup.Picture(detection.Frame, shot.Size, running, now);
+                if (report) NoteStatus(true, running);
+                if (report && Environment.TickCount - pictureWanted < 3000) MakeSmall(shot);
                 if (report && options.Preview) SavePreview(shot);
             }
             lastError = "";
             performance.End(DateTime.UtcNow, watch.Elapsed.TotalMilliseconds, running, options.Debug);
+        }
+
+        // --- For the settings page, once per second ---
+
+        private void NoteStatus(bool picture, bool running)
+        {
+            var next = new Status { Language = pictures.Language };
+            if (choice != null && choice.Set != null)
+                next.Rules = "Knows " + CountRules() + " of " + run.Names.Length + " splits (" + Path.GetFileName(choice.Set.Name) + ")";
+            if (running && split >= 0 && split < run.Names.Length)
+                next.Split = run.Names[split] + (HasRule(split) ? "" : " (by hand, no rule)");
+            if (picture && setup.PictureSize != "") next.Picture = setup.PictureSize + ", " + capture.Source;
+            if (setup.Points == null) next.Title = "Looking for the game";
+            else
+            {
+                // The points are written for the log, next to its other lines. Here the reason itself helps more
+                next.Points = Array.ConvertAll(setup.Points, point => point.Replace(" above", " in the log"));
+                if (!picture && setup.PictureSize == "" && capture.Problem != null) next.Points[0] = capture.Problem;
+                if (picture && capture.ExampleUsed)
+                {
+                    var points = new List<string>(next.Points);
+                    points.Insert(0, "No capture card is read, so you see a part of your screen here. The log says why");
+                    next.Points = points.ToArray();
+                }
+                next.Kind = next.Points.Length == 0 ? StatusKind.Ready : StatusKind.Attention;
+                next.Title = next.Points.Length > 0 ? "Please check" : running ? "Running" : "Ready";
+            }
+            status = next;
+        }
+
+        private void MakeSmall(Bitmap shot)
+        {
+            var made = new Bitmap(352, 198, PixelFormat.Format24bppRgb);
+            using (Graphics g = Graphics.FromImage(made))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                g.DrawImage(shot, 0, 0, made.Width, made.Height);
+            }
+            Bitmap old = Interlocked.Exchange(ref small, made);
+            if (old != null) old.Dispose();
+        }
+
+        // In between while the menu with the Start button is open. The steps of the splits count checks, so they stay out
+        private void CheckStart(DateTime now)
+        {
+            nextStartCheck = nextCheck;
+            TimerPhase phase = state.CurrentPhase;
+            using (Bitmap shot = capture.Grab())
+            {
+                if (shot == null) return;
+                TimerActions actions = detection.CheckStart(shot, now, phase == TimerPhase.Running, phase != TimerPhase.NotRunning, false);
+                if (actions != TimerActions.None) act(actions, split);
+            }
         }
 
         private int CountRules()

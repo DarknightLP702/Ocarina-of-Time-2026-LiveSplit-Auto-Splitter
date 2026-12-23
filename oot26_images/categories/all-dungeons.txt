@@ -15,7 +15,8 @@ gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -sc
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
 saria = SariasSong / SariasSongOwn:0.85
 bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue, white<3
+# King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
 boomerang | bumerang = Boomerang:0.85
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
@@ -26,7 +27,8 @@ bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | 
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 ironboots | iron | -knuckle = IronBootsOwn:0.85
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
-volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue, white<3
+# Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue:48, white<3
 fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.90
 phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue, white<3
 morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue, white<3

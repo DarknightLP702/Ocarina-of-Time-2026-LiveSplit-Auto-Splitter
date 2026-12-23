@@ -1,12 +1,12 @@
-# OoT26 Autosplitter component (3.0.0, in development)
+# OoT26 Autosplitter component
 
-A C# LiveSplit component that will later replace `oot26_autosplitter.asl`. Both will be shipped and share the
+A C# LiveSplit component that does the same as `oot26_autosplitter.asl`. Both are shipped and share the
 data folder `oot26_images`.
 
-**Test build.** It captures the game picture and starts, splits and resets the timer. Tested with made-up pictures and own
-recordings, not yet with a real run or a real capture card.
+It captures the game picture and starts, splits and resets the timer. How to use it: see the [README](../../README.md) of the
+project. Not yet played in a whole run.
 
-## What exists
+## Files
 
 - `Rules.cs`: rule files (parser and model)
 - `SplitNames.cs`: split names, rule words, typos, category words
@@ -17,7 +17,7 @@ recordings, not yet with a real run or a real capture card.
 - `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
 - `BlackLevel.cs`: how dark a black screen gets on this capture
 - `DeathGuard.cs`: Game Over protection
-- `StartButton.cs`: sees when the highlighted Start button is pressed (all languages, shifted captures)
+- `StartButton.cs`: sees when A is pressed on the Start button: its inside lights up (all languages, shifted captures)
 - `ButtonSearch.cs`: the wider search for a button that is shifted, smaller or larger
 - `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to start, restart or split
 - `RegionFile.cs`, `Capture.cs`: `region.txt` and the picture from what it names
@@ -25,8 +25,18 @@ recordings, not yet with a real run or a real capture card.
 - `Checker.cs`: the check thread: follows the timer, captures, checks, asks for timer actions
 - `RunSummary.cs`, `SetupCheck.cs`, `Performance.cs`: run summary, setup check, times and lags for the log
 - `Backup.cs`: copies pictures, rules and `region.txt` to `oot26_backup` next to the data folder at every start
+- `SelfUpdate.cs`: installs a newer DLL that lies next to the data folder. Only a higher version or a later build of the
+  same version, only from that place, never during a run
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself
-- `Options.cs`, `SettingsPage.cs`: settings and their page in the layout settings
+- `Options.cs`, `SettingsPage.cs`, `Status.cs`: settings and their page in the layout settings, with the live game picture
+  and what the autosplitter does at the moment
+- `Look.cs`: how the page looks: colours, fonts, plates, switches and buttons, cut out of one picture (rendered with `art/menu.html`,
+  title, gems, vines and watch from Illustrator and Photoshop, see `art/adobe`)
+- `Skin.cs`: the same look for LiveSplit itself (windows and menus, background of the timer with a switch of its own). Nothing is stored and everything
+  is put back when it is switched off. Controls that show a colour of the layout are never touched. The timer window: the
+  wood is painted before LiveSplit paints, and only for that moment the layout says "no background"
+- `art/`: the pictures. `art/menu.html` renders them in a browser: brass, glass, light and mist are computed, wood and forest
+  are photographs of Poly Haven (CC0, named in the file). Nothing is taken from the game or its cover
 - `Component.cs`, `Factory.cs`: the LiveSplit part (category Control, name "OoT26 Autosplitter"), the only place that
   changes the timer
 
@@ -39,15 +49,10 @@ Rules, pictures and detection are ported from the script and do not use LiveSpli
 - The line "Loaded ..." counts all pictures, also those of the language folders.
 - A reset and start between two checks always begins a new run (the script misses it in the first split).
 - With another OoT26 autosplitter in the layout (this component or `oot26*.asl`) it does nothing and says so in the log.
-- The backup also has the German pictures (`de`); the script leaves them out.
 - Without the data folder it waits and creates nothing.
 
 The log is `oot26_logs\component-log.txt` next to the data folder, the one before with a run `component-log_previous.txt`. The
 data folder is `oot26_images` next to the DLL, or the one chosen in the settings of the component.
-
-## What is still missing
-
-- Test with a real run and a real capture card
 
 ## Build
 
@@ -61,26 +66,7 @@ Without `-LiveSplit` the environment variable `LIVESPLIT_DIR` is used. Without `
 To try it: close LiveSplit, copy the DLL into its `Components` folder, add "Control > OoT26 Autosplitter" to the layout, remove
 the script (Scriptable Auto Splitter) from it and choose the data folder in the settings of the component.
 
-## Test
+## Tests
 
-    powershell -ExecutionPolicy Bypass -File tools\component-test\parity.ps1 -LiveSplit <LiveSplit folder> [-Work <folder>]
-
-It builds the DLL, loads it in PowerShell and runs the cases of `tools\engine-test\categories.ps1` with the rule
-files of `oot26_images` and the splits of `splits\`. The result must equal `tools\component-test\reference.txt`,
-the output of the script. It also tests the parser, the order of the rule files and the component. Exit code 1
-means a failure.
-
-`tools\component-test\pictures.ps1` runs the script in the engine of LiveSplit and compares every picture and colour
-value on frames of own recordings (needs ffmpeg and the local recordings).
-
-`tools\component-test\steps.ps1 -All` gives the script and the component the same pictures at the same time and compares
-their whole state after every picture: made-up courses of every rule file, made-up menus with the Start button and some own
-recordings (2 to 3 minutes). `-Script <file>` takes the script from another place.
-With `-Source <folder>` it tests a changed copy of the component, to check that the test finds a mistake.
-
-`tools\component-test\timer.ps1` runs the whole component with a real LiveSplit timer. A second process shows made-up game
-pictures in a window outside of the screen (about a minute). `capture.ps1` tests `region.txt`, window and screen capture (it
-shows small windows for a few seconds), `summary.ps1` the run summary and the setup check, `backup.ps1` the backup. No test opens a capture card.
-
-When the rule files, the split files or the rule logic of the script change, make `reference.txt` again with
-`categories.ps1` (without its first line and without the time before the "Route ... not found" line).
+The tests need own recordings and are not in the repository. They give the script and the component the same pictures and
+compare every step, and they check timer, capture, backup and log. No test opens a real capture card.

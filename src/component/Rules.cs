@@ -191,6 +191,16 @@ namespace OoT26
             for (int m = 0; m < alts.Length; m++)
             {
                 double threshold;
+                if (alts[m].Trim().ToLowerInvariant().StartsWith("warpblue:"))
+                {
+                    // "warpblue:20": own limit of this rule instead of 55, stays in the word (see WarpBlueNeeds)
+                    alts[m] = alts[m].Trim().ToLowerInvariant();
+                    int needs;
+                    if (int.TryParse(alts[m].Substring(9), out needs) && needs >= 1 && needs <= 255) continue;
+                    log.Write(place + ": warpblue needs a whole number from 1 to 255, using 55");
+                    alts[m] = "warpblue";
+                    continue;
+                }
                 string token = OldName(ReadThreshold(alts[m].Trim().ToLowerInvariant(), 0.80, "0.80", place, log, out threshold));
                 alts[m] = token;
                 if (token == "")
@@ -220,6 +230,13 @@ namespace OoT26
             else
                 log.Write(place + ": threshold must be between 0 and 1, using " + fallbackText);
             return token.Substring(0, colon);
+        }
+
+        // Limit of a warp blue word: 55, or the number of the rule ("warpblue:20"), 0 = another word.
+        // King Dodongo needs less: over his brown room the beam only reaches 28 (issue #15)
+        public static double WarpBlueNeeds(string word)
+        {
+            return word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Substring(9)) : 0.0;
         }
 
         // Old name of the picture (until 2.8)

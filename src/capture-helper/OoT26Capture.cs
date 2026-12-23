@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -12,7 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 
 #if !OOT26_COMPONENT   // the component (src/component) has this file built in
-[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 #endif
 
@@ -26,6 +27,7 @@ namespace OoT26
         private readonly ManualResetEvent opened = new ManualResetEvent(false);
         private readonly ManualResetEvent stop = new ManualResetEvent(false);
         private readonly ManualResetEvent frameReady = new ManualResetEvent(false);
+        private readonly System.Diagnostics.Stopwatch sinceStart = new System.Diagnostics.Stopwatch();
         private readonly Grabber grabber = new Grabber();
         private string error;
         private int width, height;
@@ -42,6 +44,20 @@ namespace OoT26
             {
                 string read = string.Format("{0}x{1} {2}", width, height, yuy2 ? "YUY2" : nv12 ? "NV12" : "RGB24");
                 return mode == null ? read : read + " (card set to " + mode + ")";
+            }
+        }
+
+        /// <summary>For the log when no more pictures come: how many came since the start, and the time stamp of the
+        /// last one. Without a problem the stamp goes on as fast as the time.</summary>
+        public string Delivery
+        {
+            get
+            {
+                double open = sinceStart.Elapsed.TotalSeconds;
+                if (grabber.Count == 0) return string.Format(CultureInfo.InvariantCulture, "no picture in {0:0.0} s", open);
+                return string.Format(CultureInfo.InvariantCulture,
+                    "{0} pictures in {1:0.0} s, the last one {2:0.0} s ago, time stamps from {3:0.0} to {4:0.0} s", grabber.Count,
+                    open, open - grabber.LastAt, grabber.FirstStamp, grabber.LastStamp);
             }
         }
 
@@ -178,6 +194,7 @@ namespace OoT26
         private CaptureDevice(string text)
         {
             grabber.Ready = frameReady;
+            grabber.Clock = sinceStart;
             // The graph lives on its own thread, so it does not matter which thread opens, reads or closes it
             thread = new Thread(() => Run(text));
             thread.IsBackground = true;
@@ -195,67 +212,88 @@ namespace OoT26
                 if (virtualCamera && VirtualCameraState() == 0) return null;
                 frameReady.Reset();
                 grabber.Wanted = true;
-                if (!frameReady.WaitOne(1000)) return null;
-                byte[] raw = grabber.Frame;
-                int stride = yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4;
-                if (raw == null || raw.Length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
-                var picture = new Bitmap(width, height, PixelFormat.Format24bppRgb);
-                BitmapData data = picture.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly,
-                    PixelFormat.Format24bppRgb);
-                try
+                if (!frameReady.WaitOne(1000))
                 {
-                    byte[] row = new byte[width * 3];
+                    grabber.Wanted = false;   // a late one must not be written while the next one is read
+                    return null;
+                }
+                return ToPicture(grabber.Frame);
+            }
+        }
+
+        private unsafe Bitmap ToPicture(byte[] raw)
+        {
+            int stride = yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4;
+            if (raw == null || raw.Length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
+            var picture = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+            BitmapData data = picture.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+            try
+            {
+                Colours colours = height >= 720 ? Colours.Hd : Colours.Sd;
+                fixed (byte* from = raw)
                     for (int y = 0; y < height; y++)
                     {
-                        if (yuy2) ConvertRow(raw, y * stride, row);
-                        else if (nv12) ConvertNv12Row(raw, width, height, y, row);
-                        else Buffer.BlockCopy(raw, (bottomUp ? height - 1 - y : y) * stride, row, 0, row.Length);
-                        Marshal.Copy(row, 0, new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row.Length);
+                        byte* to = (byte*)data.Scan0 + (long)y * data.Stride, row = from + y * stride;
+                        if (yuy2) ConvertRow(row, 2, row + 1, 2, 4, to, width, colours);
+                        else if (nv12) ConvertRow(row, 1, from + (height + y / 2) * width, 1, 2, to, width, colours);   // U and V for 2x2 pixels, below the picture
+                        else Marshal.Copy(raw, (bottomUp ? height - 1 - y : y) * stride, (IntPtr)to, width * 3);
                     }
+            }
+            finally { picture.UnlockBits(data); }
+            return picture;
+        }
+
+        // One row of YUY2 or NV12 to BGR. Two pixels share their colour. luma: a brightness value every lumaStep bytes;
+        // colour: the U of a pair every colourStep bytes, its V vAt bytes later
+        private static unsafe void ConvertRow(byte* luma, int lumaStep, byte* colour, int vAt, int colourStep, byte* to, int width, Colours colours)
+        {
+            fixed (int* light = colours.Light, redV = colours.RedV, greenU = colours.GreenU, greenV = colours.GreenV, blueU = colours.BlueU)
+            fixed (byte* limitStart = Colours.Limit)
+            {
+                byte* limit = limitStart + Colours.Below;
+                for (int x = 0; x + 1 < width; x += 2)
+                {
+                    int u = colour[0], v = colour[vAt];
+                    int red = redV[v], green = greenU[u] + greenV[v], blue = blueU[u];
+                    int first = light[luma[0]], second = light[luma[lumaStep]];
+                    to[0] = limit[(first + blue) >> 8];
+                    to[1] = limit[(first + green) >> 8];
+                    to[2] = limit[(first + red) >> 8];
+                    to[3] = limit[(second + blue) >> 8];
+                    to[4] = limit[(second + green) >> 8];
+                    to[5] = limit[(second + red) >> 8];
+                    luma += 2 * lumaStep;
+                    colour += colourStep;
+                    to += 6;
                 }
-                finally { picture.UnlockBits(data); }
-                return picture;
             }
         }
 
-        // YUY2 to BGR: Y U Y V, two pixels share their colour
-        private void ConvertRow(byte[] raw, int at, byte[] row)
+        // What every value adds to red, green and blue (times 256). HD video from HDMI uses the BT.709 colours, smaller
+        // pictures BT.601; black is 16 and white 235
+        private sealed class Colours
         {
-            for (int x = 0; x + 1 < width; x += 2)
+            public const int Below = 384;
+            public static readonly byte[] Limit = new byte[1024];   // -384..639 to 0..255
+            public static readonly Colours Hd = new Colours(459, 55, 136, 541), Sd = new Colours(409, 100, 208, 516);
+            public readonly int[] Light = new int[256], RedV = new int[256], GreenU = new int[256], GreenV = new int[256], BlueU = new int[256];
+
+            static Colours()
             {
-                int i = at + x * 2;
-                Pixels(height, raw[i], raw[i + 2], raw[i + 1], raw[i + 3], row, x * 3);
+                for (int i = 0; i < Limit.Length; i++) Limit[i] = (byte)Math.Max(0, Math.Min(255, i - Below));
             }
-        }
 
-        // NV12 to BGR: a plane with one Y per pixel, then one with U V for every block of 2x2 pixels
-        internal static void ConvertNv12Row(byte[] raw, int width, int height, int y, byte[] row)
-        {
-            int line = y * width, colour = width * height + y / 2 * width;
-            for (int x = 0; x + 1 < width; x += 2)
-                Pixels(height, raw[line + x], raw[line + x + 1], raw[colour + x], raw[colour + x + 1], row, x * 3);
-        }
-
-        // Two pixels. HD video from HDMI uses the BT.709 colours with black at 16 and white at 235
-        private static void Pixels(int height, int first, int second, int u, int v, byte[] row, int at)
-        {
-            bool hd = height >= 720;
-            int rv = hd ? 459 : 409, gu = hd ? 55 : 100, gv = hd ? 136 : 208, bu = hd ? 541 : 516;
-            u -= 128;
-            v -= 128;
-            int red = rv * v + 128, green = -gu * u - gv * v + 128, blue = bu * u + 128;
-            for (int k = 0; k < 2; k++)
+            private Colours(int redV, int greenU, int greenV, int blueU)
             {
-                int c = 298 * ((k == 0 ? first : second) - 16);
-                row[at + k * 3] = Clamp((c + blue) >> 8);
-                row[at + k * 3 + 1] = Clamp((c + green) >> 8);
-                row[at + k * 3 + 2] = Clamp((c + red) >> 8);
+                for (int i = 0; i < 256; i++)
+                {
+                    Light[i] = 298 * (i - 16) + 128;
+                    RedV[i] = redV * (i - 128);
+                    GreenU[i] = -greenU * (i - 128);
+                    GreenV[i] = -greenV * (i - 128);
+                    BlueU[i] = blueU * (i - 128);
+                }
             }
-        }
-
-        private static byte Clamp(int value)
-        {
-            return value < 0 ? (byte)0 : value > 255 ? (byte)255 : (byte)value;
         }
 
         public void Dispose()
@@ -430,10 +468,13 @@ namespace OoT26
             Check(sampleGrabber.SetOneShot(false), "set up the frame reader");
             Check(sampleGrabber.SetCallback(grabber, 1), "set up the frame reader");
             graph.Control = (IMediaControl)graph.GraphObject;
-            // The OBS Virtual Camera stamps its pictures with the time of the clock, not with the time since the start.
-            // The end of the graph waits for the time on a picture, so it would hold the first one for good and no
-            // picture would ever be read. Without a clock every picture is passed on as it comes
-            if (virtualCamera) ((IMediaFilter)graph.GraphObject).SetSyncSource(IntPtr.Zero);
+            // No clock: the end of the graph would wait for the time on every picture. The OBS Virtual Camera stamps its
+            // pictures with the time of day, so the first one would be held for good. The driver of a card can give wrong
+            // stamps too (seen with an Elgato 4K60 Pro MK.2: one second per picture at 60 fps). Without a clock every
+            // picture is passed on as it comes
+            ((IMediaFilter)graph.GraphObject).SetSyncSource(IntPtr.Zero);
+            grabber.Count = 0;   // of a start that failed
+            sinceStart.Restart();
             Check(graph.Control.Run(), "start the capture with " + what);
 
             width = newWidth;
@@ -607,11 +648,18 @@ namespace OoT26
             public volatile bool Wanted;
             public byte[] Frame;
             public ManualResetEvent Ready;
+            public System.Diagnostics.Stopwatch Clock;
+            public volatile int Count;   // for Delivery
+            public double LastAt, FirstStamp, LastStamp;
 
             public int SampleCB(double time, IntPtr sample) { return 0; }
 
             public int BufferCB(double time, IntPtr buffer, int length)
             {
+                LastAt = Clock.Elapsed.TotalSeconds;
+                LastStamp = time;
+                if (Count == 0) FirstStamp = time;
+                Count++;
                 if (!Wanted || length <= 0) return 0;
                 if (Frame == null || Frame.Length != length) Frame = new byte[length];
                 Marshal.Copy(buffer, Frame, 0, length);

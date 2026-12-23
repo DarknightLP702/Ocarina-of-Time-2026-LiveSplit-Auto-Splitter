@@ -27,6 +27,9 @@ namespace OoT26
             this.log = log;
         }
 
+        public string[] Points { get; private set; }     // of the last result, null = no result yet
+        public string PictureSize { get; private set; }  // "" = no picture
+
         // The points that do not depend on the picture
         public void Configure(int splits, int splitsWithRule, int missingImages, bool startOn, bool splitOn)
         {
@@ -107,6 +110,8 @@ namespace OoT26
             if (missingImages > 0) points.Add(missingImages + " image(s) missing, see \"Missing image\" above: copy the whole oot26_images folder of the ZIP");
             if (!startOn) points.Add("\"Start\" is off in the settings: the timer is started by hand");
             if (!splitOn) points.Add("\"Split\" is off in the settings: all splits are made by hand");
+            Points = points.ToArray();
+            PictureSize = pictureSize;
             string result = points.Count == 0
                 ? string.Format("Setup check: OK, game picture {0}, {1} of {2} splits with a rule", pictureSize, splitsWithRule, splits)
                 : "Setup check: " + points.Count + " point(s) to look at\n" + string.Join("\n", points.ToArray());
