@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.0.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.0.1 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.0.0";   // used for the log and the backup folder
+    string version = "3.0.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;

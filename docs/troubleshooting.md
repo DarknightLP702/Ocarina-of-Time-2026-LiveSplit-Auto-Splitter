@@ -10,7 +10,7 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 3.0.0: script starting` / `component starting` | the script or the component was loaded |
+| `Version 3.0.1: script starting` / `component starting` | the script or the component was loaded |
 | `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version |
 | `The new DLL could not be installed (...)` | LiveSplit is in a folder it may not write to: close it and copy `LiveSplit.OoT26.dll` into `Components` by hand |
 | `Warning: ... is in the layout too` | two autosplitters are in the layout: remove one of them |

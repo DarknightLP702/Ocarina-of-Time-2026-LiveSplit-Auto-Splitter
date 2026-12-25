@@ -24,7 +24,8 @@ bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
 # Boomerang: the picture of the All Dungeons route
-rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.85
+# Ruto's Letter: 0.86 in two runs of another player (issue #15), other scenes 0.66 at most, so 0.78 since 3.0.1 (0.85 before)
+rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.78
 boomerang | bumerang = Boomerang:0.85
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
 # The split is called "Ocarina of Time - Zelda" here (not in brackets: text in brackets is ignored) on purpose: a Child Dungeons list has a split "Ocarina of Time" (the end
@@ -32,7 +33,9 @@ barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = war
 ocarinaoftimezelda | zeldaocarina = OcarinaOfTimeOwn:0.85
 mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / MasterSwordOwn2:0.85
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
-bolero | bolerooffire = BoleroOwn:0.85
+# Bolero of Fire: the glowing ocarina in Link's hands. The whole picture alone was too strict: Navi and the tunic differ from run to
+# run (0.94 in one run, 0.73 in another run of the same runner, issue #15); the ocarina alone reaches 0.97 there
+bolero | bolerooffire | -minuet = BoleroGlow:0.85 / BoleroOwn:0.85
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
 # Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
 volvagia | firemedallion | firemeda | feueramulett | -enter = warpblue:48, white<3
@@ -45,7 +48,8 @@ gerudo | geurudo | gerudocard | gerudopass | gerudomembership = GerudoPassOwn:0.
 # Requiem of Spirit: the blue glowing ocarina at the moment the song is learned (Link's hands only; the Minuet glows the same, but scores
 # 0.78 at most, the Bolero 0.67; own recording 0.98)
 requiem | requiemofspirit | requiemspirit = RequiemGlow:0.88
-enterforest | forestenter | foresttempleenter | -phantom | -medal = EnterForestOwn:0.85
+# The view fits only for about a quarter of a second, so one hit is enough
+enterforest | forestenter | foresttempleenter | -phantom | -medal = EnterForestOwn:0.72*1
 fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.90
 phantomganon | phantom | forestmedallion | forestmeda | waldamulett | -enter = warpblue, white<3
 nocturne | nocturneofshadow = NocturneOwn:0.85
