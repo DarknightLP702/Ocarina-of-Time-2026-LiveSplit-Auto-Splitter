@@ -3,6 +3,17 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.0.1 – Glitchless Fix Update
+
+Only the rules of Glitchless Any% changed (`oot26_images/categories/glitchless-any.txt`), reported by BerryCowGamez in issue #15 with log and video.
+
+- Fix: Bolero of Fire could be missed. The rule only knew the whole picture, and that depends on where Navi is and on the tunic: 0.73 at most in the
+  reported run, 0.85 needed. Now the glowing ocarina in Link's hands counts as well (0.97 there).
+- Fix: Enter Forest could be missed. The view fits only for about 0.2 seconds, but two matching checks in a row were needed. Now one is enough.
+- Ruto's Letter needs 0.78 now, 0.85 before: two real runs reached only 0.86, other scenes 0.66 at most.
+- Checked with pictures of the video: all three split at the right moment. Bolero of Fire does not split on 35 other recordings. No whole run with 3.0.1 yet.
+- Known: Silver Gauntlets still have to be split by hand when child Link gets them. The picture shows adult Link.
+
 ## v3.0.0 – Component Update
 
 - New: the autosplitter as a LiveSplit component, `LiveSplit.OoT26.dll`, the main version from now on. It uses the same pictures and rules as the script
