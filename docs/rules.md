@@ -6,7 +6,7 @@ everything else.
 ## Why one rule file per category
 The same split name means different moments in different categories, so one file for all would split wrong:
 
-| Split name | Any% | All Dungeons / 100% |
+| Split name | Any% | All Dungeons / 100% / Glitchless |
 |---|---|---|
 | Shadow Temple | entering the temple (area name, then the fade) | end of the temple (white screen after Bongo Bongo) |
 | Fire Temple | Bolero of Fire learned (Fairy Ocarina or blue Ocarina of Time), then the loading screen with the small triforce; or the area name "Fire Temple" (English and German) | end of the temple (white screen after Volvagia) |
@@ -17,7 +17,7 @@ collapse late). Splits without a rule are split by hand; they do not move the ot
 ## Which file is used
 1. The **Run Category** of your splits (LiveSplit: Edit Splits) fits a category in `categories/`. Case, symbols, the
    word order, the word "All" and one typo do not matter: `Any%`, `Glitchless Any%` = `Any% Glitchless`,
-   `Child Dungeons` = `All Child Dungeons`, `All Dungeons`, `100%`.
+   `Child Dungeons` = `All Child Dungeons`, `All Dungeons`, `100%`, `Glitchless 100%`.
 2. If that category has several **routes** (see below), the best fitting route is used.
 3. No Run Category fits: the best fitting file of all, if it fits at least two thirds of your split names and five or
    more. Setting the Run Category is still the safest way.
@@ -26,11 +26,45 @@ collapse late). Splits without a rule are split by hand; they do not move the ot
 "Best fitting" means: most of your split names get a rule. On a tie the file wins that uses the bigger share of its own
 rules, so an All Dungeons list gets the All Dungeons file and not the bigger Glitchless file; then the standard route.
 
+## Single dungeons
+For runs of one dungeon (the levels on speedrun.com) load the split file from `splits/dungeons/`. The **Run Category** must be the
+name of the dungeon as on speedrun.com, without "Any%" or "100%": `Great Deku Tree`, `Dodongo Cavern`, `Lord Jabu-Jabu's Belly`, `Forest Temple`,
+`Fire Temple`, `Water Temple`, `Shadow Temple`, `Spirit Temple`, `Ganondorf's Castle`, `Ice Cavern`. The same file is for Any%, 100% and
+Glitchless; delete the splits your route does not have (they block the ones after them) and add your own (keys, skulltulas), split by hand.
+
+- **The timer starts by itself** in the Forest Temple, Fire Temple, Shadow Temple and Ganondorf's Castle: walk in from outside, it starts when the first
+  view of the dungeon is there. Only while the timer stands at zero; it never restarts a run. For the next try reset the timer, go out and walk
+  in again. The start can be a moment before you can move, most of all when the opening scene plays on the first visit: take the time for your
+  submission from the video.
+- **Start by hand** in the other dungeons, when you can move Link.
+- To start by hand everywhere, delete the line `@start = ...` in the rule file of the dungeon. The setting **Start the timer** switches it off too, together with the
+  Start button of the game.
+- The items and the end are split by themselves. "End", "Finish" or "Blue Warp" as last name works too.
+- **The last split is late in dungeons with a blue warp:** speedrun.com stops the time when you touch the warp, the autosplitter splits at the
+  white screen, about 5 to 7 seconds later. Take the time for your submission from the video.
+- Bottom of the Well and Gerudo Proving Grounds have no file yet, the pictures of the Lens of Truth and the Ice Arrows are missing.
+
 ## Routes
 A category can have more than one route, each in its own file: the standard route is `<category>.txt`, every other
-route `<category>--<route>.txt`, for example `any.txt` and `any--forest-escape.txt`. A route is picked by:
-- the Run Category with the route in it, for example `Any% Forest Escape` (the safest way), or
+route `<category>--<route>.txt`, for example `any.txt` and `any--banc-child-fire.txt`. A route is picked by:
+- the Run Category with the route in it, for example `Any% Banc Child Fire` (the safest way), or
 - by itself: the route whose rules fit your split names best.
+
+The Any% routes come from the community's Any% route sheet:
+
+| Route | Game version | What is different |
+|---|---|---|
+| `any.txt` = `any--forest-escape.txt` | all | the standard route, with or without the Deku Tree |
+| `any--banc-child-fire.txt` | 1.0.0 | Megaton Hammer as child, before Bongo Bongo. This route enters the Fire Temple twice: "Enter Fire" splits the first time, "Enter Fire 2" the second time (use one of the two) |
+| `any--banc-tunicless.txt` | 1.0.0 | Bongo Bongo first, Fire Temple without the Goron Tunic |
+| `any--banc-botw-tunic.txt` | 1.0.0 | Bomb Bag from the bottom of the well |
+| `any--banc-bracelet.txt` | 1.0.0 | Saria's Song, Goron Bracelet and Bomb Bag as in the standard route |
+| `any--child-shadow.txt` | all | older routes with the child dungeons |
+
+The same split has the same rule in every Any% file. If you change a rule, change it in all of them.
+
+100% has one file, `100.txt`, for both routes (Din's Fire as adult or as child). There "Fire Temple" and "Forest Temple" mean the end
+of the temple, "Enter Fire Temple" and "Enter Forest Temple" the entrance.
 
 The script also reads a variable `Route` in the split file (`forest-escape`, `standard`), but LiveSplit deletes
 variables that speedrun.com does not know when it loads the splits, so do not rely on it.
@@ -61,6 +95,7 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 **Words** (left of `=`, separated by `|`):
 - `-iron`: the rule does not fit names with this word (`boots | hover | -iron` fits "Hover Boots", not "Iron Boots").
 - `@3`: the rule belongs to the third split of your list, whatever it is called.
+- `@start`: no split, this rule starts the timer. It is followed only while the timer stands at zero (see [Single dungeons](#single-dungeons)).
 
 **Steps** (right of `=`, separated by `,`) must happen in order; after the last one the split fires. A step is:
 - a picture from `oot26_images` (file name without `.png`),

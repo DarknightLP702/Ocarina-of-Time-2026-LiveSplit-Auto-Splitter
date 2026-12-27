@@ -20,6 +20,7 @@ namespace OoT26
     internal sealed class Skin : IMessageFilter, IDisposable
     {
         private const int Paint = 0x000F;
+        private static Skin working;     // two at once would take the look of each other for the one of LiveSplit
         private readonly LiveSplitState state;
         private readonly Dictionary<Form, FormSkin> forms = new Dictionary<Form, FormSkin>();
         private Look look;
@@ -28,6 +29,7 @@ namespace OoT26
         private Control page;
         private bool whole, on;
         private int nextCare;
+        private Exception error;         // from a moment when nobody could catch it: reported by the next Follow
 
         public Skin(LiveSplitState state)
         {
@@ -37,6 +39,7 @@ namespace OoT26
         // Called all the time. "all": every window and menu, otherwise only the window that shows the page
         public void Follow(bool all, bool timerToo, Control settingsPage)
         {
+            if (error != null) throw error;
             page = settingsPage;
             if (all != whole) Off();
             whole = all;
@@ -48,6 +51,8 @@ namespace OoT26
             }
             if (!on)
             {
+                if (working != null) working.Off();   // of a layout that is being replaced
+                working = this;
                 on = true;
                 DarkBars(true);
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) look = new Look(g.DpiX / 96f);
@@ -76,7 +81,8 @@ namespace OoT26
         private static List<Form> Open()
         {
             var open = new List<Form>();
-            foreach (Form form in Application.OpenForms) open.Add(form);
+            try { foreach (Form form in Application.OpenForms) open.Add(form); }
+            catch (InvalidOperationException) { }   // another thread opened or closed a window: the rest comes next time
             return open;
         }
 
@@ -107,13 +113,18 @@ namespace OoT26
             skin.Dispose();
         }
 
-        // Before a new window is painted for the first time: otherwise it would show its own look for a moment
+        // Before a new window is painted for the first time: otherwise it would show its own look for a moment.
+        // An error here would end LiveSplit
         public bool PreFilterMessage(ref Message m)
         {
-            if (m.Msg != Paint) return false;
-            Control control = Control.FromChildHandle(m.HWnd);
-            Form form = control == null ? null : control.FindForm();
-            if (form != null && !forms.ContainsKey(form) && Mine(form)) Dress(form);
+            if (m.Msg != Paint || error != null) return false;
+            try
+            {
+                Control control = Control.FromChildHandle(m.HWnd);
+                Form form = control == null ? null : control.FindForm();
+                if (form != null && !forms.ContainsKey(form) && Mine(form)) Dress(form);
+            }
+            catch (Exception e) { error = e; }
             return false;
         }
 
@@ -121,6 +132,7 @@ namespace OoT26
         {
             if (!on) return;
             on = false;
+            if (working == this) working = null;
             Application.RemoveMessageFilter(this);
             if (menusBefore != null) ToolStripManager.Renderer = menusBefore;
             menusBefore = null;
@@ -259,6 +271,7 @@ namespace OoT26
         private readonly Control only;   // the page: then everything in its tab stays as it is
         private readonly HashSet<Control> known = new HashSet<Control>();
         private readonly List<Action> undo = new List<Action>(), care = new List<Action>();
+        private Exception error;         // of a control that was added later, reported by the next Care
 
         public FormSkin(Form form, Look look, Control only)
         {
@@ -266,8 +279,13 @@ namespace OoT26
             this.look = look;
             this.only = only;
             form.SuspendLayout();
-            Dress(form);
-            form.ResumeLayout();
+            try { Dress(form); }
+            catch (Exception)
+            {
+                Undo();   // never half of the look
+                throw;
+            }
+            finally { form.ResumeLayout(); }
             Caption(true);
             form.Invalidate(true);
         }
@@ -275,14 +293,24 @@ namespace OoT26
         // LiveSplit colours some windows again later
         public void Care()
         {
+            if (error != null) throw error;
             if (!form.IsDisposed) foreach (Action action in care.ToArray()) action();
+        }
+
+        // Also what is disposed: LiveSplit disposes the pages of other components with the window and shows them again.
+        // One control that fails must not keep the others in this look
+        private void Undo()
+        {
+            for (int i = undo.Count - 1; i >= 0; i--)
+                try { undo[i](); }
+                catch (Exception) { }
+            undo.Clear();
+            care.Clear();
         }
 
         public void Dispose()
         {
-            undo.Reverse();
-            // Also what is disposed: LiveSplit disposes the pages of other components with the window and shows them again
-            foreach (Action action in undo) action();
+            Undo();
             if (form.IsDisposed || !form.IsHandleCreated) return;
             Caption(false);
             form.Invalidate(true);
@@ -291,7 +319,13 @@ namespace OoT26
         private void Dress(Control control)
         {
             if (control is SettingsPage || !known.Add(control)) return;
-            ControlEventHandler added = (sender, e) => { Dress(e.Control); e.Control.Invalidate(true); };
+            ControlEventHandler added = (sender, e) =>
+            {
+                if (error != null) return;
+                try { Dress(e.Control); }
+                catch (Exception x) { error = x; }   // it would hit whoever adds the control
+                e.Control.Invalidate(true);
+            };
             control.ControlAdded += added;
             undo.Add(() => control.ControlAdded -= added);
 
@@ -549,9 +583,26 @@ namespace OoT26
         // Menus of single controls. LiveSplit gives some of them a painter of their own
         private void Dress(ToolStrip menu)
         {
-            Action put = () => { if (menu.RenderMode != ToolStripRenderMode.ManagerRenderMode) menu.RenderMode = ToolStripRenderMode.ManagerRenderMode; };
+            ToolStripRenderer painter = null;
+            ToolStripRenderMode mode = menu.RenderMode;
+            Action put = () =>
+            {
+                if (menu.RenderMode == ToolStripRenderMode.ManagerRenderMode) return;
+                mode = menu.RenderMode;
+                painter = mode == ToolStripRenderMode.Custom ? menu.Renderer : null;
+                menu.RenderMode = ToolStripRenderMode.ManagerRenderMode;
+            };
             put();
             care.Add(put);
+            undo.Add(() =>
+            {
+                if (painter == null) menu.RenderMode = mode;
+                else
+                {
+                    menu.Renderer = null;   // the menu still knows its painter and would ignore the same one
+                    menu.Renderer = painter;
+                }
+            });
         }
 
         // Dark scroll bars, since Windows 10. A control can get a new window later
@@ -644,6 +695,7 @@ namespace OoT26
                     buffer.Render(window);
                 }
             }
+            catch (Exception) { }   // one box without its picture is better than an error window of LiveSplit
             finally { EndPaint(Handle, ref area); }
         }
 

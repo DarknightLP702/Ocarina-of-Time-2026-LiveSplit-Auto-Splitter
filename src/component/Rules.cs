@@ -25,6 +25,9 @@ namespace OoT26
         public string[] Cancels;         // "!": pictures that start the rule over
         public string[] OtherPictures;   // ";": pictures that split on their own
         public int OtherHits;
+
+        // "@start = steps": starts the timer instead of splitting
+        public bool IsStart { get { return Array.Exists(Keys, key => key.Equals("@start", StringComparison.OrdinalIgnoreCase)); } }
     }
 
     // The rules of one file
@@ -49,6 +52,7 @@ namespace OoT26
         public bool IsGeneral { get { return Name == GeneralName; } }
         public List<Rule> Rules { get; private set; }
         public Dictionary<string, double> Thresholds { get; private set; }   // picture name -> threshold
+        public Rule StartRule { get { return Rules.Find(rule => rule.IsStart); } }   // null = only the Start button starts
 
         // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt
         public static List<RuleSet> LoadFolder(string folder, ILog log)
@@ -69,7 +73,14 @@ namespace OoT26
             foreach (string file in files)
             {
                 string shortName = file == generalFile ? GeneralName : "categories/" + Path.GetFileName(file);
-                sets.Add(Parse(shortName, File.ReadAllLines(file), log));
+                string[] lines;
+                try { lines = File.ReadAllLines(file); }
+                catch (Exception e)   // held by another program: the other files still work
+                {
+                    log.Write(shortName + " could not be read: " + e.GetType().Name);
+                    continue;
+                }
+                sets.Add(Parse(shortName, lines, log));
             }
             return sets;
         }

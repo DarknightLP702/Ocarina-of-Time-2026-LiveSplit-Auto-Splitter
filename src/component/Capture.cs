@@ -12,7 +12,7 @@ namespace OoT26
     // Used by one background thread
     public sealed class Capture : IDisposable
     {
-        // region.txt of the ZIP has this area (Elgato 4K Capture Utility) below "device: auto"
+        // A new region.txt has this area (Elgato 4K Capture Utility) below "device: auto"
         private static readonly Rectangle exampleArea = new Rectangle(125, 56, 1669, 933);
 
         private readonly ILog log;
@@ -39,7 +39,7 @@ namespace OoT26
         // For the settings page: where the last picture comes from
         public string Source { get; private set; }
 
-        // A device is wanted but does not work, and the area is the example of the ZIP: it rarely shows the game
+        // A device is wanted but does not work, and the area is still the example: it rarely shows the game
         public bool ExampleUsed { get; private set; }
 
         // Check region.txt once and explain problems in the log
@@ -148,7 +148,7 @@ namespace OoT26
             if (note == null || note == deviceNoteLogged) return;
             deviceNoteLogged = note;
             log.Write(note + ": using the " + (areaWindow != null ? "window" : "screen area") + " from region.txt");
-            // region.txt of the ZIP has this area for the Elgato 4K Capture Utility below "device: auto". With another
+            // A new region.txt has this area for the Elgato 4K Capture Utility below "device: auto". With another
             // program (or an OBS projector) it does not show the game picture, and nothing splits
             if (areaWindow == null && area == exampleArea)
                 log.Write("Warning: 125,56,1669,933 is the example area of region.txt (Elgato 4K Capture Utility, maximized,"

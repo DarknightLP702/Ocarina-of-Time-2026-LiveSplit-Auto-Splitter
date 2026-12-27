@@ -58,8 +58,8 @@ namespace OoT26
         {
             if (deviceOpen == null)
             {
-                if (DateTime.Now < nextDeviceTry) return null;
-                nextDeviceTry = DateTime.Now.AddSeconds(Math.Max(10, stallWait));
+                if (DateTime.UtcNow < nextDeviceTry) return null;
+                nextDeviceTry = DateTime.UtcNow.AddSeconds(Math.Max(10, stallWait));
                 var reasons = new List<string>();
                 // "auto" stands for every capture card that is found
                 var tries = new List<string>();
@@ -72,7 +72,7 @@ namespace OoT26
                         continue;
                     }
                     // The OBS Virtual Camera counts when region.txt has no area or window of the user's own to fall
-                    // back to: none at all, or still the example area of the ZIP. An own area or window is the user's
+                    // back to: none at all, or still the example area. An own area or window is the user's
                     // choice and wins. The camera is left out while it is not started in OBS
                     string[] foundCards = CaptureDevice.AutoDevices(!ownFallback);
                     foreach (string card in foundCards)
@@ -116,6 +116,8 @@ namespace OoT26
                         }
                     }
                     log.Write("Capture device opened: " + deviceOpen.Name + ", " + deviceOpen.Info);
+                    // Otherwise nobody learns why a card is not used while the next one or the OBS Virtual Camera works
+                    if (reasons.Count > 0) log.Write("Tried before it without success: " + string.Join("; ", reasons.ToArray()));
                     if (cards.Count > 1)
                         log.Write("Capture cards found: " + string.Join(", ", cards.ToArray())
                             + " (to use another one, write \"device: part of its name\" into region.txt)");
@@ -126,7 +128,7 @@ namespace OoT26
                     Note = "Capture device not available (" + string.Join("; ", reasons.ToArray()) + ")";
                     return null;
                 }
-                openedAt = DateTime.Now;
+                openedAt = DateTime.UtcNow;
                 if (early != null)
                 {
                     Worked = true;
@@ -144,8 +146,8 @@ namespace OoT26
             // minutes, otherwise after 10, 20 and then 40 s
             Note = "The capture device delivers no picture";
             if (++deviceMisses < 3) return null;
-            stallWait = DateTime.Now - openedAt > TimeSpan.FromMinutes(2) ? 0 : Math.Min(40, Math.Max(10, stallWait * 2));
-            nextDeviceTry = DateTime.Now.AddSeconds(stallWait);
+            stallWait = DateTime.UtcNow - openedAt > TimeSpan.FromMinutes(2) ? 0 : Math.Min(40, Math.Max(10, stallWait * 2));
+            nextDeviceTry = DateTime.UtcNow.AddSeconds(stallWait);
             log.Write("Capture device stopped: " + deviceOpen.Delivery + ". Opened again "
                 + (stallWait == 0 ? "now" : "in " + stallWait + " s"));
             Close();

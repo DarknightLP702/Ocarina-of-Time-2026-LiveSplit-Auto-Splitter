@@ -42,9 +42,9 @@ namespace OoT26
             if (windowHandle != IntPtr.Zero && !IsWindow(windowHandle)) windowHandle = IntPtr.Zero;   // window closed
             if (windowHandle == IntPtr.Zero)
             {
-                if (DateTime.Now >= nextWindowSearch)
+                if (DateTime.UtcNow >= nextWindowSearch)
                 {
-                    nextWindowSearch = DateTime.Now.AddSeconds(1);
+                    nextWindowSearch = DateTime.UtcNow.AddSeconds(1);
                     windowHandle = Find(title);
                     windowSeen = "";
                 }
@@ -137,10 +137,10 @@ namespace OoT26
                 }
                 string seen = string.Format("content {0}x{1}, game picture {2},{3},{4},{5}", content.Width, content.Height,
                     picture.X - content.X, picture.Y - content.Y, picture.Width, picture.Height);
-                if (seen != windowSeen && DateTime.Now >= nextWindowLog)   // not ten lines a second while it is resized
+                if (seen != windowSeen && DateTime.UtcNow >= nextWindowLog)   // not ten lines a second while it is resized
                 {
                     windowSeen = seen;
-                    nextWindowLog = DateTime.Now.AddSeconds(2);
+                    nextWindowLog = DateTime.UtcNow.AddSeconds(2);
                     log.Write("Window \"" + title + "\" found: " + seen + " (check the preview)");
                 }
                 problem = null;

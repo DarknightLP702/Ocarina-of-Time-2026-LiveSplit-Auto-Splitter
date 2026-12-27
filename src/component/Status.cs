@@ -13,6 +13,7 @@ namespace OoT26
         public string Title = "Starting ...";
         public string[] Points = new string[0];   // what to look at
         public bool NoData;                      // the data folder has to be chosen first
+        public bool StartByRule;                 // the timer starts at the entrance of the dungeon
         public string Picture = "", Rules = "", Language = "", Split = "";   // "" = not known yet
     }
 }

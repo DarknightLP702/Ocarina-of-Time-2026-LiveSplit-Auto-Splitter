@@ -3,6 +3,82 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.1.0 – Routes and Dungeons Update
+
+Tested on recordings and on the video of a whole Any% run (21 of 21 splits at the right moment, none wrong). The new routes and the single
+dungeons have not been played with the autosplitter yet.
+
+- The end (Ganon) is safer: the picture fitted for 0.13 s only, with a check every 0.1 s. A second picture of the same moment (`GanonEndOwn.png`) makes it 0.3 s and
+  reaches 0.90 (0.76 needed) where the old one had 0.73 (0.72 needed). If the hit is missed all the same, the calm view after it splits about one second later
+  (`GanonEndLate.png`). Both are from an own run; nothing else in the whole final fight comes closer than 0.66.
+
+- New Any% routes from the community's route sheet (read 2026-12-24), each with a rule file and a split file: Banc Child Fire,
+  Banc Tunicless, Banc BotW Tunic and Banc Bracelet (only possible on game version 1.0.0, no trials), Child Shadow (older routes
+  with child dungeons) and a split file for the way with the Deku Tree first (`any-bottle-oob.lss`).
+- Fix: `any--forest-escape.txt` held the wrong route. The sheet called a Banc Storage route "Forest Escape" when it was read on
+  2026-12-21. Forest Escape is the standard route: both files have the same rules now, and the split file has 24 splits.
+  The old file is `any--banc-tunicless.txt`; the old split file still works (15 of 15 splits with a rule).
+- New Any% splits: Slingshot, Queen Gohma, Goron Tunic (new picture `GoronTunicOwn.png`, own recording), Bolero of Fire,
+  Enter Forest and Enter Ganon's Castle. More names fit: Potion Shop, Enter Fire, Spirit Temple (= Twinrova), Bracelet, Golden Gloves and others.
+  Of the 614 split names in the 30 Any% runs of the leaderboard with a split list, 497 have a rule now, 416 before.
+- The 28 Any% runs of the YouTube channel Rick Schmidty 2 (4:18:59 to 1:38:57, read 2026-12-24) were compared as well: 566 of 680 splits have a rule.
+  Added for them: "Climb" (= the door to Ganondorf), "RNG FLARE SKIP" and "RNG CRASH" (= Megaton Hammer).
+- Checked on streams of the leaderboard with the comparison of the autosplitter, rebuilt for the test: Bongo Bongo with
+  Banc Storage (blue light 67 to 77, 55 needed, white screen after it) and Fire Temple, Enter Ganon's Castle, Hookshot, Mirror Shield,
+  Fairy Bow, Potion Shop, Goron Tunic, Bolero and Enter Forest in one to four runs each. The pictures of the Megaton Hammer do
+  not fit child Link (0.46), so Banc Child Fire has an own one: `MegatonHammerChild.png` (own recording, checked on that recording only). No route was played with the autosplitter yet.
+- Banc Child Fire enters the Fire Temple twice, about 90 s apart. New split name "Enter Fire 2" (or "Fire Temple 2") for the second time;
+  "Enter Fire" still splits the first time. Checked with pictures of a run on Twitch.
+- 100%: `100.txt` and `100.lss` follow the route of the fast runs now (Din's Fire as adult), with 46 splits, 41 of them automatic. New: Silver
+  Scale, Ruto's Letter, Ocarina of Time, Goron Tunic, Bolero of Fire, Enter Fire Temple, Farore's Wind, Enter Forest Temple, Gerudo Card, Requiem of Spirit,
+  Nocturne of Shadow, Silver Gauntlets and Enter Ganon's Castle (Enter Ganondorf is in the split file now). The old split file is `100-child-dins.lss` and works as before.
+- 100%: checked with pictures of two runs (5:14:39 and 6:12:08) and the split names of three. 14 pictures fit, also with a mask or
+  another tunic. The Hover Boots did not (0.65, 0.80 needed): the picture shows child Link, see below.
+- Fix, 100%: "Child 2" got the rule of the Mirror Shield (one typo away from "Schild"), "Jabu Compass" the one of Barinade and
+  "End Adult 1" could get the one of Ganon.
+- New category file `glitchless-100.txt` with split file `glitchless-100.lss` (47 splits, 43 automatic), made with the split list of the first run (7:09:49).
+- Glitchless Any%: names checked with the split lists of 10 runs. New: Slingshot, Goron Bracelet, Silver Scale, Goron Tunic and Enter Fire Temple. "Fire", "Water
+  Temple", "Forest", "Adult Spirit", "Shadow" and the like are the end of the dungeon. Enter Forest Temple and Requiem of Spirit were too strict and
+  would have been missed (0.80 of 0.85 and 0.85 of 0.88 in a run), now 0.72 with one hit and 0.82.
+- Fix, Glitchless and 100%: Silver Gauntlets (0.47) and Hover Boots (0.65) never split, our pictures show Link with the wrong age. New for the Silver
+  Gauntlets: `SilverGauntletsChild.png`, `SilverGauntletsChildDusk.png` and `SilverGauntletsChildNight.png` (own recordings), because the chest stands outside and one picture
+  only fits at one time of day. New for the Hover Boots: `HoverBootsAdult.png` (own recording, 0.90 to 0.96 on pictures of other runs). Not played yet.
+- All Dungeons: Enter Fire Temple, Enter Forest Temple and Enter Ganon's Castle have rules now.
+- Fix, names that got a wrong rule: "Forest Temple" (Farore's Wind), "Shadow Temple" (1st Shadow Key), "DC Boss Door" and "Enter Ganondorf's Castle" (door to Ganondorf),
+  "Enter Gerudo Fortress" (Gerudo Card) in Glitchless or All Dungeons; "Song of Storms" (Bongo Bongo) and single trials like "Forest Trial" (all trials) in every file.
+- New: runs of a single dungeon (the levels on speedrun.com). 10 rule files and 10 split files in `splits/dungeons/`: Great Deku Tree, Dodongo Cavern, Lord Jabu-Jabu's Belly,
+  Forest, Fire, Water, Shadow and Spirit Temple, Ganondorf's Castle and Ice Cavern. The last split comes at the white screen, about 5 to 7 seconds after the
+  end of the time on speedrun.com. Not played yet.
+- New: in the runs of the Forest, Fire and Shadow Temple and Ganondorf's Castle the timer starts by itself when you walk into the dungeon: loading screen, then the first view of
+  the dungeon. Only while the timer stands at zero, never in other categories. It is a line of the rule file, `@start = steps`, in script and component. New pictures
+  `EnterFireOwn.png` and `EnterShadowOwn.png` (own recordings). Checked with own recordings only; for the Forest Temple there was no recording. The other six dungeons are started by hand.
+- Ruto's Letter needs 0.78 in 100% and Glitchless 100% as well, like in Glitchless Any% since 3.0.1.
+- Silver Gauntlets of the run in issue #15 (missed with 3.0.0): fixed with the new pictures of child Link. The first version of the picture reached 0.93 on that video; the own recordings that replaced it are not checked on it.
+- "Finish" is a name for the last split in every category now, next to "End" and "Ganon".
+- Log: after a split by a picture it says how long the picture could be seen (`the picture was seen for about 1.3 s`), also after the last split. For a missed split the run
+  summary says whether the picture was seen too short (and in how many checks) or was already there. Script and component.
+- Log: when a capture card cannot be opened and the next one or the OBS Virtual Camera is read instead, it says why. Before, the reason was lost. Script and component.
+- New list for everybody who wants to help: `docs/missing-pictures.md`.
+- Updates keep your `region.txt`: it is not in the ZIP any more. The component or the script makes it at the first start when it is missing, with the same lines as
+  before (`device: auto` and the area of the Elgato 4K Capture Utility). New guide for updates of the component and the script: `docs/setup.md`.
+- Fix: when `region.txt` was deleted while LiveSplit was running, nothing was captured any more. Now the last setting counts until the file is back. Script and component.
+- Fix: one damaged picture (or one held by another program) stopped everything, even the start of the timer. Now only its own splits are missing and the
+  log names the file ("Image could not be read"). One rule file that could not
+  be read took the rules of all others with it; not any more. Script and component.
+- Fix, script: in the night when the clocks go back it would have stopped checking for an hour. In the component only the next try to open a capture card would have waited so long.
+- Fix, component: with a "\" at the end of the data folder the log and the backup were written into the folder instead of next to it. When LiveSplit takes
+  the component away, the capture card is given back even if the look cannot be removed.
+- Fix: without write access to `oot26_images` and without a `region.txt` in it the script did not load and the component captured nothing. Now a capture card is
+  looked for, as with `device: auto`. Script and component.
+- Fix, component: when the check failed again and again, the settings page kept its last "Ready". Now it says that nothing is recognised.
+- Fix, capture card (helper 2.6.0): a card that refused everything at the first try, for example because OBS had it, was only tried in 1080p afterwards. Now every new try
+  takes 1080p and one more format, a different one each time. Tested without a real card. Script and component.
+- The backup has the split files in `splits/` too, with the times LiveSplit saved into them, one folder per version. Script and component.
+- The component installs updates only from a drive of this PC. A layout of somebody else could have named a folder on the network.
+- `docs/setup.md` says how to go back to an older version and how to remove the component.
+- Fix, look of LiveSplit: when a window has a control that does not take the look, the error could reach LiveSplit itself. Now only the look is switched off, everywhere
+  and completely. Menus with a painter of their own get it back when the look is switched off. While another layout is loaded, two components cannot mix up their looks any more.
+
 ## v3.0.1 – Glitchless Fix Update
 
 Only the rules of Glitchless Any% changed (`oot26_images/categories/glitchless-any.txt`), reported by BerryCowGamez in issue #15 with log and video.
@@ -710,7 +786,9 @@ Fixes from the first whole live run with 2.0.0 (2026-12-10, the user's log and T
 | 2.9.0 | Released: game languages (en, de, fr, es, es-419, it, ja, pt), all Glitchless Any% splits automatic, boss warp and Ganondorf checks, own log folder |
 | 2.10.0 | Released: several routes per category, Any% Forest Escape route, category choice by split names reworked, Any% Fire Temple fix |
 | 3.0.0 | The autosplitter as a C# LiveSplit component (DLL). Dual release: .asl and .dll, the user picks one |
-| 3.1.0 and later 3.x | Own user interface (a LiveSplit-like window) |
+| 3.1.0 | Released: routes and names for every full-game category, single dungeons, safer end of the run |
+| 3.2.0 | Accuracy: look at every frame of the capture card and give start, splits and end the time of the first matching frame. Planned, not built yet |
+| later 3.x | Missing pictures, automatic start and exact end for single dungeons |
 | 3.7.0 | Detect the game version (console versions 1.0.0, 1.1.1, 1.1.2 and 1.1.3 exist) |
 | 4.x | Further categories; All Gold Skulltulas from 4.6.0 |
 | 5.0.0 | Everything for the game that is physically possible, with all capture cards |

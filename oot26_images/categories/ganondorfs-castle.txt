@@ -1,0 +1,8 @@
+# Rules for a run of one dungeon: Ganondorf's Castle. Used when the Run Category of your splits is "Ganondorf's Castle" (Any%, 100% and Glitchless alike).
+# The format is explained in any.txt. The rules are those of glitchless-any.txt (the reasons for the numbers are there); if you change one, change it there too.
+# Experimental: no run has been played with it. The timer starts by itself when the first view of the dungeon is there (the rule @start, only while the timer stands at zero); the last split comes when Ganondorf is defeated (shortly after it).
+@start = black, EnterCastleOwn:0.85 / EnterCastleOwn2:0.85<10
+goldengauntlets | goldgauntlet | goldgauntlets | gauntlet | -silver | -silber = GoldenGauntlets:0.85
+trials | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo = GanonDoor:0.75, black<30
+ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2

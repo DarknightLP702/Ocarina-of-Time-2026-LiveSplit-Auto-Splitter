@@ -14,6 +14,7 @@ namespace OoT26
     {
         public const string FileName = "LiveSplit.OoT26.dll";
         private static string seen = "";   // the file looked at last, so that nothing is read twice
+        private static bool refused;       // said once
 
         // A newer DLL was installed since LiveSplit was started
         public static bool Installed { get; private set; }
@@ -43,6 +44,13 @@ namespace OoT26
                 string parent = Path.GetDirectoryName(dataFolder.TrimEnd('\\', '/'));
                 if (string.IsNullOrEmpty(parent) || own == "") return false;
                 string other = Path.Combine(parent, FileName);
+                if (!OnThisPc(other))
+                {
+                    if (!refused) log.Write("Updates are only installed from a drive of this PC, not from the network: after an update copy "
+                        + FileName + " into the Components folder of LiveSplit by hand");
+                    refused = true;
+                    return false;
+                }
                 if (!File.Exists(other) || string.Equals(Path.GetFullPath(other), Path.GetFullPath(own), StringComparison.OrdinalIgnoreCase)) return false;
                 var file = new FileInfo(other);
                 if (DateTime.UtcNow - file.LastWriteTimeUtc < TimeSpan.FromSeconds(3)) return false;   // maybe still being written
@@ -77,6 +85,13 @@ namespace OoT26
                 Remove(own + ".new");
                 return false;
             }
+        }
+
+        // The data folder comes from the layout. A layout of somebody else must not bring a program from another computer
+        private static bool OnThisPc(string file)
+        {
+            string root = Path.GetPathRoot(Path.GetFullPath(file));
+            return !root.StartsWith(@"\\") && new DriveInfo(root).DriveType != DriveType.Network;
         }
 
         // A higher version, or another build of the same version that was made later. Never an older version

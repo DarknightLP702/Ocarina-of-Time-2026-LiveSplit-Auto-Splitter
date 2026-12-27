@@ -8,8 +8,8 @@ using LiveSplit.UI.Components;
 
 [assembly: AssemblyTitle("OoT26 Autosplitter")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Marc. GPL-3.0-only")]
-[assembly: AssemblyVersion("3.0.1.0")]
-[assembly: AssemblyFileVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 [assembly: ComponentFactory(typeof(OoT26.Factory))]
 
 namespace OoT26
@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Factory : IComponentFactory
     {
         public string ComponentName { get { return Component.Name; } }
-        public string Description { get { return "Ocarina of Time 2026 autosplitter (test build)"; } }
+        public string Description { get { return "Ocarina of Time 2026 autosplitter"; } }
         public ComponentCategory Category { get { return ComponentCategory.Control; } }
 
         public IComponent Create(LiveSplitState state)
@@ -30,6 +30,6 @@ namespace OoT26
         public string UpdateName { get { return ComponentName; } }
         public string XMLURL { get { return ""; } }
         public string UpdateURL { get { return ""; } }
-        public Version Version { get { return new Version(OoT26.Component.Version); } }
+        public Version Version { get { return new Version(OoT26.Component.Version.Split('-')[0]); } }
     }
 }

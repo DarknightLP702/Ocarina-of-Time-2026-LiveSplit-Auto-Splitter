@@ -14,6 +14,7 @@ namespace OoT26
         public double High, Needs;
         public bool Fired;
         public string FiredText;
+        public int MostHits, NeededHits;   // matching checks in a row: most seen, needed
     }
 
     // Run summary (ported from the .asl script): notes every split that was left and writes all of them when the run
@@ -109,7 +110,9 @@ namespace OoT26
                 note.Detail = string.Format("{0}, highest {1:0.00}", result.RangeText, high);
                 if (needs > 0)
                     note.Detail += string.Format(", needs {0:0.00}{1}", needs, high >= needs
-                        ? " (reached, but too short or already there when the step began)"
+                        ? result.MostHits == 0 ? " (reached, but already there when the step began)"
+                        : result.MostHits < result.NeededHits ? string.Format(" (reached, but too short: {0} check{1} in a row, needs {2})",
+                            result.MostHits, result.MostHits == 1 ? "" : "s", result.NeededHits) : " (reached)"
                         : high >= needs - 0.05 ? " (almost)" : "");
             }
             return note;

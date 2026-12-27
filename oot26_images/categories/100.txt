@@ -2,45 +2,79 @@
 # two thirds of your split names fit these rules. Then splits.txt is not read. Change 100% rules here.
 # The format is explained in any.txt.
 #
-# Experimental: no 100% run has been recorded or played with these rules yet. The pictures and thresholds are
-# those of the other profiles. The order follows the 100% (1.0, child Din's) route of the ZSR wiki (zsr.gg/oot2026).
+# Experimental: no 100% run has been played with these rules yet. The order follows the 100% (1.0, adult Din's) route of the
+# ZSR wiki (zsr.gg/oot2026, read 2026-12-24), the one of all fast runs. The older route with Din's Fire as child works too:
+# rules in another order are still given to their splits.
+# Numbers "in 100% runs" were measured on the streams of two runs (5:14:39 and 6:12:08) with the comparison of the
+# autosplitter: Hookshot 0.97, Hammer 0.95, Din's Fire 0.97, Iron Boots 0.93, Fairy Bow 0.96, Longshot 0.96, Mirror Shield 0.93,
+# Golden Gauntlets 0.93, Nocturne and Prelude 0.97, also with a mask or another tunic.
 # Every boss splits at the white screen when you step into the blue warp after it; medallions, spiritual stones and
-# dungeon names like "Fire Temple" mean the same moment. Splits without a rule stay manual: press your split key for
-# them (arrows, Biggoron Sword, masks, songs other than Saria's and Prelude,
-# skulltulas and heart pieces).
-# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
-# (2026-12-17, English). Since 2.8.0 they are used in every category.
+# dungeon names like "Fire Temple" mean the same moment. "Enter Fire Temple" and "Enter Forest Temple" are the entrances.
+# Splits without a rule stay manual: press your split key for them (all in docs/missing-pictures.md: bottles, Sun's Song,
+# Epona, fishing, Minuet, scales, arrows, lenses, masks, Zora Tunic, Biggoron Sword, entrances of the other dungeons).
+# The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from recordings of the project owner and
+# a tester (English). Since 2.8.0 they are used in every category.
 kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
-gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut | ghoma = warpblue, white<3
+# "Zelda" alone means the letter (some runs call it that)
+wachter | waechter | guard | letter | brief | -ruto | zelda | -lullaby | -ocarina | -okarina = ZeldasLetter / ZeldasLetterOwn:0.85
 saria = SariasSong / SariasSongOwn:0.85
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
+# A second "Bomb Bag" later in the list is the bigger one: split it by hand
 bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
-dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
+silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85
+# Ruto's Letter: 0.86 in two runs of another player (issue #15), other scenes 0.66 at most, so 0.78 since 3.1.0 (0.85 before)
+rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.78
 boomerang | bumerang = Boomerang:0.85
-barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina | -compass | -map = warpblue, white<3
+# The name of this split must contain "Ocarina of Time" and "Zelda" (why: see glitchless-any.txt)
+ocarinaoftimezelda | zeldaocarina = OcarinaOfTimeOwn:0.85
 mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / MasterSwordOwn2:0.85
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
-ironboots | iron | -knuckle = IronBootsOwn:0.85
+gorontunic | goronstunic | goronentunika | gorontunika | -bracelet | -zora = GoronTunicOwn:0.80*1
+# Bolero: 0.86 in a 100% run
+bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
+# Only the area name (English and German): in this route some minutes lie between the Bolero and the temple. 0.80 in a 100% run
+enterfiretemple | enterfire | firetempleenter | -forest | -ice | -water | -ganon = FireTempleBannerBig:0.75
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
 # Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
 volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue:48, white<3
+# Din's Fire and Farore's Wind reach 0.92 on each other's pictures; the order of the list keeps them apart
+dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
+ironboots | iron | -knuckle = IronBootsOwn:0.85
+# "FW in Water" is casting the wind in the Water Temple, not getting it
+farore | faroreswind | -water | -wasser = FaroresWindOwn:0.90 / FaroresWindOwn2:0.80
+# As in any.txt; the view fits only for about a quarter of a second, so one hit is enough
+enterforesttemple | enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
 fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.90
 phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue, white<3
 longshot | -hookshot = LongshotOwn:0.88
 morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue, white<3
+# The card of the Gerudo Fortress ("Gerudo Pass")
+gerudocard | gerudopass | gerudo | -enter | -fortress | -proving | -ground | -valley = GerudoPassOwn:0.90
+requiem | requiemofspirit | requiemspirit = RequiemGlow:0.82
+nocturne | nocturneofshadow = NocturneOwn:0.85
 prelude | preludeoflight = PreludeOwn:0.85
-hover | boots | -iron | -fortress = HoverBoots
-bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king = warpblue, white<3
-mirrorshield | shield | spiegelschild | schild | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+# Both ages of Link. The chest stands outside, so the light changes with the time of day: child Link has a picture for day, dusk and night (own
+# recordings, 2026-12-27; one picture alone misses the others: day 0.62 at night). Day: 0.94 to 0.97 on runs of others, other scenes 0.51. Dusk:
+# other scenes 0.58. Night: Lens of Truth 0.78, so it needs 0.85. Light between two of them (mixed pictures): 0.89 at least on the best one
+silvergauntlets | silvergauntlet | silbergauntlets | silber | -scale | -schuppe = SilverGauntletsOwn:0.85 / SilverGauntletsChild:0.80 / SilverGauntletsChildDusk:0.80 / SilverGauntletsChildNight:0.85
+# Both ages of Link. Adult: own recording (2026-12-27). 0.90 to 0.96 in nine pictures of other runs, closest other scene: Longshot 0.87
+hover | boots | -iron | -fortress = HoverBoots / HoverBootsAdult:0.89
+bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king | -song = warpblue, white<3
+# "Child 2" is one typo away from "Schild", so names with "child" are left out
+mirrorshield | shield | spiegelschild | schild | -deku | -hylia | -child = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 twinrova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem | -compass | -map = warpblue, white<3
+entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert | -hyrule = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
 goldengauntlets | gauntlets | gauntlet | handschuh | krafthandschuh | -silver | -silber = GoldenGauntlets:0.85
 # The route skips the trial barrier with the stored potion shop owner; then this rule never fires and you split by hand
-trials | element | pruefung | trial | -enter | -skip = TrialsDummy:0.70, white
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
+trials | element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+# 0.81 in a 100% run
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo = GanonDoor:0.75, black<30
 ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
-end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | -bk | -child | -endc = GanonEnd:0.72*1
+# 0.79 in a 100% run. "End Adult 1" and "End Child 2" are not the end
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | -bk | -child | -endc | -adult = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2

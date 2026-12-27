@@ -2,12 +2,9 @@
 # least two thirds of your split names fit these rules. Then splits.txt is not read. Change Glitchless Any% rules here.
 # The format is explained in any.txt.
 #
-# Experimental: no Glitchless run has been recorded or played with these rules yet. The pictures and thresholds are
-# those of the Any% route. Bosses split at the white screen of the blue warp after them
-# (since 2.6.0). Splits without a rule stay manual: press your split key for them (songs, Ruto's Letter, Ocarina of
-# Time, Master Sword, Farore's Wind, Iron Boots, Longshot, Gerudo Card, Silver Gauntlets, the shadow key and the
-# "Enter" splits of splits/glitchless-any.lss). Since 2.9.0 every split of the list has a rule below
-# (the Requiem of Spirit and the Silver Gauntlets from own recordings of 2026-12-21).
+# Bosses, medallions and names like "Fire Temple" or just "Fire" split at the white screen of the blue warp after the boss;
+# "Enter Fire" and "Enter Forest" are the entrances. Names were checked with the split lists of 11 runs (2026-12-24).
+# The reasons for the thresholds of the Hover Boots as adult and the Silver Gauntlets as child (day, dusk and night) are in 100.txt.
 # The rules are in the order of the route worked out by Sora, as passed on by BerryCowGamez (2026-12-19).
 # The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
 # (2026-12-17, English). Since 2.8.0 they are used in every category.
@@ -16,13 +13,16 @@
 # are given to the splits in the order of this file. The threshold is higher where another picture looks alike (1st
 # Shadow Key and Gerudo Card reach 0.85 on each other, Din's Fire and Farore's Wind 0.92).
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
 # Bosses: the white screen when Link steps into the blue warp after the boss (as in child-dungeons.txt)
-gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
-wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+gohma | ghoma | dekutree | dekubaum | deku | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
+wachter | waechter | guard | letter | brief | zelda | -ruto | -lullaby | -ocarina | -okarina = ZeldasLetter / ZeldasLetterOwn:0.85
 saria = SariasSong / SariasSongOwn:0.85
+goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
+kingdodongo | dodongo | dc | kd | ruby | rubin | -enter | -bomb | -skip | -boss | -door = warpblue:20, white<3
+silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85
 # Boomerang: the picture of the All Dungeons route
 # Ruto's Letter: 0.86 in two runs of another player (issue #15), other scenes 0.66 at most, so 0.78 since 3.0.1 (0.85 before)
 rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.78
@@ -33,44 +33,48 @@ barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = war
 ocarinaoftimezelda | zeldaocarina = OcarinaOfTimeOwn:0.85
 mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / MasterSwordOwn2:0.85
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
+gorontunic | goronstunic | goronentunika | gorontunika | -bracelet | -zora = GoronTunicOwn:0.80*1
 # Bolero of Fire: the glowing ocarina in Link's hands. The whole picture alone was too strict: Navi and the tunic differ from run to
 # run (0.94 in one run, 0.73 in another run of the same runner, issue #15); the ocarina alone reaches 0.97 there
 bolero | bolerooffire | -minuet = BoleroGlow:0.85 / BoleroOwn:0.85
+# The entrance: only the area name (English and German)
+enterfiretemple | enterfire | firetempleenter | -forest | -ice | -water | -ganon = FireTempleBannerBig:0.75
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
 # Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
-volvagia | firemedallion | firemeda | feueramulett | -enter = warpblue:48, white<3
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | fire | -enter | -din | -bolero | -arrow = warpblue:48, white<3
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
-farore | faore | faroreswind | fw = FaroresWindOwn:0.90 / FaroresWindOwn2:0.80
+farore | faroreswind | fw | -water = FaroresWindOwn:0.90 / FaroresWindOwn2:0.80
 ironboots | iron | -knuckle = IronBootsOwn:0.85
 longshot | -hookshot = LongshotOwn:0.88
-morpha | watermedallion | watermeda | wasseramulett | -enter = warpblue, white<3
-gerudo | geurudo | gerudocard | gerudopass | gerudomembership = GerudoPassOwn:0.90
+morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | water | -enter | -serenade | -fw | -farore = warpblue, white<3
+gerudo | geurudo | gerudocard | gerudopass | gerudomembership | pass | -enter | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.90
 # Requiem of Spirit: the blue glowing ocarina at the moment the song is learned (Link's hands only; the Minuet glows the same, but scores
-# 0.78 at most, the Bolero 0.67; own recording 0.98)
-requiem | requiemofspirit | requiemspirit = RequiemGlow:0.88
-# The view fits only for about a quarter of a second, so one hit is enough
+# 0.78 at most, the Bolero 0.67; own recording at night 0.98, a run by day only 0.85, so 0.82 since 3.1.0)
+requiem | requiemofspirit | requiemspirit = RequiemGlow:0.82
+# The view fits only for about a quarter of a second (0.80 in a run), so one hit is enough
 enterforest | forestenter | foresttempleenter | -phantom | -medal = EnterForestOwn:0.72*1
 fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.90
-phantomganon | phantom | forestmedallion | forestmeda | waldamulett | -enter = warpblue, white<3
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | forest | -enter | -minuet | -escape = warpblue, white<3
 nocturne | nocturneofshadow = NocturneOwn:0.85
 prelude | preludeoflight = PreludeOwn:0.85
-# Silver Gauntlets held up (the Golden Gauntlets rule below leaves names with "silver" out; other scenes 0.67 at most)
-silvergauntlets | silvergauntlet | silbergauntlets | silber = SilverGauntletsOwn:0.85
+# Silver Gauntlets held up (the Golden Gauntlets rule below leaves names with "silver" out; other scenes 0.67 at most).
+# "Gauntlets" alone is this one if it stands before the Mirror Shield
+silvergauntlets | silvergauntlet | silbergauntlets | silber | gauntlets | -gold | -scale | -schuppe = SilverGauntletsOwn:0.85 / SilverGauntletsChild:0.80 / SilverGauntletsChildDusk:0.80 / SilverGauntletsChildNight:0.85
 # "mirrorshield" and not only "shield": the Hylian Shield is bought early in this route
 mirrorshield | spiegelschild = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
-twinrova | spiritmedallion | spiritmeda | geistamulett = warpblue, white<3
-shadowkey | 1stshadow | firstshadow | -boss = ShadowKeyOwn:0.90
+twinrova | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | adultspirit | spirit | -enter | -child | -requiem | -trial | -compass = warpblue, white<3
+shadowkey | 1stshadow | firstshadow | -boss | -temple = ShadowKeyOwn:0.90
 # "bongo" with 1 typo also fits "King Dodongo", so names with "dodongo" or "king" are left out
-bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = warpblue, white<3
-hover | -fortress = HoverBoots
-entercastle | castleenter | -ganondorf = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
+bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | shadowtemple | schattentempel | shadow | -key | -dodongo | -king | -enter | -noct | -trial | -song = warpblue, white<3
+hover | -fortress = HoverBoots / HoverBootsAdult:0.89
+entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | enterganons | -exit | -escape | -waste | -desert | -hyrule = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
 # The Silver Gauntlets come earlier: names with "silver" are left out
-goldengauntlets | goldgauntlet | gauntlet | -silver | -silber = GoldenGauntlets:0.85
+goldengauntlets | goldgauntlet | goldgauntlets | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 # Trials: the picture was taken in the Any% route. If it is not seen in yours, split by hand
-trials | -enter = TrialsDummy:0.70, white
+trials | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, black<30
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo = GanonDoor:0.75, black<30
 ganondorf | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
-end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2

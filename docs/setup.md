@@ -2,8 +2,8 @@
 
 `oot26_images/region.txt` says where the game picture comes from. Lines starting with `#` are notes. There are three
 ways. Use the first one: the autosplitter reads the capture card itself (or the OBS Virtual Camera) while OBS or your
-capture program shows the same picture. Areas of the screen and windows are only a fallback. The release uses the
-first one with the second as fallback:
+capture program shows the same picture. Areas of the screen and windows are only a fallback. The file is made
+at the first start, with the first way and the second one as fallback:
 
 ```
 device: auto
@@ -101,12 +101,54 @@ For the Start button, `_start_area.png` is saved next to `_current.png` while th
 open and Start highlighted, it shows your button: copy it over `start.png` if your button looks different.
 
 ## Updating
-Extract the new ZIP over the old folder and start LiveSplit. The component notices the newer DLL there, puts it into
-`Components` by itself and says so on its settings page. It is used the next time you start LiveSplit.
+**Before the first update:** do you play with a split file straight from the `splits/` folder? LiveSplit saves your times into that file, and the
+new ZIP replaces it. Right-click LiveSplit > **Save Splits As...** and keep your splits in a folder of your own. You only do this once.
 
-Extracting a new release overwrites the files in `oot26_images` (pictures, rule files, `region.txt`). On every load
-the autosplitter copies your pictures, rule files and `region.txt` to `oot26_backup/<version>` next to `oot26_images`, so you can
-copy your own files back from the older version folder. Your own `region.txt` line is the one you usually need back.
+### Component (`LiveSplit.OoT26.dll`)
+1. Close LiveSplit.
+2. Extract the new ZIP **over the old folder** (the one with `oot26_images` in it) and let Windows replace the files. You do not have to copy the
+   DLL into `Components` again.
+3. Start LiveSplit and wait about ten seconds without starting the timer. The component finds the newer DLL and installs it. Its settings page says **A new version is installed**.
+4. Close LiveSplit and start it once more. The settings page shows the new version number at the top left.
+
+You do not know where the old folder is? Settings page > **More** > **Open this folder** opens its `oot26_images`.
+
+### Script (`oot26_autosplitter.asl`)
+1. Close LiveSplit.
+2. Extract the new ZIP **over the old folder** and let Windows replace the files.
+3. Start LiveSplit. The first line of `oot26_logs/log.txt` shows the new version number.
+
+### From the script to the component
+1. Close LiveSplit and extract the new ZIP over the old folder.
+2. Copy `LiveSplit.OoT26.dll` from it into the `Components` folder of LiveSplit. Only this once, later updates install themselves.
+3. Start LiveSplit, right-click it > **Edit Layout**. Remove **Scriptable Auto Splitter**, then **+** > Control > **OoT26 Autosplitter**.
+4. Double-click it, click **Choose the folder...** and pick the same `oot26_images` folder as before. Your `region.txt`, pictures and rules are used
+   as they are. Set the switches once and save the layout.
+
+### What happens to your own files
+| Your file | When you extract a new ZIP |
+|---|---|
+| `region.txt` (capture card, area or window) | stays. Since 3.1.0 it is no longer in the ZIP; a new folder gets one at the first start |
+| Settings and layout | stay, LiveSplit saves them itself |
+| Your splits and times | stay if they are in a folder of your own. Files in `splits/` with the same name are **replaced** |
+| Rule files and pictures you changed | are **replaced**. The old ones are in `oot26_backup/v<old version>`, copy yours back. Pictures and rule files with a name of your own stay |
+| Logs and backups | stay |
+
+The backup is made every time LiveSplit loads the autosplitter. `region.txt` is in it too, and since 3.1.0 the files in `splits/` with the times you saved
+(also while LiveSplit is open and when it is closed): `oot26_backup/v<version>/splits`. The first update from 3.0.1 or older has no such copy yet.
+
+### Back to an older version, or removing it
+- **Older version:** close LiveSplit, extract the old ZIP over the folder and copy its `LiveSplit.OoT26.dll` into `Components` by hand (the component
+  never goes back by itself).
+- **Remove the component:** right-click LiveSplit > **Edit Layout**, select **OoT26 Autosplitter** and click **-**. Save the layout, close LiveSplit and delete
+  `LiveSplit.OoT26.dll` from `Components`. Your splits and times stay. The folder of the ZIP can be deleted too, if your splits are not in it.
+
+### The new version does not show up
+- **Extracted into a new folder:** the component still looks at the old one. Click **Choose the folder...** and pick the new `oot26_images`, wait ten seconds and
+  start LiveSplit again. Copy your `region.txt` over from the old folder.
+- **The settings page does not say anything about a new version:** the timer must stand at zero. `LiveSplit.OoT26.dll` must lie next to `oot26_images`, not inside it.
+- **The log says `The new DLL could not be installed`:** LiveSplit may not write into its own folder. Close it and copy `LiveSplit.OoT26.dll` into
+  `Components` by hand.
 
 ## Settings
 Most people never have to change anything here. The first column is the name in the component, the second one in the
@@ -150,7 +192,7 @@ the first 8 splits), a whole run is still missing.
 |---|---|---|
 | Added in LiveSplit as | Control > **OoT26 Autosplitter** | Control > **Scriptable Auto Splitter** |
 | First setup | copy the DLL into `Components`, choose the `oot26_images` folder | pick the `.asl` file |
-| Update | extract the new ZIP and start LiveSplit twice | extract the new ZIP |
+| Update ([how](#updating)) | extract the new ZIP and start LiveSplit twice | extract the new ZIP |
 | Settings | own page with the live game picture and what it is doing | list of check boxes |
 | Checking the picture | live on the settings page | through a saved preview file |
 | Reads the capture card | built in | with `oot26_capture.dll` next to it (in the ZIP) |
@@ -173,11 +215,11 @@ the same; only the settings are set again.
 | `oot26_capture.dll` | reads the capture card for the script |
 | `oot26_logs/component-log.txt` | **the log**: which split got which rule, what was detected and why a split fired (`component-log_previous.txt` = the run before). The script writes `log.txt` |
 | `oot26_logs/_current.png` | what the autosplitter sees, only while **Save a test picture** is on |
-| `oot26_images/region.txt` | your capture card, screen area or window |
+| `oot26_images/region.txt` | your capture card, screen area or window. Not in the ZIP, made at the first start |
 | `oot26_images/categories/` | the split rules of each category |
 | `oot26_images/en`, `de`, ... | pictures with text, one folder per language |
-| `oot26_backup/` | copies of your pictures and settings, one folder per version you loaded |
-| `splits/` | ready-made LiveSplit split files |
+| `oot26_backup/` | copies of your pictures, settings and split files, one folder per version you loaded |
+| `splits/` | ready-made LiveSplit split files. Save the one you play with in a folder of your own, updates replace them |
 | `docs/` | help pages |
 
 `oot26_logs` is new in 2.9.0. Before, the log and `_current.png` were in `oot26_images`; an old log there is moved
