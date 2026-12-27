@@ -14,6 +14,7 @@ namespace OoT26
     // "device:" lines for capture cards. The same file as for the script
     public sealed class RegionFile
     {
+        // Not in the ZIP: extracting a new release must never replace the file of the user. Made when it is missing
         private static readonly string[] template =
         {
             "# Without a line without '#' a capture card is looked for by itself (webcams are never opened).",
@@ -35,7 +36,10 @@ namespace OoT26
             "#   device: auto",
             "#   device: Game Capture 4K60",
             "#   device: OBS Virtual Camera",
-            ""
+            "# The card is looked for by itself. The area below is only used when no card can be read (Elgato 4K",
+            "# Capture Utility, maximized): change it if your game is shown elsewhere.",
+            "device: auto",
+            "125,56,1669,933"
         };
 
         private readonly string file;
@@ -60,9 +64,10 @@ namespace OoT26
         }
 
         // Read again only when the file changes (not ten times a second). A file that cannot be read throws: it is
-        // read again on the next check
+        // read again on the next check. While it is missing (deleted, or an editor is replacing it), the last one counts
         public bool ReadIfChanged()
         {
+            if (stamp != DateTime.MinValue && !File.Exists(file)) return false;
             DateTime now = File.GetLastWriteTimeUtc(file);
             if (now == stamp) return false;
             Read();
@@ -77,7 +82,8 @@ namespace OoT26
             string window = null;
             Rectangle rect = Rectangle.Empty;
             string problem = null;
-            foreach (string raw in File.ReadAllLines(file))
+            // Missing and it could not be made (folder without write access): the same as an empty file, a capture card is looked for
+            foreach (string raw in File.Exists(file) ? File.ReadAllLines(file) : new string[0])
             {
                 string line = raw.Trim();
                 if (line == "" || line.StartsWith("#")) continue;

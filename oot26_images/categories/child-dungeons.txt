@@ -1,7 +1,7 @@
 # Rules for the Child Dungeons category. Used when the Run Category of your splits is "Child Dungeons". Then splits.txt
 # is not read. Change Child Dungeons rules here. The format is explained in any.txt.
 #
-# Experimental: no Child Dungeons run has been recorded or played with these rules yet. Since 2.6.0
+# One whole run was played with an earlier version of these rules (2026-12-17, by the project owner). Since 2.6.0
 # splits/child-dungeons.lss follows the Child Dungeons (1.0) route of the ZSR wiki (zsr.gg/oot2026).
 # Gohma, King Dodongo and Barinade split at the white screen when you step into the blue warp after the boss (the
 # same moment AutoSplit-rs by Torje Amundsen uses). The Slingshot and Goron Bracelet pictures come from AutoSplit-rs.

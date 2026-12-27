@@ -10,14 +10,17 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 3.0.1: script starting` / `component starting` | the script or the component was loaded |
-| `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version |
+| `Version 3.1.0: script starting` / `component starting` | the script or the component was loaded |
+| `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version, see [Updating](setup.md#updating) |
 | `The new DLL could not be installed (...)` | LiveSplit is in a folder it may not write to: close it and copy `LiveSplit.OoT26.dll` into `Components` by hand |
+| `Updates are only installed from a drive of this PC` | your `oot26_images` folder is on a network drive: after an update copy the DLL into `Components` by hand |
+| `region.txt could not be created` | the folder is write-protected (for example below `Program Files`). A capture card is found all the same; better move the folder, for example into Documents |
 | `Warning: ... is in the layout too` | two autosplitters are in the layout: remove one of them |
 | `Setup check: OK, game picture 1920x1080, 21 of 21 splits with a rule` | ready. Otherwise the lines below it say what to look at |
 | `Rules: categories/any.txt (Run Category "Any%")` | which rule file is used and why |
 | `Split 3 "Letter": rule "wachter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
+| `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen. Below about 0.3 s it can be missed in another run: please report it |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
 | `Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, ...` | written when the run ends or is reset, with one line per split (see below) |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
@@ -27,6 +30,7 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 | `Warning: the LiveSplit window stood still for 0.7 s` (component) | the timer display lagged; the picture checks go on. A lower refresh rate in the LiveSplit settings or a simpler layout can help |
 | `Warning: LiveSplit did not update the script for 0.7 s` (script) | LiveSplit was busy drawing the layout; the timer display can still be smooth, the picture checks and splits go on |
 | `Capture device opened: ... (card set to 1920x1080 YUY2 30 fps)` | the card is read directly, in this picture |
+| `Tried before it without success: "name of the card": ...` | another card (or the OBS Virtual Camera) is read, because this one could not be opened. If it works, you can leave it like that |
 | `Capture device not available (...)` | the card could not be read, see [below](#the-capture-card-is-not-used-capture-device-not-available) |
 | `Capture device stopped: 412 pictures in 10.3 s, ... Opened again in 10 s` | the card worked and then sent no more pictures, see [below](#the-capture-card-stops-capture-device-stopped) |
 | `Warning: oot26_capture.dll is older than the script` | only the `.asl` was updated: copy `oot26_capture.dll` from the same ZIP |
@@ -41,8 +45,10 @@ Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, 21 splits
 - **automatic:** the value at the moment of the split. It can be just above the needed one, because the split comes as
   soon as it is reached.
 - **by hand ... (almost):** the picture came close. Your own picture of that moment or a slightly lower threshold helps.
-- **by hand ... (reached, but too short or already there when the step began):** the picture was good enough, but the
-  rule did not count it.
+- **by hand ... (reached, but too short: 1 check in a row, needs 2):** the picture was good enough, but gone too soon. Please
+  report it with the log. In your own rules `*1` after the picture lets one check be enough.
+- **by hand ... (reached, but already there when the step began):** the picture was good enough, but it has to be gone once
+  before it counts, for example after a split by hand that came a moment too late.
 - **Automatic splits that were undone:** you used Undo after them, so they probably came too early.
 
 ## The timer does not start
@@ -77,7 +83,7 @@ The log says why, for example `"Live Gamer ULTRA S GC553Pro": could not start th
      compressed picture (MJPG) and 1280x720 by itself, and the log shows which one it started (`card set to ...`).
 - **`the virtual camera is not started in OBS`:** click **Start Virtual Camera** in OBS. Until then the area or
   window of `region.txt` is used, and the autosplitter looks again every 10 seconds.
-- **The splits still do not work with the fallback area:** `region.txt` of the ZIP has `device: auto` and below it
+- **The splits still do not work with the fallback area:** a new `region.txt` has `device: auto` and below it
   `125,56,1669,933`, the area of the Elgato 4K Capture Utility. With another program or a projector, replace that
   line with the area of your game picture (see [Setup](setup.md#2-an-area-of-the-screen)) and check `_current.png`.
 - Only with the script: it does not update `oot26_capture.dll` by itself. After an update, use the `oot26_capture.dll` of the new ZIP (or build it with

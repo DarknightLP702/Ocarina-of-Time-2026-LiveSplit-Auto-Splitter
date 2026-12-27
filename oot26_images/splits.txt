@@ -45,7 +45,7 @@ schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct
 # Hover Boots item, then the white screen after Bongo Bongo
 boots | hover | -iron | -fortress = HoverBoots
 # "Shadow Medallion" is the same moment as Bongo Bongo: the white screen after the fight
-bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king = warpblue, white<3
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
 # Hookshot item, then Fire Temple = 5th loading zone after the Hookshot. Loading zones are black for 3 s and more;
 # the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple | grappin = Hookshot:0.85
@@ -68,7 +68,7 @@ schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88
 twinrova | twin | spiritmedallion | spiritmeda | geistamulett = warpblue, white<3
 handschuh | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 # Trials: room image, then the white screen
-element | pruefung | trial | -enter = TrialsDummy:0.70, white
+element | pruefung | trial | -enter | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 # Turm / Tower: no rule yet, stays manual
 # Ganon 1: picture of the old version, or the long white screen after Ganondorf is defeated
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
@@ -77,5 +77,6 @@ enterganondorf | ganondorfdoor | bossdoor | -tower | -down = GanonDoor:0.75, bla
 ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 # "escape" is also a word of the forest escape rule: the place of the split in your list decides which one is meant
 flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
-# End: the last picture is only visible for a moment, so one matching check is enough
-end | ende | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72*1
+# End: the last hit is only visible for 0.3 s, two pictures cover it and one matching check is enough. After ";" the calm view
+# that follows about one second later: only if the hit was missed
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2

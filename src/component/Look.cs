@@ -133,10 +133,12 @@ namespace OoT26
         // Only the brass edge of a plate
         public void Rim(Graphics g, Rectangle to)
         {
-            Region before = g.Clip;
-            g.ExcludeClip(Rectangle.Inflate(to, -P(6), -P(6)));
-            Plate(g, Part.Small, Rectangle.Inflate(to, P(2), P(2)));
-            g.Clip = before;
+            using (Region before = g.Clip)
+            {
+                g.ExcludeClip(Rectangle.Inflate(to, -P(6), -P(6)));
+                Plate(g, Part.Small, Rectangle.Inflate(to, P(2), P(2)));
+                g.Clip = before;
+            }
         }
 
         private Bitmap Sized(Rectangle part, Size size, int edge)

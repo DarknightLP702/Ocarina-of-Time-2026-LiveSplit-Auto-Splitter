@@ -13,7 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 
 #if !OOT26_COMPONENT   // the component (src/component) has this file built in
-[assembly: System.Reflection.AssemblyVersion("2.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.6.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 #endif
 
@@ -335,9 +335,25 @@ namespace OoT26
             new Stage { Format = Nv12Type },
         };
 
-        // Per device name: the stage that worked last time, or -1 when none did. All stages are only tried on the first
-        // opening; the script opens the device again every 10 s while it fails, and that must stay quick
+        // Per device name: the stage that worked last time, or -n when none did (n = the stage to try next). All stages are only
+        // tried at once on the first opening; it is opened again every 10 s while it fails, and that must stay quick
         private static readonly Dictionary<string, int> knownStage = new Dictionary<string, int>();
+
+        /// <summary>The stages for the next opening. After a failure of all of them the largest picture and one more, a
+        /// different one every time: OBS may have been closed, and this card may need less data.</summary>
+        public static int[] StagesFor(int? known, int count)
+        {
+            if (known < 0) return new[] { 0, -known.Value };
+            var all = new List<int>();
+            for (int i = known ?? 0; i < count; i++) all.Add(i);   // start where it worked, the ones after it stay as fallback
+            return all.ToArray();
+        }
+
+        /// <summary>What is remembered after a failure.</summary>
+        public static int AfterFailure(int? known, int count)
+        {
+            return known < 0 && -known.Value < count - 1 ? known.Value - 1 : -1;
+        }
 
         // A stage that would ask for the same as the one before (the card sends 30 fps or less anyway)
         private sealed class SameAsBefore : Exception { }
@@ -386,15 +402,14 @@ namespace OoT26
         // reliable to reuse
         private Graph StartAny(IMoniker found, string name)
         {
-            int first = 0, last = Stages.Length - 1, known;
+            int? known = null;
             lock (knownStage)
-                if (knownStage.TryGetValue(name, out known))
-                {
-                    if (known >= 0) first = known;   // start where it worked, the stages after it stay as fallback
-                    else last = 0;                   // nothing worked before: one quick try (OBS closed, other USB port, ...)
-                }
+            {
+                int value;
+                if (knownStage.TryGetValue(name, out value)) known = value;
+            }
             var problems = new List<string>();
-            for (int i = first; i <= last; i++)
+            foreach (int i in StagesFor(known, Stages.Length))
             {
                 if (stop.WaitOne(0)) throw new InvalidOperationException("closed while opening");
                 var graph = new Graph();
@@ -411,7 +426,7 @@ namespace OoT26
                     if (!problems.Contains(e.Message)) problems.Add(e.Message);
                 }
             }
-            lock (knownStage) knownStage[name] = -1;
+            lock (knownStage) knownStage[name] = AfterFailure(known, Stages.Length);
             string all = string.Join("; ", problems.ToArray());
             string hint = all.Contains("800705AA")
                 ? " (0x800705AA: the card is in use by a program that does not share it, for example OBS: start the"

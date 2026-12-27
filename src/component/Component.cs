@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.0.1";
+        public const string Version = "3.1.0";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -34,6 +34,7 @@ namespace OoT26
         private Checker checker;
         private RunInfo run;
         private DateTime endedSince = DateTime.MinValue, nextLook = DateTime.MinValue, nextUpdate = DateTime.MinValue;
+        private string splitsSaved = "";   // state of the split files at their last backup
         private string lastError = "";
         private volatile bool disposed;
         private bool second;   // second: another OoT26 autosplitter is in the layout
@@ -73,7 +74,8 @@ namespace OoT26
             get
             {
                 if (options.DataFolder == "") return NormalFolder;
-                try { return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(NormalFolder), options.DataFolder)); }
+                // Without "\" at the end: the log and the backup go next to the folder, not into it
+                try { return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(NormalFolder), options.DataFolder)).TrimEnd('\\', '/'); }
                 catch (Exception) { return ""; }   // no valid path: treated like a missing folder
             }
         }
@@ -135,6 +137,7 @@ namespace OoT26
             if (state.CurrentPhase != TimerPhase.NotRunning || DateTime.UtcNow < nextUpdate) return;
             if (nextUpdate == DateTime.MinValue && !SelfUpdate.Installed) SelfUpdate.Clean(OwnFile);
             nextUpdate = DateTime.UtcNow.AddSeconds(5);
+            splitsSaved = Backup.Splits(DataFolder, Version, splitsSaved, log);
             SelfUpdate.Look(OwnFile, DataFolder, log);
         }
 
@@ -292,6 +295,7 @@ namespace OoT26
             {
                 StopChecker();   // everything is read again with the next look
                 log = null;
+                splitsSaved = "";
                 second = false;
                 nextLook = DateTime.MinValue;
             }
@@ -309,8 +313,10 @@ namespace OoT26
         {
             disposed = true;
             beat.Dispose();
-            skin.Dispose();
-            StopChecker();
+            StopChecker();   // first: it gives the capture card back
+            if (log != null && !second && splitsSaved != "") Backup.Splits(DataFolder, Version, splitsSaved, log);   // saved while closing
+            try { skin.Dispose(); }
+            catch (Exception) { }
             clock.Dispose();
             window.Dispose();
             if (page != null) page.Dispose();

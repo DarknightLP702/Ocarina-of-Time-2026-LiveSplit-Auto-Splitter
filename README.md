@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.0.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.1.0
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -30,38 +30,70 @@ It takes a few minutes to set up: see the [quick start](#quick-start).
 3. Start LiveSplit, right-click it > **Edit Layout** > **+** > Control > **OoT26 Autosplitter**.
 4. Double-click **OoT26 Autosplitter** in the list, click **Choose the folder...** and pick the `oot26_images` folder
    from the ZIP.
-5. Load a split file from `splits/` (or your own) and check the **Run Category**.
+5. Load a split file from `splits/` (or your own) and check the **Run Category**. Save it into a folder of your own (right-click >
+   **Save Splits As...**), so that no update replaces your times.
 6. Look at the settings page again. The picture must show only the game, without borders or other windows. A green gem
    and **Ready** mean that everything is fine.
 7. Click **OK**, save the layout (right-click > **Save Layout**) and play.
 
-A capture card is found by itself. For another setup (OBS projector, one monitor, emulator), for updating and for all
-settings see [Setup](docs/setup.md).
+A capture card is found by itself. For another setup (OBS projector, one monitor, emulator) and for all settings see
+[Setup](docs/setup.md).
 
 Rather not copy a DLL into LiveSplit? There is also a [script version](docs/setup.md#script-or-component).
+
+## Updating
+1. Close LiveSplit and extract the new ZIP over the old folder. Your `region.txt` and your settings stay.
+2. **Component:** start LiveSplit, wait about ten seconds, then close it and start it again. It installs the new DLL itself, you do not copy it
+   into `Components` again.
+   **Script:** start LiveSplit, that is all.
+
+What happens to your own rules, pictures and splits, and how to change from the script to the component: see
+[Updating](docs/setup.md#updating).
 
 ## Categories
 Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first column. Ready-made split files are in
 `splits/`.
 
-| Run Category | Split file | Automatic splits | Played with it |
-|---|---|---|---|
-| `Any%` | `any.lss` | 21 of 21 | yes |
-| `Any%` or `Any% Forest Escape` (Forest Escape route) | `any-forest-escape.lss` | 15 of 15 in English and German, else 14 (Fire Temple by hand) | not yet |
-| `Glitchless Any%` | `glitchless-any.lss` | 38 of 38 | yes (full runs by BerryCowGamez) |
-| `Child Dungeons` | `child-dungeons.lss` | 8 of 9 | yes (one run, all automatic splits fired) |
-| `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 | not yet |
-| `All Dungeons` | `all-dungeons.lss` | 24 of 24 | not yet |
-| `100%` | `100.lss` | 29 of 34 | not yet |
+### Played in whole runs
+Always with the script and an earlier version so far, see below. 3.1.0 was checked on the video of a whole Any% run: all 21 splits came at the
+right moment, none was wrong.
+
+| Run Category | Split file | Automatic splits |
+|---|---|---|
+| `Any%` | `any.lss` | 21 of 21 |
+| `Glitchless Any%` | `glitchless-any.lss` | 38 of 38 |
+| `Child Dungeons` | `child-dungeons.lss` | 8 of 9 |
+
+### Experimental
+Checked on recordings and pictures of runs, nobody has played a whole run with them yet. Keep a finger on the split key, and please send
+your log.
+
+| Run Category | Split file | Automatic splits |
+|---|---|---|
+| `Any%` or `Any% Forest Escape` (same route, more splits) | `any-forest-escape.lss` | 24 of 24 |
+| `Any%` (Deku Tree first) | `any-bottle-oob.lss` | 25 of 25 |
+| `Any% Banc Child Fire` (only on game version 1.0.0) | `any-banc-child-fire.lss` | 14 of 14 |
+| `Any% Banc Tunicless` (only on 1.0.0) | `any-banc-tunicless.lss` | 16 of 16, Megaton Hammer not checked |
+| `Any% Banc BotW Tunic` (only on 1.0.0) | `any-banc-botw-tunic.lss` | 17 of 17 |
+| `Any% Banc Bracelet` (only on 1.0.0) | `any-banc-bracelet.lss` | 19 of 19 |
+| `Any% Child Shadow` (older, long routes) | `any-child-shadow.lss` | 28 of 28 |
+| `Glitchless 100%` | `glitchless-100.lss` | 43 of 47 |
+| `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 |
+| `All Dungeons` | `all-dungeons.lss` | 24 of 24 |
+| `100%` (Din's Fire as adult, the route of the fast runs) | `100.lss` | 41 of 46 |
+| `100%` (older route, Din's Fire as child) | `100-child-dins.lss` | 29 of 34 |
+| One dungeon, for example `Fire Temple` ([how](docs/rules.md#single-dungeons)) | 10 files in `splits/dungeons/` | all, the timer starts by itself in 4 of 10 |
 
 A category can have several routes; the autosplitter picks the one that fits your split names (see
-[Routes](docs/rules.md#routes)). "Played with it" means a whole run was played with the autosplitter, so far
-always with the script. Splits that are new or changed since the last whole run (Any% Fire Temple, King Dodongo, Volvagia)
-were checked on recordings, not yet in a whole run.
+[Routes](docs/rules.md#routes)). Splits that are new or changed since the last
+whole run (for example Any% Fire Temple, Volvagia, Silver Gauntlets) were checked on recordings only.
+
+In the Any% routes the Fire Temple needs its area name if you do not learn the Bolero of Fire just before it (all Banc
+routes); there are pictures of it in English and German only.
 
 Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and Ice Arrows, Lens of
 Truth, Mask of Truth, Biggoron Sword and Trials Skip in 100%. Your own split lists work too: see
-[Split names](docs/rules.md#split-names).
+[Split names](docs/rules.md#split-names). Want to help? See the list of [missing pictures](docs/missing-pictures.md).
 
 ## Game languages
 English and German are tested in runs. French, Spanish (Spain and Latin America), Italian, Japanese and Portuguese are
@@ -92,8 +124,8 @@ Thirteen `Own` pictures of the Glitchless Any% profile (`BoleroOwn`, `DinsFireOw
 `EnterForestOwn`, `FaroresWindOwn`, `GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`,
 `OcarinaOfTimeOwn`, `PreludeOwn`, `ShadowKeyOwn`) come from a tester's run.
 
-All other pictures (for example `Hookshot`, `MegatonHammer`, `FairyBow`, `HoverBoots`, `GoldenGauntlets`, the
-`MirrorShield` pictures, `Ganon`, `TrialsDummy`, the `Own` and `Own2` pictures and the language pictures) come from
+All other pictures (for example `Hookshot`, `MegatonHammer`, `MegatonHammerChild`, `FairyBow`, `HoverBoots`, `HoverBootsAdult`, `GoldenGauntlets`, the
+`MirrorShield` and `SilverGauntletsChild` pictures, `Ganon`, `TrialsDummy`, the `Own` and `Own2` pictures and the language pictures) come from
 the project owner's own recordings.
 
 The pictures show content of the game, which belongs to Nintendo.

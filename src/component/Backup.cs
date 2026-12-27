@@ -24,6 +24,36 @@ namespace OoT26
             catch (Exception e) { log.Write("Backup failed: " + e.GetType().Name); }   // the detection works without it
         }
 
+        // The split files next to the data folder: LiveSplit saves times into them, and the next ZIP replaces them. Called often
+        // (window thread, no running timer) and at the end, because times are saved after the start. "seen": the state after the
+        // last call. The copies are in the folder of this version, so a newer version never replaces them
+        public static string Splits(string dataFolder, string version, string seen, ILog log)
+        {
+            try
+            {
+                string parent = Path.GetDirectoryName(dataFolder);
+                string folder = string.IsNullOrEmpty(parent) ? "" : Path.Combine(parent, "splits");
+                if (folder == "" || !Directory.Exists(folder)) return seen;
+                string[] files = Directory.GetFiles(folder, "*.lss", SearchOption.AllDirectories);
+                Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+                var state = new System.Text.StringBuilder("splits");
+                foreach (string file in files) state.Append('|').Append(file).Append(File.GetLastWriteTimeUtc(file).Ticks);
+                if (state.ToString() == seen) return seen;
+                string target = Path.Combine(Path.Combine(Path.Combine(parent, "oot26_backup"), "v" + version), "splits");
+                int copied = 0;
+                foreach (string file in files)
+                    if (Copy(file, Path.Combine(target, file.Substring(folder.Length + 1)))) copied++;
+                if (copied > 0) log.Write("Backup of the split files in oot26_backup/v" + version + "/splits: " + copied + " file(s) updated");
+                return state.ToString();
+            }
+            catch (Exception e)
+            {
+                string failed = "failed " + e.GetType().Name;   // tried again, said once
+                if (seen != failed) log.Write("Backup of the split files failed: " + e.GetType().Name);
+                return failed;
+            }
+        }
+
         // Relative to the data folder
         private static List<string> FindFiles(string dataFolder)
         {

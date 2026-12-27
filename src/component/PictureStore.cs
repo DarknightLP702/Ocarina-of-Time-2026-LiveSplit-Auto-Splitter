@@ -199,7 +199,13 @@ namespace OoT26
         {
             string file = Path.Combine(folder, name + ".png");
             if (!File.Exists(file)) return false;
-            entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file), File = file });
+            // One bad picture must not stop everything, only its own splits
+            try { entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file), File = file }); }
+            catch (Exception e)
+            {
+                log.Write("Image could not be read: " + name + ".png (" + e.GetType().Name + ")");
+                return false;
+            }
             return true;
         }
     }

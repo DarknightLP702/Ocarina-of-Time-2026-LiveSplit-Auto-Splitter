@@ -24,6 +24,7 @@ namespace OoT26
         private Choice choice;
         private int split = -1;              // current split, -1 = timer not running
         private bool fired;                  // the current split was triggered here
+        private bool waitedForStart;         // the rule "@start" was followed in the last check
         private DateTime cooldownUntil = DateTime.MinValue, nextReport = DateTime.MinValue;
 
         public Detection(PictureStore pictures, ILog log)
@@ -41,10 +42,17 @@ namespace OoT26
         public bool Fired { get { return fired; } }        // the current split was triggered here
         public Frame Frame { get; private set; }           // picture of the last check
 
+        // Setting "Start the timer", for the rule "@start"
+        public bool StartOn { get; set; }
+
+        // The timer is started by the rule "@start" (runs of one dungeon). Only from zero, it never restarts
+        private bool WaitsForStart(bool active) { return StartOn && !active && split < 0 && runner.HasRule; }
+
         // Other splits were loaded: the current split may have another rule now
         public void SetRules(Choice newChoice)
         {
             choice = newChoice;
+            runner.Watched.Clear();
             Begin();
         }
 
@@ -53,7 +61,7 @@ namespace OoT26
         {
             if (index == split) return;
             // Left without an automatic split (manual split, skip, undo or reset): log what was seen, for tuning
-            if (!fired && runner.RangeText != "")
+            if (split >= 0 && !fired && runner.RangeText != "")
                 log.Write(string.Format("Split {0} left without automatic split{4}: {1}, lowest {2:0.00}, highest {3:0.00}",
                     split + 1, runner.RangeText, runner.Low, runner.High, index > split ? time() : ""));
             if (split < 0 && index == 0) log.Write("Timer started");
@@ -68,8 +76,8 @@ namespace OoT26
 
         private void Begin()
         {
-            bool known = choice != null && choice.Set != null && split >= 0 && split < choice.Rules.Length;
-            runner.Begin(split, known ? choice.Rules[split] : null, known ? choice.Set.Thresholds : null);
+            bool known = choice != null && choice.Set != null && split < choice.Rules.Length;
+            runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null);
         }
 
         // Only the Start button, for the checks in between while its menu is open
@@ -88,16 +96,20 @@ namespace OoT26
             if (report) nextReport = now.AddSeconds(1);
             var frame = new Frame(shot);
             Frame = frame;
-            if (running) black.Watch(frame.Colours);
+            bool waits = WaitsForStart(active);
+            if (waits && !waitedForStart) Begin();   // switched on again: nothing that was seen before counts
+            waitedForStart = waits;
+            if (running || waits) black.Watch(frame.Colours);
             else black.Interrupt();
             TimerActions actions = CheckStart(shot, now, running, active, report);
             runner.DeathChanged(death.Watch(frame, now, report));
+            runner.Watched.Watch(frame, now);
 
-            if (!running || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
-            if (!runner.Check(frame, now, report, time)) return actions;
+            if (!running && !waits || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
+            if (!runner.Check(frame, now, report && (running || Death.Debug), time)) return actions;
             fired = true;
             cooldownUntil = now.AddSeconds(Cooldown);
-            return actions | TimerActions.Split;
+            return actions | (waits ? TimerActions.Start : TimerActions.Split);
         }
     }
 }

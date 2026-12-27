@@ -131,6 +131,7 @@ namespace OoT26
         {
             // Never log the raw error message: it can contain local file paths
             string problem = e.GetType().Name;
+            NoteTrouble(problem);
             if (problem == lastError) return;
             lastError = problem;
             log.Write("Error: " + problem + (problem == "Win32Exception" ? " (screen capture not possible, e.g. PC locked)" : ""));
@@ -183,15 +184,15 @@ namespace OoT26
             Options wanted = wantedOptions;
             if (!ReferenceEquals(wanted, options))
             {
-                bool first = options == null;
                 options = wanted;
                 log.Write(options.ToString());
-                if (first) LoadPictures();
                 if (!options.Preview) DeletePreview();
             }
+            if (detection == null) LoadPictures();   // tried again when it failed
             detection.Button.WideSearch = options.WideStart;
             detection.Button.Debug = options.Debug;
             detection.Death.Debug = options.Debug;
+            detection.StartOn = options.Start;
 
             RunInfo loaded = wantedRun;
             if (ReferenceEquals(loaded, run)) return;
@@ -201,6 +202,7 @@ namespace OoT26
             for (int i = 0; i < run.Names.Length; i++)
                 log.Write(string.Format("Split {0} \"{1}\": {2}", i + 1, run.Names[i],
                     HasRule(i) ? "rule \"" + choice.Rules[i].Keys[0] + "\"" : "no rule, split manually"));
+            if (choice.Set != null && choice.Set.StartRule != null) log.Write("Timer start: rule \"@start\"");
             detection.SetRules(choice);
         }
 
@@ -238,7 +240,7 @@ namespace OoT26
             var result = new SplitResult
             {
                 HasMeasured = runner.RangeText != "", RangeText = runner.RangeText, High = runner.High, Needs = runner.Needs,
-                Fired = detection.Fired, FiredText = runner.FiredText
+                Fired = detection.Fired, FiredText = runner.FiredText, MostHits = runner.MostHits, NeededHits = runner.NeededHits
             };
             int last = split;
             split = index;
@@ -291,20 +293,33 @@ namespace OoT26
 
         // --- For the settings page, once per second ---
 
+        // The check failed: without this the page would keep its last "Ready". The next good check replaces it
+        private void NoteTrouble(string problem)
+        {
+            Status last = status;
+            status = new Status
+            {
+                Kind = StatusKind.Attention, Title = "Please check", Rules = last.Rules, Language = last.Language, Split = last.Split,
+                Points = new[] { problem == "Win32Exception" ? "The screen cannot be read right now, for example because the PC is locked"
+                    : "Nothing is recognised right now (" + problem + "). It is tried again all the time. If this stays, start LiveSplit again and send the log" }
+            };
+        }
+
         private void NoteStatus(bool picture, bool running)
         {
             var next = new Status { Language = pictures.Language };
             if (choice != null && choice.Set != null)
                 next.Rules = "Knows " + CountRules() + " of " + run.Names.Length + " splits (" + Path.GetFileName(choice.Set.Name) + ")";
+            next.StartByRule = choice != null && choice.Set != null && choice.Set.StartRule != null;
             if (running && split >= 0 && split < run.Names.Length)
                 next.Split = run.Names[split] + (HasRule(split) ? "" : " (by hand, no rule)");
-            if (picture && setup.PictureSize != "") next.Picture = setup.PictureSize + ", " + capture.Source;
+            if (picture && !string.IsNullOrEmpty(setup.PictureSize)) next.Picture = setup.PictureSize + ", " + capture.Source;
             if (setup.Points == null) next.Title = "Looking for the game";
             else
             {
                 // The points are written for the log, next to its other lines. Here the reason itself helps more
                 next.Points = Array.ConvertAll(setup.Points, point => point.Replace(" above", " in the log"));
-                if (!picture && setup.PictureSize == "" && capture.Problem != null) next.Points[0] = capture.Problem;
+                if (!picture && next.Points.Length > 0 && setup.PictureSize == "" && capture.Problem != null) next.Points[0] = capture.Problem;
                 if (picture && capture.ExampleUsed)
                 {
                     var points = new List<string>(next.Points);

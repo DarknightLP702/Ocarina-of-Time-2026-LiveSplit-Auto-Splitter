@@ -87,7 +87,16 @@
       <SegmentHistory />
     </Segment>
     <Segment>
-      <Name>Din's Fire</Name>
+      <Name>Silver Scale</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Ruto's Letter</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -114,6 +123,15 @@
       <SegmentHistory />
     </Segment>
     <Segment>
+      <Name>Ocarina of Time - Zelda</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
       <Name>Master Sword</Name>
       <Icon />
       <SplitTimes>
@@ -132,7 +150,25 @@
       <SegmentHistory />
     </Segment>
     <Segment>
-      <Name>Iron Boots</Name>
+      <Name>Goron Tunic</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Bolero of Fire</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Enter Fire Temple</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -151,6 +187,42 @@
     </Segment>
     <Segment>
       <Name>Volvagia</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Din's Fire</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Iron Boots</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Farore's Wind</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Enter Forest Temple</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -195,7 +267,34 @@
       <SegmentHistory />
     </Segment>
     <Segment>
+      <Name>Gerudo Card</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
       <Name>Ice Arrows</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Requiem of Spirit</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Nocturne of Shadow</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />
@@ -286,6 +385,15 @@
     </Segment>
     <Segment>
       <Name>Trials Skip</Name>
+      <Icon />
+      <SplitTimes>
+        <SplitTime name="Personal Best" />
+      </SplitTimes>
+      <BestSegmentTime />
+      <SegmentHistory />
+    </Segment>
+    <Segment>
+      <Name>Enter Ganondorf</Name>
       <Icon />
       <SplitTimes>
         <SplitTime name="Personal Best" />

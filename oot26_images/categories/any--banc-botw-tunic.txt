@@ -1,0 +1,29 @@
+# Any%, route "Banc BotW Tunic" (tab "[WIP] Banc BotW Tunic" of the Any% route sheet, read 2026-12-24)
+# Since 3.1.0. Used when the Run Category is "Any% Banc BotW Tunic", or when it is "Any%" and your split names fit this route best.
+# The rule format is explained at the top of any.txt. The same split has the same rule in every Any% file: change it in all of them.
+#
+# Only possible on game version 1.0.0 (Banc Storage).
+# Bomb Bag from the bottom of the well, no Goron Bracelet. No run of it on the leaderboard yet, so nothing was checked with it.
+# Trials Skip: no trial is played, so there is no rule for "Trials". A split for it has to be done by hand (picture missing).
+# Bongo Bongo with Banc Storage: blue light and white screen come as usual (three leaderboard runs: 67 to 77, needs 55).
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
+chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle, black>1.5<60
+bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
+schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
+hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
+gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80*1
+bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
+feuertempel | firetemple | enterfire | -forest | -ice | -mirage = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
+hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.80 / MegatonHammer:0.85 / MegatonHammerOwn:0.85
+silvergauntlets | silvergauntlet | silbergauntlets | silber = SilverGauntletsOwn:0.85
+schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+twinrova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue, white<3
+enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
+enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle = GanonDoor:0.75, black<30
+ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
+flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2

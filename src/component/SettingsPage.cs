@@ -289,7 +289,7 @@ namespace OoT26
             if (now.Split != "") return "Next: " + now.Split;
             if (SelfUpdate.Installed) return "A new version is installed. Start LiveSplit again to use it.";
             if (now.Kind != StatusKind.Ready) return "One moment, please.";
-            return start.Checked ? "Press Start in the game, the timer starts by itself." : "Start the timer yourself.";
+            return !start.Checked ? "Start the timer yourself." : now.StartByRule ? "Enter the dungeon, the timer starts by itself." : "Press Start in the game, the timer starts by itself.";
         }
 
         // The usual problems without technical words. The exact reason is in the log
