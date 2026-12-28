@@ -16,6 +16,7 @@ namespace OoT26
         public int LimitSeconds;     // "<20": seconds after the step before, 0 = no time limit
         public int QuickHits;        // "*3": matching checks in a row, 0 = two
         public double HoldSeconds;   // ">1.5": seconds it must be seen without a break
+        public double DelaySeconds;  // "+0.3", last step only: the split belongs so long after the first moment it was seen
     }
 
     public sealed class Rule
@@ -40,6 +41,7 @@ namespace OoT26
             Name = name;
             Rules = new List<Rule>();
             Thresholds = new Dictionary<string, double>();
+            Edges = new Dictionary<string, double>();
             string fileName = Path.GetFileNameWithoutExtension(name);
             int dash = fileName.IndexOf("--");
             Category = dash >= 0 ? fileName.Substring(0, dash) : fileName;
@@ -52,6 +54,7 @@ namespace OoT26
         public bool IsGeneral { get { return Name == GeneralName; } }
         public List<Rule> Rules { get; private set; }
         public Dictionary<string, double> Thresholds { get; private set; }   // picture name -> threshold
+        public Dictionary<string, double> Edges { get; private set; }        // "image:0.85~0.6": the edges must fit too, so well
         public Rule StartRule { get { return Rules.Find(rule => rule.IsStart); } }   // null = only the Start button starts
 
         // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt
@@ -187,6 +190,13 @@ namespace OoT26
                 log.Write(place + ": minimum time needs seconds after >, ignored");
                 stepText = stepText.Replace(">", "");
             }
+            // "step+0.3": the split comes 0.3 seconds after the picture was seen for the first time, also when it is gone by then
+            Match delay = Regex.Match(stepText, @"\+\s*([0-9]+(\.[0-9]+)?)");
+            if (delay.Success)
+            {
+                step.DelaySeconds = double.Parse(delay.Groups[1].Value, CultureInfo.InvariantCulture);
+                stepText = stepText.Remove(delay.Index, delay.Length);
+            }
             // "step<20": within 20 seconds after the step before it
             int less = stepText.IndexOf('<');
             if (less >= 0)
@@ -227,11 +237,31 @@ namespace OoT26
             return step;
         }
 
-        // Splits "name:0.9" into name and threshold
-        private static string ReadThreshold(string token, double fallback, string fallbackText, string place, ILog log,
+        // Splits "name:0.9~0.6" into name and threshold; what the edges need is kept in Edges
+        private string ReadThreshold(string token, double fallback, string fallbackText, string place, ILog log,
             out double threshold)
         {
             threshold = fallback;
+            double edges = 0;
+            int wave = token.IndexOf('~');
+            if (wave > 0)
+            {
+                if (!double.TryParse(token.Substring(wave + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out edges)
+                    || !(edges > 0 && edges <= 1))
+                {
+                    log.Write(place + ": the number after ~ (edges) must be between 0 and 1, ignored");
+                    edges = 0;
+                }
+                token = token.Substring(0, wave).Trim();
+            }
+            token = ReadLimit(token, fallbackText, place, log, ref threshold);
+            if (edges > 0) Edges[OldName(token)] = edges;
+            else Edges.Remove(OldName(token));
+            return token;
+        }
+
+        private static string ReadLimit(string token, string fallbackText, string place, ILog log, ref double threshold)
+        {
             int colon = token.IndexOf(':');
             if (colon <= 0) return token;
             double parsed;

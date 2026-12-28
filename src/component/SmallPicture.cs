@@ -16,6 +16,7 @@ namespace OoT26
         public const int Width = 64, Height = 36, Pixels = Width * Height;
 
         private readonly byte[] data;   // 4 values per pixel: blue, green, red, alpha
+        private int[] edges;            // how the brightness changes to the right and downwards, two values per pixel, see Edges
 
         private SmallPicture(byte[] data)
         {
@@ -38,6 +39,12 @@ namespace OoT26
                 finally { small.UnlockBits(bits); }
                 return new SmallPicture(bytes);
             }
+        }
+
+        // Made by Shrink from a raw picture of the capture card
+        public static SmallPicture FromShrunk(byte[] bytes)
+        {
+            return bytes == null ? null : new SmallPicture(bytes);
         }
 
         // The file is read at once and not kept open
@@ -96,6 +103,56 @@ namespace OoT26
             if (spreadA == 0 || spreadB == 0) return 0.0;
             double brightness = 1.0 - difference / (count * 3.0 * 255);
             return Math.Max(0.0, Math.Min(product / Math.Sqrt(spreadA * spreadB), brightness));
+        }
+
+        // How similar the edges are, 0..1: where something begins and in which direction, not how bright or colourful it is. For
+        // pictures that something else comes close to, and for the time of day. Only pixels count that have no transparent one next to them
+        public double CompareEdges(SmallPicture live)
+        {
+            int[] a = Edges(), b = live.Edges();
+            double product = 0, sizeA = 0, sizeB = 0;
+            int count = 0;
+            for (int y = 2; y < Height - 2; y++)
+                for (int x = 2; x < Width - 2; x++)
+                {
+                    int p = y * Width + x;
+                    if (!Clear(p)) continue;
+                    count++;
+                    double ax = a[p * 2], ay = a[p * 2 + 1], bx = b[p * 2], by = b[p * 2 + 1];
+                    product += ax * bx + ay * by;
+                    sizeA += ax * ax + ay * ay;
+                    sizeB += bx * bx + by * by;
+                }
+            // A plain picture (black, white) has only noise, which could fit by chance
+            if (count == 0 || sizeA == 0 || sizeB < count * PlainEdges) return 0.0;
+            return Math.Max(0.0, product / Math.Sqrt(sizeA * sizeB));
+        }
+
+        private const double PlainEdges = 4000000.0;   // 2 steps of brightness, in the thousandths of Edges
+
+        // No transparent pixel here and around it
+        private bool Clear(int pixel)
+        {
+            for (int y = -Width; y <= Width; y += Width)
+                for (int x = -1; x <= 1; x++)
+                    if (data[(pixel + y + x) * 4 + 3] < 200) return false;
+            return true;
+        }
+
+        private int[] Edges()
+        {
+            if (edges != null) return edges;
+            var light = new int[Pixels];
+            for (int p = 0; p < Pixels; p++) light[p] = 114 * data[p * 4] + 587 * data[p * 4 + 1] + 299 * data[p * 4 + 2];
+            var found = new int[Pixels * 2];
+            for (int y = 1; y < Height - 1; y++)
+                for (int x = 1; x < Width - 1; x++)
+                {
+                    int p = y * Width + x, up = p - Width, down = p + Width;
+                    found[p * 2] = light[up + 1] + 2 * light[p + 1] + light[down + 1] - light[up - 1] - 2 * light[p - 1] - light[down - 1];
+                    found[p * 2 + 1] = light[down - 1] + 2 * light[down] + light[down + 1] - light[up - 1] - 2 * light[up] - light[up + 1];
+                }
+            return edges = found;
         }
     }
 }

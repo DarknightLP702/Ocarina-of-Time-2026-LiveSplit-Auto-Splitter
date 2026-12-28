@@ -8,20 +8,28 @@
 # Bongo Bongo with Banc Storage: blue light and white screen come as usual (three leaderboard runs: 67 to 77, needs 55).
 # Megaton Hammer: adult Link without the Goron Tunic. Our pictures show the red tunic; not checked with the green one.
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+# Deku Tree entered: the first view after the loading screen
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo = black, EnterDekuOwn:0.70~0.42<10
 forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
-chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle, black>1.5<60
+# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit = black, MarketExitOwn:0.60~0.42<10
+# Dodongo's Cavern entered: the first view after the loading screen
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king = black, EnterDodongoOwn:0.70~0.55<10
+chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
 schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
 bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 feuertempel | firetemple | enterfire | -forest | -ice | -mirage = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
 hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.80 / MegatonHammer:0.85 / MegatonHammerOwn:0.85
+# Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
+minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 silvergauntlets | silvergauntlet | silbergauntlets | silber = SilverGauntletsOwn:0.85
 schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 twinrova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue, white<3
 enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
-bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
 entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
 enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle = GanonDoor:0.75, black<30
 ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2

@@ -39,6 +39,9 @@ namespace OoT26
         // For the settings page: where the last picture comes from
         public string Source { get; private set; }
 
+        // The device the last picture came from, null = it came from the screen or a window, or there was none
+        public CaptureDevice Live { get; private set; }
+
         // A device is wanted but does not work, and the area is still the example: it rarely shows the game
         public bool ExampleUsed { get; private set; }
 
@@ -83,6 +86,7 @@ namespace OoT26
         // PC) throws, and so does a region.txt that cannot be read
         public Bitmap Grab()
         {
+            Live = null;
             if (disposed)
             {
                 Problem = "The capture is closed";
@@ -110,6 +114,7 @@ namespace OoT26
                     Problem = null;
                     deviceNoteLogged = null;
                     Source = device.Name;
+                    Live = device.Device;
                     return picture;
                 }
                 // A device that has worked and stops: the example area would only show other windows

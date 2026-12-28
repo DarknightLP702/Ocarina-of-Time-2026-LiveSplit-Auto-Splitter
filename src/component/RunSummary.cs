@@ -15,6 +15,7 @@ namespace OoT26
         public bool Fired;
         public string FiredText;
         public int MostHits, NeededHits;   // matching checks in a row: most seen, needed
+        public double MostSeen, NeededSeen;   // every frame of the card: the same in milliseconds, needed 0 = ten checks a second
     }
 
     // Run summary (ported from the .asl script): notes every split that was left and writes all of them when the run
@@ -111,6 +112,8 @@ namespace OoT26
                 if (needs > 0)
                     note.Detail += string.Format(", needs {0:0.00}{1}", needs, high >= needs
                         ? result.MostHits == 0 ? " (reached, but already there when the step began)"
+                        : result.NeededSeen > 0 ? (result.MostSeen < result.NeededSeen
+                            ? string.Format(" (reached, but too short: seen for {0:0} ms, needs {1:0} ms)", result.MostSeen, result.NeededSeen) : " (reached)")
                         : result.MostHits < result.NeededHits ? string.Format(" (reached, but too short: {0} check{1} in a row, needs {2})",
                             result.MostHits, result.MostHits == 1 ? "" : "s", result.NeededHits) : " (reached)"
                         : high >= needs - 0.05 ? " (almost)" : "");

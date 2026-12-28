@@ -5,12 +5,18 @@
 # Older, long routes with child dungeons, Iron Boots or Longshot. "Shadow Temple" and "Fire Temple" mean entering them, as in any.txt.
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
+# Deku Tree entered: the first view after the loading screen
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo = black, EnterDekuOwn:0.70~0.42<10
 gohma | ghoma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
 forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
-chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle, black>1.5<60
+# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit = black, MarketExitOwn:0.60~0.42<10
+chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
 saria = SariasSong / SariasSongOwn:0.85
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
+# Dodongo's Cavern entered: the first view after the loading screen
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king = black, EnterDodongoOwn:0.70~0.55<10
 bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip | -entrando = warpblue:20, white<3
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
@@ -22,21 +28,23 @@ schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct
 boots | hover | -iron | -fortress | -boob = HoverBoots
 bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
-gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80*1
+gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80~0.60*1
 bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
 feuertempel | firetemple | enterfire | -forest | -ice | -mirage = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75
 hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.80 / MegatonHammer:0.85 / MegatonHammerOwn:0.85
 ironboots | iron | -knuckle = IronBootsOwn:0.85
-longshot | -hookshot | -skip = LongshotOwn:0.88
+longshot | -hookshot | -skip = LongshotOwn:0.88~0.72
+# Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
+minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
-bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
 forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = warpblue, white<3
 schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
 twinrova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue, white<3
 entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
 handschuh | gauntlet | goldengloves | -silver | -silber = GoldenGauntlets:0.85
-element | pruefung | trial | -enter | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle = GanonDoor:0.75, black<30
 ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2

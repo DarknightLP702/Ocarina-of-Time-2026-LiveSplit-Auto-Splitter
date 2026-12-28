@@ -23,6 +23,7 @@ namespace OoT26
         private const double MovedNeeds = 105.0;      // the frame of Cancel begins to light up
         private const double FlashNeeds = 0.12;       // more blue inside of Start than of Cancel: plain 0.00, pressed up to 0.60
         private const double PlainSeconds = 0.30;     // both buttons plain for so long: Start was pressed
+        private const double LightSeconds = 0.20;     // from the first light of a press until the frame is out too (12 frames in four presses)
         private const double GapSeconds = 0.50;       // no check for so long after the highlight, and the menu is gone
 
         private static readonly Rectangle measured = new Rectangle(680, 525, 310, 82);   // in a 1669x933 picture
@@ -87,6 +88,9 @@ namespace OoT26
         // The menu is open: the light of a press is short, so the button is checked more often
         public bool Waiting { get { return menuSeen != DateTime.MinValue && !pressed; } }
 
+        // When A was really pressed: the first frame with the light, or worked out from what came after it
+        public DateTime PressedAt { get; private set; }
+
         // For the tests
         public string State
         {
@@ -95,6 +99,20 @@ namespace OoT26
                 return (menuSeen == DateTime.MinValue ? "" : menuAt.ToString()) + " " + menuSeen.Ticks + " " + litAt.Ticks + " "
                     + plainSince.Ticks + " " + pressed + " " + learned;
             }
+        }
+
+        // The part of a picture of this size the next checks look at, for frames that are not kept as a whole. The wider search
+        // needs all of it
+        public Rectangle Reach(int width, int height)
+        {
+            var all = new Rectangle(0, 0, width, height);
+            if ((WideSearch || Debug) && learned.IsEmpty && !Waiting) return all;
+            Rectangle place = Frame.Scale(measured, width, height);
+            if (!learned.IsEmpty) place = Rectangle.Union(place, Frame.Scale(learned, width, height));
+            if (menuSeen != DateTime.MinValue) place = Rectangle.Union(place, menuAt);
+            place.Height *= 2;   // and the button below
+            place.Inflate(place.Width / 12, place.Height / 8);
+            return Rectangle.Intersect(place, all);
         }
 
         // Every check. true = A was pressed on Start
@@ -178,6 +196,7 @@ namespace OoT26
             {
                 plainSince = DateTime.MinValue;
                 litAt = now;
+                PressedAt = now;
                 return pressed = Blue(shot, menuAt) - Blue(shot, below) >= FlashNeeds;
             }
             if (litAt == DateTime.MinValue)
@@ -196,10 +215,12 @@ namespace OoT26
             if (gone)
             {
                 bool missed = (now - litAt).TotalSeconds >= GapSeconds;
+                PressedAt = litAt;   // nothing better is known: the last time it was seen before the gap
                 Forget();
                 return missed;
             }
             if (plainSince == DateTime.MinValue) plainSince = now;
+            PressedAt = plainSince.AddSeconds(-LightSeconds);
             return pressed = (now - plainSince).TotalSeconds >= PlainSeconds;
         }
 

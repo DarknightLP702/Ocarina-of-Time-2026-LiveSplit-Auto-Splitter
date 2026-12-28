@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.1.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.2.0-rc.1 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.1.0";   // used for the log and the backup folder
+    string version = "3.2.0-rc.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -884,6 +884,53 @@ startup
         return Math.Max(0.0, Math.Min(product / Math.Sqrt(varRef * varLive), brightness));
     };
 
+    // How similar the edges are, 0..1: where something begins and in which direction, not how bright or colourful it is
+    // ("image:0.85~0.6" in a rule). Only pixels count that have no transparent one next to them
+    Func<byte[], int[]> edgesOf = picture =>
+    {
+        int[] edgeLight = new int[2304];
+        for (int p = 0; p < 2304; p++) edgeLight[p] = 299 * picture[p * 4] + 587 * picture[p * 4 + 1] + 114 * picture[p * 4 + 2];
+        int[] edgeFound = new int[4608];
+        for (int y = 1; y < 35; y++)
+            for (int x = 1; x < 63; x++)
+            {
+                int p = y * 64 + x, edgeUp = p - 64, edgeDown = p + 64;
+                edgeFound[p * 2] = edgeLight[edgeUp + 1] + 2 * edgeLight[p + 1] + edgeLight[edgeDown + 1] - edgeLight[edgeUp - 1] - 2 * edgeLight[p - 1] - edgeLight[edgeDown - 1];
+                edgeFound[p * 2 + 1] = edgeLight[edgeDown - 1] + 2 * edgeLight[edgeDown] + edgeLight[edgeDown + 1] - edgeLight[edgeUp - 1] - 2 * edgeLight[edgeUp] - edgeLight[edgeUp + 1];
+            }
+        return edgeFound;
+    };
+    Func<byte[], byte[], double> compareEdges = (reference, live) =>
+    {
+        int[] a = edgesOf(reference), b = edgesOf(live);
+        double edgeProduct = 0, edgeSizeA = 0, edgeSizeB = 0;
+        int edgeCount = 0;
+        for (int y = 2; y < 34; y++)
+            for (int x = 2; x < 62; x++)
+            {
+                int p = y * 64 + x;
+                bool edgeClear = true;
+                for (int edgeUp = -64; edgeUp <= 64 && edgeClear; edgeUp += 64)
+                    for (int edgeLeft = -1; edgeLeft <= 1; edgeLeft++)
+                        if (reference[(p + edgeUp + edgeLeft) * 4 + 3] < 200) edgeClear = false;
+                if (!edgeClear) continue;
+                edgeCount++;
+                double ax = a[p * 2], ay = a[p * 2 + 1], bx = b[p * 2], by = b[p * 2 + 1];
+                edgeProduct += ax * bx + ay * by;
+                edgeSizeA += ax * ax + ay * ay;
+                edgeSizeB += bx * bx + by * by;
+            }
+        // A plain picture (black, white) has only noise, which could fit by chance
+        if (edgeCount == 0 || edgeSizeA == 0 || edgeSizeB < edgeCount * 4000000.0) return 0.0;
+        return Math.Max(0.0, edgeProduct / Math.Sqrt(edgeSizeA * edgeSizeB));
+    };
+    // Similarity of a picture whose edges must fit too: when they do not, it stays below the threshold by the same share
+    Func<byte[], byte[], double, double, double> fitEdges = (reference, live, needed, edges) =>
+    {
+        double edgeValue = compare(reference, live);
+        return edges <= 0 || edgeValue < needed ? edgeValue : Math.Min(edgeValue, needed * compareEdges(reference, live) / edges);
+    };
+
     // Split rules from splits.txt: words from the split name = steps (image names or "black")
     Func<string, string> norm = text =>
     {
@@ -904,9 +951,11 @@ startup
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
     var ruleQuick = new System.Collections.Generic.List<int[]>();   // matching checks in a row a step needs, 0 = two
     var ruleHolds = new System.Collections.Generic.List<double[]>(); // seconds a step must be seen without a break
+    var ruleDelays = new System.Collections.Generic.List<double[]>(); // seconds from the first moment a picture is seen to the split
     var ruleElse = new System.Collections.Generic.List<string[]>();   // pictures after ";": they split on their own
     var ruleElseHits = new System.Collections.Generic.List<int>();
     var refThreshold = new System.Collections.Generic.Dictionary<string, double>();
+    var refEdges = new System.Collections.Generic.Dictionary<string, double>();
     // Rule files: one per category in "categories" and the general splits.txt. All are read now; which one is used
     // is decided when the splits are known
     var ruleImages = new System.Collections.Generic.List<string>();   // every picture named in any rule file
@@ -939,9 +988,32 @@ startup
         var fileCancels = new System.Collections.Generic.List<string[]>();
         var fileQuick = new System.Collections.Generic.List<int[]>();
         var fileHolds = new System.Collections.Generic.List<double[]>();
+        var fileDelays = new System.Collections.Generic.List<double[]>();
         var fileElse = new System.Collections.Generic.List<string[]>();
         var fileElseHits = new System.Collections.Generic.List<int>();
         var fileThreshold = new System.Collections.Generic.Dictionary<string, double>();
+        var fileEdges = new System.Collections.Generic.Dictionary<string, double>();
+        // "image:0.85~0.6": takes the part after ~ off and keeps it, so well the edges must fit too
+        Func<string, int, string> readEdges = (text, line) =>
+        {
+            int wave = text.IndexOf('~');
+            double edges = 0;
+            if (wave > 0)
+            {
+                if (!double.TryParse(text.Substring(wave + 1), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out edges) || !(edges > 0 && edges <= 1))
+                {
+                    log(shortName + " line " + line + ": the number after ~ (edges) must be between 0 and 1, ignored");
+                    edges = 0;
+                }
+                text = text.Substring(0, wave).Trim();
+            }
+            string image = text.Split(':')[0];
+            if (image.StartsWith("friedhofbanner")) image = "graveyardbanner" + image.Substring(14);
+            if (edges > 0) fileEdges[image] = edges;
+            else fileEdges.Remove(image);
+            return text;
+        };
         int lineNumber = 0;
         foreach (string ruleLine in ruleLines)
         {
@@ -978,7 +1050,7 @@ startup
                 }
                 foreach (string part in otherText.Split('/'))
                 {
-                    string token = part.Trim().ToLowerInvariant();
+                    string token = readEdges(part.Trim().ToLowerInvariant(), lineNumber);
                     double threshold = 0.85;
                     int colon = token.IndexOf(':');
                     if (colon > 0)
@@ -1003,7 +1075,7 @@ startup
             var cancels = new System.Collections.Generic.List<string>();
             for (int c = 1; c < parts.Length; c++)
             {
-                string token = parts[c].Trim().ToLowerInvariant();
+                string token = readEdges(parts[c].Trim().ToLowerInvariant(), lineNumber);
                 double threshold = 0.85;
                 int colon = token.IndexOf(':');
                 if (colon > 0)
@@ -1026,6 +1098,7 @@ startup
             int[] limits = new int[stepTexts.Length];
             int[] quick = new int[stepTexts.Length];
             double[] holds = new double[stepTexts.Length];
+            double[] delays = new double[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
             {
                 // "step<20": the step must happen within 20 seconds after the step before it
@@ -1049,6 +1122,13 @@ startup
                     log(shortName + " line " + lineNumber + ": minimum time needs seconds after >, ignored");
                     stepText = stepText.Replace(">", "");
                 }
+                // "step+0.3": the split comes 0.3 seconds after the picture was seen for the first time, also when it is gone by then
+                var delayMatch = System.Text.RegularExpressions.Regex.Match(stepText, @"\+\s*([0-9]+(\.[0-9]+)?)");
+                if (delayMatch.Success)
+                {
+                    delays[n] = double.Parse(delayMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    stepText = stepText.Remove(delayMatch.Index, delayMatch.Length);
+                }
                 int less = stepText.IndexOf('<');
                 if (less >= 0)
                 {
@@ -1062,7 +1142,7 @@ startup
                 string[] alts = stepText.Split('/');
                 for (int m = 0; m < alts.Length; m++)
                 {
-                    string token = alts[m].Trim().ToLowerInvariant();
+                    string token = readEdges(alts[m].Trim().ToLowerInvariant(), lineNumber);
                     double threshold = 0.80;
                     int colon = token.IndexOf(':');
                     if (token.StartsWith("warpblue:"))
@@ -1105,6 +1185,7 @@ startup
             fileCancels.Add(cancels.ToArray());
             fileQuick.Add(quick);
             fileHolds.Add(holds);
+            fileDelays.Add(delays);
             fileElse.Add(otherWay.ToArray());
             fileElseHits.Add(otherHits);
         }
@@ -1112,7 +1193,7 @@ startup
             if (!ruleImages.Contains(image)) ruleImages.Add(image);
         setNames.Add(shortName);
         sets.Add(new object[] { fileKeys, fileSteps, fileLimits, fileCancels, fileQuick, fileHolds, fileThreshold,
-            fileElse, fileElseHits });
+            fileElse, fileElseHits, fileEdges, fileDelays });
     }
 
     // Pictures with text come from the language folders: the button, the letterings and every area name (*Banner, *BannerBig)
@@ -1345,9 +1426,9 @@ startup
     // The checks read the lists above: fill them with the rules of one file (-1 = none)
     Action<int> useRules = chosenSet =>
     {
-        ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear();
+        ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear(); ruleDelays.Clear();
         ruleElse.Clear(); ruleElseHits.Clear();
-        refThreshold.Clear();
+        refThreshold.Clear(); refEdges.Clear();
         if (chosenSet >= 0)
         {
             object[] set = sets[chosenSet];
@@ -1359,8 +1440,11 @@ startup
             ruleElse.AddRange((System.Collections.Generic.List<string[]>)set[7]);
             ruleElseHits.AddRange((System.Collections.Generic.List<int>)set[8]);
             ruleHolds.AddRange((System.Collections.Generic.List<double[]>)set[5]);
+            ruleDelays.AddRange((System.Collections.Generic.List<double[]>)set[10]);
             foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[6])
                 refThreshold[pair.Key] = pair.Value;
+            foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[9])
+                refEdges[pair.Key] = pair.Value;
         }
     };
 
@@ -1698,6 +1782,7 @@ startup
     vars.FrameLight = frameLight;
     vars.InsideBlue = insideBlue;
     vars.Compare = compare;
+    vars.Fit = fitEdges;
     vars.ChooseRules = chooseRules;
     vars.RuleKeys = ruleKeys;
     vars.RuleSteps = ruleSteps;
@@ -1705,6 +1790,7 @@ startup
     vars.RuleCancels = ruleCancels;
     vars.RuleQuick = ruleQuick;
     vars.RuleHolds = ruleHolds;
+    vars.RuleDelays = ruleDelays;
     vars.RuleElse = ruleElse;
     vars.RuleElseHits = ruleElseHits;
     vars.elseIndex = -1;    // split the two values below belong to
@@ -1734,6 +1820,7 @@ startup
     vars.RefAreas = refAreas;
     vars.stepStarted = DateTime.MinValue;     // when the current step of a rule began
     vars.RefThreshold = refThreshold;
+    vars.RefEdges = refEdges;                 // picture -> so well its edges must fit too, only pictures with ~ in the rule
     vars.currentPath = System.IO.Path.Combine(logFolder, "_current.png");
     vars.startAreaPath = System.IO.Path.Combine(logFolder, "_start_area.png");
     vars.ruleMap = null;
@@ -1741,6 +1828,7 @@ startup
     vars.startWaited = false;        // it was followed in the last check
     vars.runSig = "";
     vars.step = 0;
+    vars.due = DateTime.MinValue;
     vars.lastIndex = -1;
     vars.armed = false;
     vars.hits = 0;
@@ -2240,6 +2328,7 @@ update
                         vars.firedText = "";
                         vars.rangeText = "";
                         vars.step = 0;
+                        vars.due = DateTime.MinValue;
                         vars.armed = false;
                         vars.hits = 0;
                         if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
@@ -2330,6 +2419,7 @@ update
                         vars.runSig = signature;
                         // Splits changed: the current split may have another rule now, so start it at step 1
                         vars.step = 0;
+                        vars.due = DateTime.MinValue;
                         vars.armed = false;
                         vars.hits = 0;
                         int[] newMap = vars.ChooseRules(category, segmentNames);
@@ -2476,6 +2566,7 @@ update
                             {
                                 // Switched on again: nothing that was seen before counts
                                 vars.step = 0;
+                                vars.due = DateTime.MinValue;
                                 vars.armed = false;
                                 vars.hits = 0;
                                 vars.elseHits = 0;
@@ -2912,14 +3003,28 @@ update
                                     picture = (byte[])vars.Shrink(cut);
                                 }
                             }
-                            double score = (double)vars.Compare(reference, picture);
+                            double edges = 0;
+                            ((System.Collections.Generic.Dictionary<string, double>)vars.RefEdges).TryGetValue(name, out edges);
+                            double score = (double)vars.Fit(reference, picture, thresholds.ContainsKey(name) ? thresholds[name] : 0.0, edges);
                             System.Collections.Generic.List<object[]> others;
                             if (!((System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object[]>>)vars.OtherRefs)
                                 .TryGetValue(name, out others)) return score;
                             object[] second = vars.BestOther(others, 1, picture);
                             if (second == null) return score;
+                            string secondLanguage = (string)second[0];
                             double secondScore = (double)second[1];
-                            vars.NoteLanguage(name, score, (string)second[0], secondScore, thresholds[name]);
+                            if (edges > 0)
+                            {
+                                secondScore = -1;
+                                foreach (object[] other in others)
+                                {
+                                    double otherFit = (double)vars.Fit((byte[])other[1], picture, thresholds[name], edges);
+                                    if (otherFit <= secondScore) continue;
+                                    secondScore = otherFit;
+                                    secondLanguage = (string)other[0];
+                                }
+                            }
+                            vars.NoteLanguage(name, score, secondLanguage, secondScore, thresholds[name]);
                             return Math.Max(score, secondScore);
                         };
 
@@ -2979,8 +3084,19 @@ update
                             foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[ruleIndex])
                                 if (System.Array.IndexOf(alternatives, "death") >= 0) expectsDeath = true;
                         }
-                        if ((running || waits) && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
-                            && DateTime.UtcNow >= (DateTime)vars.cooldownUntil)
+                        bool mayRun = (running || waits) && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
+                            && DateTime.UtcNow >= (DateTime)vars.cooldownUntil;
+                        // "+0.3": the picture was seen, the split waits for its moment. The check that is closest to it counts
+                        bool splitFollows = (DateTime)vars.due != DateTime.MinValue;
+                        if (mayRun && splitFollows && DateTime.UtcNow >= ((DateTime)vars.due).AddMilliseconds(-100))
+                        {
+                            vars.due = DateTime.MinValue;
+                            vars.Act(waits ? "start" : "split", index);
+                            vars.fired = true;
+                            vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
+                            vars.Log(string.Format("{0}: the moment is reached{1}{2}", ruleName, done, runTime()));
+                        }
+                        if (mayRun && !splitFollows)
                         {
                             var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
                             string[][] rule = allRules[ruleIndex];
@@ -3040,6 +3156,7 @@ update
                                     step = 0;
                                     limit = 0;
                                     vars.step = 0;
+                                    vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
                                 }
@@ -3054,6 +3171,7 @@ update
                                     vars.Log(string.Format("{0}: {1} seen, back to step 1", ruleName, cancel));
                                     step = 0;
                                     vars.step = 0;
+                                    vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
                                     break;
@@ -3075,6 +3193,7 @@ update
                                     vars.Log(string.Format("{0}: bright picture after the blue one, back to step 1", ruleName));
                                     step = 0;
                                     vars.step = 0;
+                                    vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
                                 }
@@ -3210,20 +3329,27 @@ update
                             double hold = ((System.Collections.Generic.List<double[]>)vars.RuleHolds)[ruleIndex][step];
                             bool advance = (int)vars.hits >= needed
                                 && (hold <= 0 || (DateTime.UtcNow - (DateTime)vars.matchSince).TotalSeconds >= hold);
-                            bool fire = false;
+                            bool fire = false, follows = false;
                             if (advance)
                             {
                                 int counted = (int)vars.hits;
                                 vars.hits = 0;
                                 if (step + 1 >= rule.Length)
                                 {
-                                    fire = true;
-                                    vars.Act(waits ? "start" : "split", index);
-                                    vars.fired = true;
+                                    double delay = ((System.Collections.Generic.List<double[]>)vars.RuleDelays)[ruleIndex][step];
+                                    DateTime splitAt = ((DateTime)vars.matchSince).AddSeconds(delay);
+                                    follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(-100);
+                                    fire = !follows;
+                                    if (follows) vars.due = splitAt;
+                                    else
+                                    {
+                                        vars.Act(waits ? "start" : "split", index);
+                                        vars.fired = true;
+                                        vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
+                                    }
                                     vars.firedText = string.Format("{0} {1:0.00}{2}", isBlue ? "blue" : isBrightness ? "brightness"
                                         : bestNeeds > 0 ? "similarity" : "value", best, bestNeeds > 0 ? string.Format(", needs {0:0.00}", bestNeeds) : "");
                                     beginSeen(ruleName, rule[step], (DateTime)vars.matchSince, counted, (double)vars.matchHigh, bestNeeds);
-                                    vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
                                 }
                                 else
                                 {
@@ -3241,7 +3367,7 @@ update
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
                             }
-                            if (!fire && other.Length > 0)
+                            if (!fire && !follows && other.Length > 0)
                             {
                                 double otherBest = 0, otherNeeds = 0;
                                 bool seen = false;
@@ -3288,7 +3414,7 @@ update
                             if ((report && (running || debug)) || advance)
                                 vars.Log(string.Format("{0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
                                     ruleName, step + 1, rule.Length, isBlue ? (Array.Exists(rule[step], word => warpBlueNeeds(word) > 0) ? "warp blue minus red" : "blue minus red (needs 15)") : isBrightness ? "brightness" : "similarity", best,
-                                    blueDetail, advance ? (fire ? done + runTime() : " -> next step" + runTime()) : ""));
+                                    blueDetail, advance ? (fire ? done : follows ? " -> split follows" : " -> next step") + runTime() : ""));
                         }
                     }
 

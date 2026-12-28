@@ -41,6 +41,7 @@ namespace OoT26
         public StartButton Button { get { return button; } }
         public bool Fired { get { return fired; } }        // the current split was triggered here
         public Frame Frame { get; private set; }           // picture of the last check
+        public DateTime Moment { get; private set; }       // when the last split or start really happened on the screen
 
         // Setting "Start the timer", for the rule "@start"
         public bool StartOn { get; set; }
@@ -77,13 +78,15 @@ namespace OoT26
         private void Begin()
         {
             bool known = choice != null && choice.Set != null && split < choice.Rules.Length;
-            runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null);
+            runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null,
+                known ? choice.Set.Edges : null);
         }
 
         // Only the Start button, for the checks in between while its menu is open
         public TimerActions CheckStart(Bitmap shot, DateTime now, bool running, bool active, bool report)
         {
             if (!button.Check(shot, now, running, report)) return TimerActions.None;
+            Moment = button.PressedAt;
             log.Write(active ? "Start button pressed while running -> RESET AND RESTART" : "Start button pressed -> TIMER START");
             return active ? TimerActions.Restart : TimerActions.Start;
         }
@@ -92,22 +95,32 @@ namespace OoT26
         // was started, also when it is paused or the run is finished
         public TimerActions Check(Bitmap shot, DateTime now, bool running, bool active, Func<string> time)
         {
+            return Check(new Frame(shot), shot, now, running, active, true, time);
+        }
+
+        // "shot": for the Start button, null = not looked at now. "slow": also look for the death and the black level, which count
+        // ten checks a second even when every frame is looked at
+        public TimerActions Check(Frame frame, Bitmap shot, DateTime now, bool running, bool active, bool slow, Func<string> time)
+        {
             bool report = now >= nextReport;
             if (report) nextReport = now.AddSeconds(1);
-            var frame = new Frame(shot);
             Frame = frame;
             bool waits = WaitsForStart(active);
             if (waits && !waitedForStart) Begin();   // switched on again: nothing that was seen before counts
             waitedForStart = waits;
-            if (running || waits) black.Watch(frame.Colours);
-            else black.Interrupt();
-            TimerActions actions = CheckStart(shot, now, running, active, report);
-            runner.DeathChanged(death.Watch(frame, now, report));
+            if (slow)
+            {
+                if (running || waits) black.Watch(frame.Colours);
+                else black.Interrupt();
+            }
+            TimerActions actions = shot == null ? TimerActions.None : CheckStart(shot, now, running, active, report);
+            if (slow) runner.DeathChanged(death.Watch(frame, now, report));
             runner.Watched.Watch(frame, now);
 
             if (!running && !waits || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
             if (!runner.Check(frame, now, report && (running || Death.Debug), time)) return actions;
             fired = true;
+            Moment = runner.MatchedAt;
             cooldownUntil = now.AddSeconds(Cooldown);
             return actions | (waits ? TimerActions.Start : TimerActions.Split);
         }

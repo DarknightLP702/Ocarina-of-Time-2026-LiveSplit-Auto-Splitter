@@ -32,7 +32,7 @@ name of the dungeon as on speedrun.com, without "Any%" or "100%": `Great Deku Tr
 `Fire Temple`, `Water Temple`, `Shadow Temple`, `Spirit Temple`, `Ganondorf's Castle`, `Ice Cavern`. The same file is for Any%, 100% and
 Glitchless; delete the splits your route does not have (they block the ones after them) and add your own (keys, skulltulas), split by hand.
 
-- **The timer starts by itself** in the Forest Temple, Fire Temple, Shadow Temple and Ganondorf's Castle: walk in from outside, it starts when the first
+- **The timer starts by itself** in the Forest Temple, Fire Temple, Shadow Temple, Dodongo's Cavern and Ganondorf's Castle: walk in from outside, it starts when the first
   view of the dungeon is there. Only while the timer stands at zero; it never restarts a run. For the next try reset the timer, go out and walk
   in again. The start can be a moment before you can move, most of all when the opening scene plays on the first visit: take the time for your
   submission from the video.
@@ -111,9 +111,11 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 |---|---|
 | `image1 / image2` | either picture |
 | `image:0.85` | own threshold (default 0.80) |
+| `image:0.85~0.6` | the edges in the picture must fit too, here 0.6 or better. Edges do not care about brightness and colours: scenes that look alike stay apart, and one picture can fit day and night |
 | `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
 | `image*1`, `image*3` | one or three matching checks in a row instead of two |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
+| `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
 | `steps ! image` | the picture after `!` starts the rule over (for example the title screen dialog) |
 | `steps ; image` | second way: the picture after `;` splits on its own, at any step |

@@ -11,10 +11,12 @@ namespace OoT26
     // All methods except WindowUpdated belong to the check thread
     public sealed class Performance
     {
+        private const double SlowMilliseconds = 300;   // normally a few
+
         private readonly ILog log;
         private double total, slowest, longestPause;
         private int checks;
-        private DateTime lastCheck = DateTime.MinValue, nextWarning = DateTime.MinValue;
+        private DateTime lastCheck = DateTime.MinValue, nextWarning = DateTime.MinValue, nextSlow = DateTime.MinValue;
         private DateTime since, next;
         private TimeSpan processor;
 
@@ -67,6 +69,11 @@ namespace OoT26
         {
             total += milliseconds;
             slowest = Math.Max(slowest, milliseconds);
+            if (running && milliseconds >= SlowMilliseconds && now >= nextSlow)
+            {
+                log.Write(string.Format("Slow check: {0:0} ms", milliseconds));
+                nextSlow = now.AddSeconds(10);
+            }
             checks++;
             if (now < next) return;
 

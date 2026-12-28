@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.1.0";
+        public const string Version = "3.2.0-rc.1";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -216,13 +216,13 @@ namespace OoT26
 
         // From the check thread. A message is handled at once, unlike the updates of LiveSplit, which wait while the window
         // is busy drawing
-        private void Send(TimerActions actions, int split)
+        private void Send(TimerActions actions, int split, DateTime moment)
         {
-            try { window.BeginInvoke((Action)(() => Act(actions, split))); }
+            try { window.BeginInvoke((Action)(() => Act(actions, split, moment))); }
             catch (InvalidOperationException) { }   // the window is already closed
         }
 
-        private void Act(TimerActions actions, int split)
+        private void Act(TimerActions actions, int split, DateTime moment)
         {
             if (disposed || second || checker == null) return;
             try
@@ -236,12 +236,20 @@ namespace OoT26
                 }
                 if ((actions & TimerActions.Start) != 0)
                 {
-                    if (options.Start && state.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                    if (options.Start && state.CurrentPhase == TimerPhase.NotRunning)
+                        NoteMoment("Start", TimerMoment.Start(state, model, Clock.Now - moment));
                 }
                 // Only the split it was meant for: after a manual split in between nothing is split again
-                else if (options.Split && state.CurrentPhase == TimerPhase.Running && state.CurrentSplitIndex == split) model.Split();
+                else if (options.Split && state.CurrentPhase == TimerPhase.Running && state.CurrentSplitIndex == split)
+                    NoteMoment("Split " + (split + 1), TimerMoment.Split(state, model, Clock.Now - moment));
             }
             catch (Exception e) { log.Write("The timer could not be changed: " + e.GetType().Name); }
+        }
+
+        private void NoteMoment(string what, TimeSpan back)
+        {
+            if (back.TotalMilliseconds >= 10)
+                log.Write(string.Format("{0}: time put back by {1:0.000} s, to the moment it happened on the screen", what, back.TotalSeconds));
         }
 
         private void ResetFinishedRun()
@@ -294,6 +302,7 @@ namespace OoT26
             if (otherFolder)
             {
                 StopChecker();   // everything is read again with the next look
+                if (log != null) log.Flush(500);
                 log = null;
                 splitsSaved = "";
                 second = false;
@@ -320,6 +329,7 @@ namespace OoT26
             clock.Dispose();
             window.Dispose();
             if (page != null) page.Dispose();
+            if (log != null) log.Flush(2000);   // the last lines, before the process ends
         }
     }
 }

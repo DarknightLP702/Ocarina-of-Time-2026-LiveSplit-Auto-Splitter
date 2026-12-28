@@ -96,6 +96,16 @@ namespace OoT26
             return files;
         }
 
+        // The areas these pictures are compared in, without those that need the whole picture
+        public List<Rectangle> Areas(IEnumerable<string> names)
+        {
+            var found = new List<Rectangle>();
+            Rectangle area;
+            foreach (string name in names)
+                if (pictures.ContainsKey(name) && areas.TryGetValue(name, out area) && !found.Contains(area)) found.Add(area);
+            return found;
+        }
+
         public bool Contains(string name)
         {
             return pictures.ContainsKey(name);
@@ -117,7 +127,8 @@ namespace OoT26
 
         // How well a picture fits the frame (or its area of the frame), 0..1. The best language counts; one that fits
         // clearly better than the main picture (or the other way round) is noted as the game language
-        public double Score(string name, Frame frame, double needed)
+        // "edges": so well the edges must fit too, 0 = they do not matter. When they do not, the value stays below "needed" by the same share
+        public double Score(string name, Frame frame, double needed, double edges = 0)
         {
             List<Entry> entries;
             if (!pictures.TryGetValue(name, out entries)) return 0.0;
@@ -125,19 +136,26 @@ namespace OoT26
             SmallPicture live = areas.TryGetValue(name, out area) ? frame.Part(area) : frame.Whole;
             if (live == null) return 0.0;
 
-            double main = entries[0].Picture.Compare(live);
+            double main = Fit(entries[0].Picture, live, needed, edges);
             if (entries.Count == 1) return main;
             double other = -1;
             string otherLanguage = "";
             for (int i = 1; i < entries.Count; i++)
             {
-                double value = entries[i].Picture.Compare(live);
+                double value = Fit(entries[i].Picture, live, needed, edges);
                 if (value <= other) continue;
                 other = value;
                 otherLanguage = entries[i].Language;
             }
             NoteLanguage(entries[0].Language, main, otherLanguage, other, needed);
             return Math.Max(main, other);
+        }
+
+        private static double Fit(SmallPicture picture, SmallPicture live, double needed, double edges)
+        {
+            double value = picture.Compare(live);
+            // Far away from the threshold the edges are not needed to know that it does not fit
+            return edges <= 0 || value < needed ? value : Math.Min(value, needed * picture.CompareEdges(live) / edges);
         }
 
         // The game language is the one that fits clearly better than the best of the others

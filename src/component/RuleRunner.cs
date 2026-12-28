@@ -14,6 +14,12 @@ namespace OoT26
         private const double BlueNeeds = 25.0, BlueOverRed = 15.0, BlueOverGreen = 5.0;
         private const double TurnedAwayBrightness = 45.0;
 
+        // With every frame of the card the time counts instead of the number of checks: so long something must be seen (in
+        // milliseconds, at least two frames), and so long it must be gone until it can count again. Single frames in between do not matter.
+        // A white or black screen lasts, a flash (the light of a bomb) does not: it needs the longer time. That costs no accuracy, the split
+        // gets the moment of the first frame anyway
+        private const double SeenNormal = 95, SeenLong = 145, Gone = 45;
+
         private enum Kind { Similarity, Brightness, Blue }
 
         // What the pictures and words of one step say about a frame
@@ -33,16 +39,18 @@ namespace OoT26
 
         private int split;                               // index of the split, for the log
         private Rule rule;                               // null = split manually
-        private IDictionary<string, double> thresholds;
+        private IDictionary<string, double> thresholds, edges;
         private int step;
         private bool armed;                              // the step was not visible once, so now it counts
         private int hits;                                // matching checks in a row
         private DateTime matchSince;                     // first check of the current unbroken match
+        private DateTime missSince = DateTime.MinValue;  // every frame: not visible since, MinValue = visible
         private double matchHigh;                        // highest value of it
+        private DateTime due = DateTime.MinValue;        // "+0.3": the split waits for this moment, MinValue = nothing waits
         private DateTime stepStarted;
         private bool otherArmed;                         // the same for the second way of the rule
         private int otherHits;
-        private DateTime otherSince;
+        private DateTime otherSince, otherMissSince = DateTime.MinValue;
         private double otherHigh;
         private readonly SeenTime seen;
 
@@ -64,6 +72,30 @@ namespace OoT26
         public string FiredText { get; private set; }  // what triggered the split
         public int MostHits { get; private set; }      // most matching checks in a row of the step of RangeText
         public int NeededHits { get; private set; }    // and how many it needs
+        public double MostSeen { get; private set; }   // every frame: the longest time it was seen without a break, in milliseconds
+        public double NeededSeen { get; private set; } // and how long it needs, 0 = ten checks a second
+
+        public DateTime MatchedAt { get; private set; }  // when the thing that triggered the split was seen for the first time
+
+        // Every frame of the card is checked, not ten pictures a second. To be set before the first check
+        public bool EveryFrame
+        {
+            get { return everyFrame; }
+            set { everyFrame = seen.EveryFrame = black.EveryFrame = value; }
+        }
+        private bool everyFrame;
+
+        // All pictures the current rule looks at
+        public IEnumerable<string> Names
+        {
+            get
+            {
+                if (rule == null) yield break;
+                foreach (Step one in rule.Steps) foreach (string name in one.Alternatives) yield return name;
+                foreach (string name in rule.OtherPictures) yield return name;
+                foreach (string name in rule.Cancels) yield return name;
+            }
+        }
 
         public SeenTime Watched { get { return seen; } }  // how long the picture of the last split could be seen
 
@@ -80,12 +112,14 @@ namespace OoT26
         private string Done { get { return split < 0 ? " -> TIMER START" : " -> SPLIT"; } }
 
         // Another split or another rule: begin at its first step
-        public void Begin(int splitIndex, Rule newRule, IDictionary<string, double> newThresholds)
+        public void Begin(int splitIndex, Rule newRule, IDictionary<string, double> newThresholds,
+            IDictionary<string, double> newEdges = null)
         {
             Clear();
             split = splitIndex;
             rule = newRule;
             thresholds = newThresholds;
+            edges = newEdges;
             ExpectsDeath = false;
             if (rule == null) return;
             foreach (Step one in rule.Steps)
@@ -97,10 +131,12 @@ namespace OoT26
             Restart();
             otherArmed = false;
             otherHits = 0;
+            otherMissSince = DateTime.MinValue;
             RangeText = "";
             FiredText = "";
             Low = High = Needs = 0;
             MostHits = NeededHits = 0;
+            MostSeen = NeededSeen = 0;
         }
 
         private void Restart()
@@ -108,6 +144,8 @@ namespace OoT26
             step = 0;
             armed = false;
             hits = 0;
+            missSince = DateTime.MinValue;
+            due = DateTime.MinValue;
         }
 
         // The Game Over screen came or is over
@@ -122,6 +160,13 @@ namespace OoT26
         public bool Check(Frame frame, DateTime now, bool report, Func<string> time)
         {
             if (rule == null) return false;
+            if (due != DateTime.MinValue)
+            {
+                if (!IsDue(now)) return false;
+                due = DateTime.MinValue;
+                log.Write(string.Format("{0}: the moment is reached{1}{2}", Name, Done, time()));
+                return true;
+            }
             CheckLimit(frame, now);
             CheckCancel(frame);
             CheckTurnedAway(frame);
@@ -129,12 +174,12 @@ namespace OoT26
             int current = step;
             Reading reading = Read(rule.Steps[current], frame);
             Count(reading, now);
-            Note(reading, current);
+            Note(reading, current, now);
 
             Step of = rule.Steps[current];
-            bool advance = hits >= NeededHits
+            bool advance = (everyFrame ? reading.Matched && Enough(of.QuickHits == 0 && IsScreen(of) ? 3 : of.QuickHits, hits, matchSince, now) : hits >= NeededHits)
                 && (of.HoldSeconds <= 0 || (now - matchSince).TotalSeconds >= of.HoldSeconds);
-            bool fire = false;
+            bool fire = false, wait = false;
             if (advance)
             {
                 int counted = hits;
@@ -142,10 +187,21 @@ namespace OoT26
                 if (current + 1 >= rule.Steps.Length)
                 {
                     fire = true;
+                    MatchedAt = matchSince.AddSeconds(of.DelaySeconds);
                     FiredText = string.Format("{0} {1:0.00}{2}", reading.Kind == Kind.Blue ? "blue"
                         : reading.Kind == Kind.Brightness ? "brightness" : reading.Needs > 0 ? "similarity" : "value",
                         reading.Value, reading.Needs > 0 ? string.Format(", needs {0:0.00}", reading.Needs) : "");
-                    seen.Begin(Name, of.Alternatives, thresholds, matchSince, now, counted, matchHigh, reading.Needs);
+                    seen.Begin(Name, of.Alternatives, thresholds, edges, matchSince, now, counted, matchHigh, reading.Needs);
+                    if (of.DelaySeconds > 0)
+                    {
+                        due = MatchedAt;
+                        if (IsDue(now)) due = DateTime.MinValue;
+                        else
+                        {
+                            fire = false;
+                            wait = true;
+                        }
+                    }
                 }
                 else
                 {
@@ -154,13 +210,38 @@ namespace OoT26
                     armed = false;
                 }
             }
-            bool other = !fire && CheckOtherWay(frame, now, time);
+            bool other = !fire && !wait && CheckOtherWay(frame, now, time);
             if (report || advance)
                 log.Write(string.Format("{0}, step {1}/{2}: {3} {4:0.00}{5}{6}", Name, current + 1, rule.Steps.Length,
                     reading.Kind == Kind.Blue ? (Array.Exists(of.Alternatives, word => RuleSet.WarpBlueNeeds(word) > 0) ? "warp blue minus red" : "blue minus red (needs 15)")
                         : reading.Kind == Kind.Brightness ? "brightness" : "similarity",
-                    reading.Value, reading.Detail, !advance ? "" : (fire ? Done : " -> next step") + time()));
+                    reading.Value, reading.Detail, !advance ? "" : (fire ? Done : wait ? " -> split follows" : " -> next step") + time()));
             return fire || other;
+        }
+
+        // Ten checks a second: the check that is closest to the moment. What is seen "for the first time" is already half a check late there
+        private bool IsDue(DateTime now)
+        {
+            return now >= (everyFrame ? due : due.AddMilliseconds(-100));
+        }
+
+        private static bool IsScreen(Step of)
+        {
+            return Array.Exists(of.Alternatives, word => word == "white" || word == "black" || word == "fullblack");
+        }
+
+        // Every frame: seen for long enough. "*1" in a rule needs two frames, "*3" and more a longer time
+        private static bool Enough(int quickHits, int frames, DateTime since, DateTime now)
+        {
+            if (frames < 2) return false;
+            return quickHits == 1 || (now - since).TotalMilliseconds >= (quickHits >= 3 ? SeenLong : SeenNormal);
+        }
+
+        // Every frame: not visible for long enough
+        private static bool IsGone(ref DateTime since, DateTime now)
+        {
+            if (since == DateTime.MinValue) since = now;
+            return (now - since).TotalMilliseconds >= Gone;
         }
 
         // Every step must be NOT visible once before it counts. This makes several black screens in a row
@@ -169,11 +250,13 @@ namespace OoT26
         {
             if (!reading.Matched)
             {
+                if (everyFrame && !IsGone(ref missSince, now)) return;
                 armed = true;
                 hits = 0;
             }
             else if (armed)
             {
+                missSince = DateTime.MinValue;
                 if (hits == 0)
                 {
                     matchSince = now;
@@ -182,11 +265,13 @@ namespace OoT26
                 hits++;
                 matchHigh = Math.Max(matchHigh, reading.Value);
             }
+            else missSince = DateTime.MinValue;
         }
 
         // Value range of the current step over every check (the log lines are only once per second)
-        private void Note(Reading reading, int current)
+        private void Note(Reading reading, int current, DateTime now)
         {
+            double lasts = hits > 0 ? (now - matchSince).TotalMilliseconds : 0;
             string text = string.Format("step {0}/{1} {2}", current + 1, rule.Steps.Length, reading.Kind == Kind.Blue ? "blue"
                 : reading.Kind == Kind.Brightness ? "brightness" : "similarity");
             if (RangeText != text)
@@ -196,12 +281,16 @@ namespace OoT26
                 Needs = reading.Needs;
                 MostHits = hits;
                 NeededHits = rule.Steps[current].QuickHits == 0 ? 2 : rule.Steps[current].QuickHits;
+                Step of = rule.Steps[current];
+                MostSeen = lasts;
+                NeededSeen = !everyFrame ? 0 : Math.Max(of.HoldSeconds * 1000, of.QuickHits == 1 ? 17 : of.QuickHits >= 3 || (of.QuickHits == 0 && IsScreen(of)) ? SeenLong : SeenNormal);
                 return;
             }
             if (reading.Value > High) Needs = reading.Needs;
             Low = Math.Min(Low, reading.Value);
             High = Math.Max(High, reading.Value);
             MostHits = Math.Max(MostHits, hits);
+            MostSeen = Math.Max(MostSeen, lasts);
         }
 
         // Time limit of the step: it counts from the last moment the picture of the step before was seen
@@ -253,7 +342,7 @@ namespace OoT26
             foreach (string name in rule.OtherPictures)
             {
                 if (!pictures.Contains(name)) continue;
-                double score = pictures.Score(name, frame, thresholds[name]);
+                double score = Score(name, frame);
                 if (score > best)
                 {
                     best = score;
@@ -263,10 +352,12 @@ namespace OoT26
             }
             if (!visible)
             {
+                if (everyFrame && !IsGone(ref otherMissSince, now)) return false;
                 otherArmed = true;
                 otherHits = 0;
                 return false;
             }
+            otherMissSince = DateTime.MinValue;
             if (!otherArmed) return false;
             if (otherHits == 0)
             {
@@ -274,8 +365,10 @@ namespace OoT26
                 otherHigh = 0;
             }
             otherHigh = Math.Max(otherHigh, best);
-            if (++otherHits < rule.OtherHits) return false;
-            seen.Begin(Name, rule.OtherPictures, thresholds, otherSince, now, otherHits, otherHigh, needs);
+            otherHits++;
+            if (everyFrame ? !Enough(rule.OtherHits, otherHits, otherSince, now) : otherHits < rule.OtherHits) return false;
+            MatchedAt = otherSince;
+            seen.Begin(Name, rule.OtherPictures, thresholds, edges, otherSince, now, otherHits, otherHigh, needs);
             otherHits = 0;
             otherArmed = false;
             FiredText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", best, needs);
@@ -283,9 +376,16 @@ namespace OoT26
             return true;
         }
 
+        private double Score(string name, Frame frame)
+        {
+            double also = 0;
+            if (edges != null) edges.TryGetValue(name, out also);
+            return pictures.Score(name, frame, thresholds[name], also);
+        }
+
         private bool Seen(string name, Frame frame)
         {
-            return pictures.Contains(name) && pictures.Score(name, frame, thresholds[name]) >= thresholds[name];
+            return pictures.Contains(name) && Score(name, frame) >= thresholds[name];
         }
 
         // Any of the pictures or words of a step
@@ -333,7 +433,7 @@ namespace OoT26
                         break;
                     default:
                         if (!pictures.Contains(name)) break;
-                        double score = pictures.Score(name, frame, thresholds[name]);
+                        double score = Score(name, frame);
                         if (score > reading.Value)
                         {
                             reading.Value = score;

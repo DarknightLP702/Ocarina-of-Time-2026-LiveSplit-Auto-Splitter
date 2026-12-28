@@ -37,6 +37,24 @@ namespace OoT26
         /// <summary>Name of the device as Windows shows it.</summary>
         public string Name { get; private set; }
 
+#if OOT26_COMPONENT
+        // For the component: every frame as it comes from the card, in the thread of the card. null = not wanted
+        public Action<IntPtr, int> Tap { set { grabber.Tap = value; } }
+
+        public int Width { get { return width; } }
+        public int Height { get { return height; } }
+        public RawFormat Format { get { return yuy2 ? RawFormat.Yuy2 : nv12 ? RawFormat.Nv12 : bottomUp ? RawFormat.Bgr24BottomUp : RawFormat.Bgr24; } }
+
+        /// <summary>Bytes of a whole frame.</summary>
+        public int Needed { get { return Stride * height * (nv12 ? 3 : 2) / 2; } }
+
+        /// <summary>A part of a frame in full size, null = not possible.</summary>
+        public unsafe Bitmap Piece(IntPtr buffer, int length, Rectangle area)
+        {
+            return ToPicture((byte*)buffer, length, area);
+        }
+#endif
+
         /// <summary>For the log: size and format of the picture.</summary>
         public string Info
         {
@@ -221,23 +239,45 @@ namespace OoT26
             }
         }
 
+        private int Stride { get { return yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4; } }
+
         private unsafe Bitmap ToPicture(byte[] raw)
         {
-            int stride = yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4;
-            if (raw == null || raw.Length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
-            var picture = new Bitmap(width, height, PixelFormat.Format24bppRgb);
-            BitmapData data = picture.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+            if (raw == null) return null;
+            fixed (byte* from = raw) return ToPicture(from, raw.Length, new Rectangle(0, 0, width, height));
+        }
+
+        private unsafe Bitmap ToPicture(byte* from, int length, Rectangle area)
+        {
+            int stride = Stride;
+            if (length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
+            if (area.X < 0 || area.Y < 0 || area.Width < 1 || area.Height < 1 || area.Right > width || area.Bottom > height) return null;
+            int odd = area.X & 1;   // two pixels share their colour: a line is read from an even place on
+            if (odd == 1 || ((area.Width & 1) == 1 && area.Right < width))
+            {
+                var even = new Rectangle(area.X - odd, area.Y, area.Width + odd, area.Height);
+                if ((even.Width & 1) == 1 && even.Right < width) even.Width++;
+                using (Bitmap wide = ToPicture(from, length, even))
+                    return wide.Clone(new Rectangle(odd, 0, area.Width, area.Height), PixelFormat.Format24bppRgb);
+            }
+            var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format24bppRgb);
+            BitmapData data = picture.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
             try
             {
                 Colours colours = height >= 720 ? Colours.Hd : Colours.Sd;
-                fixed (byte* from = raw)
-                    for (int y = 0; y < height; y++)
+                var line = new byte[area.Width * 3];
+                for (int i = 0; i < area.Height; i++)
+                {
+                    int y = area.Y + i;
+                    byte* to = (byte*)data.Scan0 + (long)i * data.Stride, row = from + (long)y * stride + area.X * (yuy2 ? 2 : 1);
+                    if (yuy2) ConvertRow(row, 2, row + 1, 2, 4, to, area.Width, colours);
+                    else if (nv12) ConvertRow(row, 1, from + (long)(height + y / 2) * width + area.X, 1, 2, to, area.Width, colours);   // U and V for 2x2 pixels, below the picture
+                    else
                     {
-                        byte* to = (byte*)data.Scan0 + (long)y * data.Stride, row = from + y * stride;
-                        if (yuy2) ConvertRow(row, 2, row + 1, 2, 4, to, width, colours);
-                        else if (nv12) ConvertRow(row, 1, from + (height + y / 2) * width, 1, 2, to, width, colours);   // U and V for 2x2 pixels, below the picture
-                        else Marshal.Copy(raw, (bottomUp ? height - 1 - y : y) * stride, (IntPtr)to, width * 3);
+                        Marshal.Copy((IntPtr)(from + (long)(bottomUp ? height - 1 - y : y) * stride + area.X * 3), line, 0, line.Length);
+                        Marshal.Copy(line, 0, (IntPtr)to, line.Length);
                     }
+                }
             }
             finally { picture.UnlockBits(data); }
             return picture;
@@ -666,6 +706,9 @@ namespace OoT26
             public System.Diagnostics.Stopwatch Clock;
             public volatile int Count;   // for Delivery
             public double LastAt, FirstStamp, LastStamp;
+#if OOT26_COMPONENT
+            public volatile Action<IntPtr, int> Tap;
+#endif
 
             public int SampleCB(double time, IntPtr sample) { return 0; }
 
@@ -675,6 +718,10 @@ namespace OoT26
                 LastStamp = time;
                 if (Count == 0) FirstStamp = time;
                 Count++;
+#if OOT26_COMPONENT
+                Action<IntPtr, int> tap = Tap;
+                if (tap != null) tap(buffer, length);
+#endif
                 if (!Wanted || length <= 0) return 0;
                 if (Frame == null || Frame.Length != length) Frame = new byte[length];
                 Marshal.Copy(buffer, Frame, 0, length);

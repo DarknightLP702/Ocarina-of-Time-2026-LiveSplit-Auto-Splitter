@@ -18,6 +18,8 @@
 # - Deaths pause all rules until the loading screen after them is over, except rules that contain a death step.
 # - Every step must be gone once before it counts, so "black, black, black" counts three separate black screens.
 # - Alternatives for one step: image1 / image2. Optional threshold: image:0.85 (default 0.80).
+# - Edges: image:0.85~0.6 also needs the edges in the picture to fit (0.6). They do not care about brightness and colours, so they keep
+#   scenes apart that look alike, and one picture can fit day and night.
 # - Time limit: "black<20" must happen within 20 seconds after the step before, otherwise the rule starts over.
 # - Cancel: "steps ! image" starts the rule over when the image is seen (default threshold 0.85).
 # - Speed: a step needs two matching checks in a row. "*1" (for example image:0.85*1) needs one, "*3" three.
@@ -28,19 +30,25 @@
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
 # Deku Tree first (tab "Child Shadow Bottle OOB" of the route sheet, 4 of 31 leaderboard runs), since 3.1.0
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
+# Deku Tree entered: the first view after the loading screen
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo = black, EnterDekuOwn:0.70~0.42<10
 gohma | ghoma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
 # Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
 # After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
 forestescape | waldflucht | escape | -castle | -tower | -ganon = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit = black, MarketExitOwn:0.60~0.42<10
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
 # nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long). Since 2.3.0 the black screen has to
 # come within 60 seconds of the bottle: without the limit a black screen 8.5 minutes later split (live 2026-12-15)
 # "Potion Shop" is the same moment (stream of the leaderboard's no. 2, 2026-12-24: bottle 0.94, black 5 s later)
-chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle, black>1.5<60
+chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
 saria = SariasSong / SariasSongOwn:0.85
 # Goron Bracelet picture from AutoSplit-rs (Torje Amundsen); only the full name, not "Goron" alone (Goron Tunic)
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
+# Dodongo's Cavern entered: the first view after the loading screen
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king = black, EnterDodongoOwn:0.70~0.55<10
 bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within
@@ -56,7 +64,7 @@ bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king
 # the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple | grappin = Hookshot:0.85 / HookshotOwn:0.85
 # Goron Tunic held up (since 3.1.0, own recording; 0.87 and 0.88 on two leaderboard runs, 0.67 at most before it. It is only seen for about half a second: one check is enough)
-gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80*1
+gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80~0.60*1
 # Bolero of Fire as a split of its own (since 3.1.0; Fairy Ocarina on a leaderboard run: 0.93). With this split the Fire Temple
 # needs its second way, the area name.
 bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
@@ -71,10 +79,12 @@ feuertempel | firetemple | enterfire | -forest | -ice | -mirage = BoleroFairy:0.
 # Item pictures look alike (Link holds the item up): thresholds set between the real moment and the most similar
 # other scene of a whole recorded run (2026-12-09)
 hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.80 / MegatonHammer:0.85 / MegatonHammerOwn:0.85
+# Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
+minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 # Forest Temple entrance (since 3.1.0). In Any% Link is not in the picture: 0.79 and 0.80 on two leaderboard runs, 0.51 at most in the
 # minutes before. It fits only for about a quarter of a second, so one hit is enough
 enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
-bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.90
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
 # Bosses: the strong blue of the warp, then its white screen within 3 seconds. The blue keeps the white flash of Farore's Wind
 # (the same white as the warp) from splitting. The boss warps below work the same way.
 # Forest Medallion (Phantom Ganon): the white screen of the blue warp after the boss
@@ -87,7 +97,7 @@ twinrova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | g
 entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
 handschuh | gauntlet | goldengloves | -silver | -silber = GoldenGauntlets:0.85
 # Trials: room image, then the white screen
-element | pruefung | trial | -enter | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 # Turm / Tower: no rule yet, stays manual
 # Ganon 1: picture of the old version, or the long white screen after Ganondorf is defeated
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
@@ -98,4 +108,4 @@ ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -to
 flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
 # End: the last hit is only visible for 0.3 s, two pictures cover it and one matching check is enough. After ";" the calm view
 # that follows about one second later: only if the hit was missed
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2

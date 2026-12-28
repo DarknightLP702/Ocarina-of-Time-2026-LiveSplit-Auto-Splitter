@@ -3,6 +3,52 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.2.0-rc.1 – Accuracy Update, test version
+
+State of 2026-12-28, a pre-release for testers. The latest full version is v3.1.0. Tested on recordings, on the video of a whole Any% run, with a simulated
+capture card and for eight minutes with a real one (Elgato 4K60 Pro MK.2: 60 pictures per second, start and Kokiri Sword right). Not tested yet: a whole
+run and other capture cards.
+
+"(card)" = only the OoT26 Autosplitter component with a capture card. The script, and window or screen capture, still look ten times a second.
+
+**Timing**
+- (card) Every picture of the capture card is looked at, 60 per second instead of 10. A picture that is only seen for 0.13 s was found 10 of 10 times,
+  in 3.1.0 2 of 10.
+- (card) Start, splits and the end count from the first picture that fits, also when it takes a moment to be sure or LiveSplit is busy. In the test with the
+  simulated card the time was off by 2 ms at most, in 3.1.0 by about 0.16 s. Splits that wait for a long black screen (Cucco) came more than 1.5 s late before.
+- (card) The start counts from the moment A is pressed. If the light of the press is not seen, the moment is worked out from what follows.
+- The run ends as speedrun.com wants it, with the second blurred picture. 3.1.0 stopped 0.2 to 0.3 s too early.
+
+**Safer against wrong splits**
+- (card) A picture must be seen for about 0.1 s, a white or black screen for about 0.15 s. A short flash does not count any more.
+- Rules can compare edges too (`image:0.85~0.6`), so scenes that look alike stay apart. Used for Cucco, Goron Tunic, Fairy Bow, Longshot and the Silver
+  Gauntlets as a child. The Hover Boots no longer fit the Longshot.
+- "Trials Skip" has no rule in Any% any more: it could only split at a wrong place.
+
+**New splits**
+- Minuet of Forest, Exit Market, Enter Dodongo's Cavern, Enter Deku Tree (new pictures `MinuetStump.png`, `MarketExitOwn.png`, `EnterDodongoOwn.png`,
+  `EnterDekuOwn.png`). Of 715 split names on the leaderboard 593 have a rule now, 574 before.
+- A run of Dodongo's Cavern starts by itself.
+- Rules can split some time after the picture (`image+0.3`, last step only), see `docs/rules.md`.
+
+**Log**
+- (card) Once a minute: how many pictures per second the card delivers and whether all of them were looked at.
+- (card) After a split: by how much the time was put back. At the end of a run: a picture that was seen too briefly is named, with how long it was seen.
+
+- (component) The log is written in the background, so a check never waits for the disk. A check or a disk that takes long is named in the log. In the test
+  with the real card one check took 1.1 s, most likely for this reason; no picture was lost.
+
+**Finished, but not in this test version yet**
+- Settings page: how the capture card is connected (PCIe, or USB port and speed), with a hint when a USB 3 card only runs with USB 2.
+- Button "Report a problem": puts logs, `region.txt` and the rule file into one ZIP. Nothing is sent.
+- Own folder `oot26_own` for your own pictures and rules, an update never replaces it.
+- Mistakes in rule files are named in the log with the line and how to fix them.
+
+**Still open**
+- Whole runs with real capture cards, also of other makers, and with the OBS Virtual Camera.
+- Leaving the graveyard again within 70 s can count as entering the Shadow Temple.
+- Tricks that need several tries, and the pictures that are missing for the new routes (`docs/missing-pictures.md`).
+
 ## v3.1.0 – Routes and Dungeons Update
 
 Tested on recordings and on the video of a whole Any% run (21 of 21 splits at the right moment, none wrong). The new routes and the single

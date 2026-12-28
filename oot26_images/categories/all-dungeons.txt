@@ -11,9 +11,15 @@
 # The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner
 # (2026-12-17, English). Since 2.8.0 they are used in every category.
 kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+# Deku Tree entered: the first view after the loading screen
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo = black, EnterDekuOwn:0.70~0.42<10
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit = black, MarketExitOwn:0.60~0.42<10
 saria = SariasSong / SariasSongOwn:0.85
+# Dodongo's Cavern entered: the first view after the loading screen
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king = black, EnterDodongoOwn:0.70~0.55<10
 bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
@@ -31,9 +37,11 @@ enterfiretemple | enterfire | firetempleenter | -forest | -ice | -water | -ganon
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
 # Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
 volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue:48, white<3
+# Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
+minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 # Forest Temple entrance, as in any.txt
 enterforesttemple | enterforest | forestenter | -fire | -phantom | -medal = EnterForestOwn:0.72*1
-fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.90
+fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
 phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue, white<3
 morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue, white<3
 mirrorshield | shield | spiegelschild | schild | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
@@ -48,4 +56,4 @@ enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -do
 ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
 # "escape" is also a word for the forest escape in other categories; there is none in this route
 collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1 ; GanonEndLate:0.80*2
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2

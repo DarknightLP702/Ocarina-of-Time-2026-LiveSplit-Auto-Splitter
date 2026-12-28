@@ -30,6 +30,9 @@ namespace OoT26
         // It has delivered pictures since region.txt was read
         public bool Worked { get; private set; }
 
+        // The open device, null = none
+        public CaptureDevice Device { get { return deviceOpen; } }
+
         public string Name { get { return deviceOpen == null ? "" : deviceOpen.Name; } }
 
         // region.txt has changed: open the device again, without waiting
