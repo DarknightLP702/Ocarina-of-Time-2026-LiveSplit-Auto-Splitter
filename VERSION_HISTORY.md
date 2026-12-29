@@ -3,6 +3,19 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.2.0-rc.3 – Accuracy Update, third test version
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.1.0. Everything of rc.2, and:
+
+- **Lens of Truth** (100%, Glitchless 100%, Bottom of the Well) no longer splits at the compass of the well. Only the area around the item is compared now.
+- **Hover Boots as adult** are now split in Any%, All Dungeons, Any% Child Shadow and Any% Forest Escape too (the picture was only in the other files).
+- **Boss after boss:** if your split list has two bosses directly one after the other (for example "Shadow Medallion" then "Goron Ruby"), the second one could
+  split 20 seconds after the first, in the medallion scene. It is now only looked for 40 seconds after the first; an undo ends that pause. Script and component.
+- **Elgato 4K S** was not recognised as a capture card: `device: auto` skipped it and used the screen area. Found in a tester's log. Script and component.
+- Five whole runs of other players (100% twice, All Dungeons, Glitchless Any%, Any% long route) were played from the video through the rules. Apart from
+  the three split problems above no split came at a wrong place. Runners do not all split at the same moment: ours comes at its own, for example at the white screen
+  of a boss warp and at Ganondorf's door.
+
 ## v3.2.0-rc.2 – Accuracy Update, second test version
 
 State of 2026-12-29, a pre-release for testers. The latest full version is v3.1.0.

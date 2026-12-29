@@ -35,7 +35,7 @@ barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = war
 silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold | -cavern = SilverScale:0.85
 mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / MasterSwordOwn2:0.72
 schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct | @entrance = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
-boots | hover | -iron | -fortress | -boob = HoverBoots
+boots | hover | -iron | -fortress | -boob = HoverBoots / HoverBootsAdult:0.89
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
 bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3

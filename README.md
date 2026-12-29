@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.2.0-rc.2
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.2.0-rc.3
 
 > **Test version.** The latest full version is [v3.1.0](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases/latest).
 

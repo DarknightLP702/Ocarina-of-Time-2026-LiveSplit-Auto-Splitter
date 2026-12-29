@@ -38,7 +38,7 @@ boomerang | bumerang = Boomerang:0.85
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
 # Shadow Temple entered: the same rule as "Shadow Temple" in Any%
 entershadow | entershadowtemple | shadowtempleenter | enterschatten | enterschattentempel | -med | -key | -trial | -noct | -boss | @entrance = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
-hover | boots | -iron | -fortress = HoverBoots
+hover | boots | -iron | -fortress = HoverBoots / HoverBootsAdult:0.89
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
 # Bongo Bongo is fought as child: Link becomes adult after a white screen, as in Any%. A split named after the

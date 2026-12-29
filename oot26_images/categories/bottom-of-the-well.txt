@@ -1,4 +1,4 @@
 # Rules for a run of one dungeon: Bottom of the Well. Used when the Run Category of your splits is "Bottom of the Well" (Any%, 100% and Glitchless alike).
 # The format is explained in any.txt. The rules are those of 100.txt; if you change one, change it there too.
 # Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when Link holds the Lens of Truth up.
-lensoftruth | lensesoftruth | lens | lenses | end | ende | finish | -mask = LensOwn:0.85~0.58
+lensoftruth | lensesoftruth | lens | lenses | end | ende | finish | -mask = LensOwn:0.85~0.55

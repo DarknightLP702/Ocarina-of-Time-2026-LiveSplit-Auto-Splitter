@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.2.0-rc.2 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.2.0-rc.3 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.2.0-rc.2";   // used for the log and the backup folder
+    string version = "3.2.0-rc.3";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1974,6 +1974,7 @@ startup
     vars.checkMode = "";             // where the checks ran last, for the log
     vars.nextReport = DateTime.MinValue;
     vars.cooldownUntil = DateTime.MinValue;   // no rule is checked shortly after an automatic split
+    vars.inScene = false;                     // that pause is longer now: a boss split, and the next split is a boss too
     vars.checkTime = 0.0;                     // performance: milliseconds spent in checks since the last report
     vars.checkMax = 0.0;
     vars.checkCount = 0;
@@ -2523,6 +2524,18 @@ update
                             }
                         }
                         if (index < 0) vars.cooldownUntil = DateTime.MinValue;
+                        // Boss after boss: the medallion scene behind the warp is blue and ends white too, that is not the next warp.
+                        // The next boss is only looked for 40 s after the split, an undo ends that
+                        Func<int, bool> isWarp = number =>
+                        {
+                            if (rulesNow == null || number < 0 || number >= rulesNow.Length || rulesNow[number] < 0) return false;
+                            string[][] steps = ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[rulesNow[number]];
+                            return steps.Length > 1 && Array.Exists(steps[0], word => word.StartsWith("warpblue")) && Array.IndexOf(steps[steps.Length - 1], "white") >= 0;
+                        };
+                        bool inScene = (bool)vars.fired && last >= 0 && index == last + 1 && index < timer.Run.Count && isWarp(last) && isWarp(index);
+                        if (inScene) vars.cooldownUntil = ((DateTime)vars.cooldownUntil).AddSeconds(37);
+                        else if ((bool)vars.inScene) vars.cooldownUntil = DateTime.MinValue;
+                        vars.inScene = inScene;
                         vars.fired = false;
                         vars.firedText = "";
                         vars.rangeText = "";

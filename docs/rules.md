@@ -104,7 +104,8 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 - `black` (black screen), `fullblack` (completely black, the end of a fade), `white` (white screen, for example the
   blue warp after a boss), `blue` (blue picture, the view into the shaft at the forest escape),
 - `warpblue` (the blue light beam of the warp after a boss; `warpblue, white<3` tells it from Farore's Wind, which has
-  the same white screen), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
+  the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
+  later, because the medallion scene behind the warp looks alike), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
 - `death` (the Game Over screen).
 
 **Options** of a step:

@@ -15,6 +15,7 @@ namespace OoT26
     public sealed class Detection
     {
         private const double Cooldown = 3;   // seconds without a rule after an automatic split
+        private const double AfterWarp = 40; // the same between two bosses (medallion scene, the white screen comes after about 20)
 
         private readonly ILog log;
         private readonly BlackLevel black;
@@ -25,6 +26,7 @@ namespace OoT26
         private Choice choice;
         private int split = -1;              // current split, -1 = timer not running
         private bool fired;                  // the current split was triggered here
+        private bool inScene;                // a boss was split, the next split is a boss too
         private bool waitedForStart;         // the rule "@start" was followed in the last check
         private DateTime cooldownUntil = DateTime.MinValue, nextReport = DateTime.MinValue, nextSlow = DateTime.MinValue;
 
@@ -73,6 +75,11 @@ namespace OoT26
             else if (split >= 0 && index < 0) log.Write("Timer reset");
             else if (index >= 0 && index >= count) log.Write("Run finished");
             if (index < 0) cooldownUntil = DateTime.MinValue;
+            // Boss after boss: the medallion scene behind the warp is blue and ends white too, that is not the next warp
+            bool scene = fired && split >= 0 && index == split + 1 && index < count && IsWarp(RuleOf(split)) && IsWarp(RuleOf(index));
+            if (scene) cooldownUntil = cooldownUntil.AddSeconds(AfterWarp - Cooldown);
+            else if (inScene) cooldownUntil = DateTime.MinValue;   // for example an undo
+            inScene = scene;
             if (index < 0 || split < 0) death.Clear();
             Rule entrance = fired && split >= 0 && index == split + 1 && index < count ? RuleOf(split) : null;
             split = index;
@@ -80,6 +87,13 @@ namespace OoT26
             Begin();
             if (entrance != null) reentry.Begin(index - 1, entrance, RuleOf(index), choice.Set, Moment);
             else reentry.Stop();
+        }
+
+        // The rule of a boss: the blue light of the warp, then the white screen
+        private static bool IsWarp(Rule rule)
+        {
+            return rule != null && rule.Steps.Length > 1 && Array.Exists(rule.Steps[0].Alternatives, word => RuleSet.WarpBlueNeeds(word) > 0)
+                && Array.IndexOf(rule.Steps[rule.Steps.Length - 1].Alternatives, "white") >= 0;
         }
 
         private Rule RuleOf(int index)

@@ -99,7 +99,7 @@ namespace OoT26
 
         // Names of capture cards. Webcams must never be opened on their own, so only known names count
         private static readonly Regex cardName = new Regex(@"game ?capture|capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|"
-            + @"4k ?60|4k ?pro|4k ?x\b|hd ?60|signal (4k|hd)|^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
+            + @"4k ?60|4k ?pro|4k ?[sx]\b|hd ?60|signal (4k|hd)|^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
         private static readonly Regex notACard = new Regex(@"webcam|face ?cam|kiyo|brio|\bcamera\b|virtual", RegexOptions.IgnoreCase);
 
         /// <summary>The capture cards among these names, the ones OBS uses first. The OBS Virtual Camera is added

@@ -93,8 +93,8 @@ nocturne | nocturneofshadow = NocturneOwn:0.85
 prelude | preludeoflight = PreludeOwn:0.85
 # Bottom of the Well entered. 0.98 in another run, other scenes 0.73
 enterbotw | enterbottomofthewell | enterwell | enterbottom | -exit | -leave = WellOwn:0.85~0.75
-# Lens of Truth: 0.94 in another run, other chests 0.82 with edges of 0.38
-lensoftruth | lensesoftruth | lens | lenses | -mask = LensOwn:0.85~0.58
+# Lens of Truth: only the area around the item counts (3.2.0-rc.2 took the compass of the well for it). 0.90 and 0.92 in two other runs, the compass 0.75 with edges of 0.36, other scenes 0.83 with 0.47
+lensoftruth | lensesoftruth | lens | lenses | -mask = LensOwn:0.85~0.55
 # Spirit Temple entered: the first view after the loading screen, on the first visit (0.98 in another run) or later
 enterspirit | enterspirittemple | enterchildspirit | spirittempleenter | entergeist | entergeisttempel | -trial | -medal | -boss | -key | -adult | @entrance = black, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
 # Both ages of Link. The chest stands outside, so the light changes with the time of day: child Link has a picture for day, dusk and night (own

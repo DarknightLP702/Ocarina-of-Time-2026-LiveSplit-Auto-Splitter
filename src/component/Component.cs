@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.2.0-rc.2";
+        public const string Version = "3.2.0-rc.3";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
