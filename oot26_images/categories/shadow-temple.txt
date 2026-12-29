@@ -5,4 +5,6 @@
 @start = black, EnterShadowOwn:0.85<10
 hover | -fortress = HoverBoots / HoverBootsAdult:0.89
 shadowkey | 1stshadow | firstshadow | -boss | -temple = ShadowKeyOwn:0.90
+# Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
+boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
 bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | shadowtemple | schattentempel | shadow | end | ende | finish | warp | -key | -dodongo | -king | -enter | -noct | -trial | -song = warpblue, white<3

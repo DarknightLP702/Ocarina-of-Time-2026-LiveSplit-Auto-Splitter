@@ -8,7 +8,7 @@ namespace OoT26
 {
     // What the timer has to do after a check. More than one is possible
     [Flags]
-    public enum TimerActions { None = 0, Split = 1, Start = 2, Restart = 4 }
+    public enum TimerActions { None = 0, Split = 1, Start = 2, Restart = 4, EnteredAgain = 8 }
 
     // Looks at one picture after the other and says when to start and split. Knows nothing of LiveSplit, the capture or the clock:
     // the caller hands over the timer state, the picture and the time
@@ -21,11 +21,12 @@ namespace OoT26
         private readonly DeathGuard death;
         private readonly RuleRunner runner;
         private readonly StartButton button;
+        private readonly Reentry reentry;
         private Choice choice;
         private int split = -1;              // current split, -1 = timer not running
         private bool fired;                  // the current split was triggered here
         private bool waitedForStart;         // the rule "@start" was followed in the last check
-        private DateTime cooldownUntil = DateTime.MinValue, nextReport = DateTime.MinValue;
+        private DateTime cooldownUntil = DateTime.MinValue, nextReport = DateTime.MinValue, nextSlow = DateTime.MinValue;
 
         public Detection(PictureStore pictures, ILog log)
         {
@@ -34,14 +35,16 @@ namespace OoT26
             death = new DeathGuard(pictures, black, log);
             runner = new RuleRunner(pictures, black, death, log);
             button = new StartButton(pictures, log);
+            reentry = new Reentry(pictures, black, death);
         }
 
         public RuleRunner Runner { get { return runner; } }
         public DeathGuard Death { get { return death; } }
         public StartButton Button { get { return button; } }
+        public Reentry Reentry { get { return reentry; } }
         public bool Fired { get { return fired; } }        // the current split was triggered here
         public Frame Frame { get; private set; }           // picture of the last check
-        public DateTime Moment { get; private set; }       // when the last split or start really happened on the screen
+        public DateTime Moment { get; private set; }       // when the last split, start or new entry really happened on the screen
 
         // Setting "Start the timer", for the rule "@start"
         public bool StartOn { get; set; }
@@ -54,6 +57,7 @@ namespace OoT26
         {
             choice = newChoice;
             runner.Watched.Clear();
+            reentry.Stop();
             Begin();
         }
 
@@ -70,9 +74,17 @@ namespace OoT26
             else if (index >= 0 && index >= count) log.Write("Run finished");
             if (index < 0) cooldownUntil = DateTime.MinValue;
             if (index < 0 || split < 0) death.Clear();
+            Rule entrance = fired && split >= 0 && index == split + 1 && index < count ? RuleOf(split) : null;
             split = index;
             fired = false;
             Begin();
+            if (entrance != null) reentry.Begin(index - 1, entrance, RuleOf(index), choice.Set, Moment);
+            else reentry.Stop();
+        }
+
+        private Rule RuleOf(int index)
+        {
+            return choice != null && choice.Set != null && index < choice.Rules.Length ? choice.Rules[index] : null;
         }
 
         private void Begin()
@@ -91,11 +103,14 @@ namespace OoT26
             return active ? TimerActions.Restart : TimerActions.Start;
         }
 
-        // One check of a picture, about ten times a second. "running": the time goes on; "active": the timer
+        // One check of a picture, ten to twenty times a second. "running": the time goes on; "active": the timer
         // was started, also when it is paused or the run is finished
         public TimerActions Check(Bitmap shot, DateTime now, bool running, bool active, Func<string> time)
         {
-            return Check(new Frame(shot), shot, now, running, active, true, time);
+            // The death and the black level count their checks: they stay at ten a second
+            bool slow = now >= nextSlow || now >= nextReport;
+            if (slow) nextSlow = now.AddMilliseconds(95);
+            return Check(new Frame(shot), shot, now, running, active, slow, time);
         }
 
         // "shot": for the Start button, null = not looked at now. "slow": also look for the death and the black level, which count
@@ -117,8 +132,14 @@ namespace OoT26
             if (slow) runner.DeathChanged(death.Watch(frame, now, report));
             runner.Watched.Watch(frame, now);
 
-            if (!running && !waits || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil) return actions;
-            if (!runner.Check(frame, now, report && (running || Death.Debug), time)) return actions;
+            bool again = running && reentry.Check(frame, now, runner.EveryFrame, runner.Interval, death.Active);
+            if (!running && !waits || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil
+                || !runner.Check(frame, now, report && (running || Death.Debug), time))
+            {
+                if (!again) return actions;
+                Moment = reentry.Moment;
+                return actions | TimerActions.EnteredAgain;
+            }
             fired = true;
             Moment = runner.MatchedAt;
             cooldownUntil = now.AddSeconds(Cooldown);

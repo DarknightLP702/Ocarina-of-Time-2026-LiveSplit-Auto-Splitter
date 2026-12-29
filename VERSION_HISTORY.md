@@ -3,6 +3,54 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.2.0-rc.2 – Accuracy Update, second test version
+
+State of 2026-12-29, a pre-release for testers. The latest full version is v3.1.0.
+
+First whole run with rc.1 (a tester, Glitchless Any%, OBS Virtual Camera): 38 of 38 splits automatic, 60 pictures per second for all of the 4:52 hours, none
+left out. Checked on the video of the run: no split at a wrong place, only Master Sword came late (see below).
+
+Everything of rc.1, and:
+- **Entrances: the last entry counts.** If a trick fails or an entrance split came too early and you go in again before the next split, the time of the split
+  moves to the new entry. For the forest escape and the entrances of temples, Dodongo's Cavern, the Deku Tree, Ganon's Castle and Ganondorf's room. Items and
+  bosses stay as they are. To switch it off delete `@entrance` in the rule, see `docs/rules.md`.
+- **The script keeps up.** Up to 20 checks a second instead of 10 (a check took 21 ms instead of 30 ms in the test, on a slow PC it stays at 10). Start and
+  splits get the moment something came on the screen, not the moment the script was sure: on average 0.03 s late in the test with the real timer (0.06 s at
+  most), before 0.16 s (0.22 s at most). Both need the setting "Check the pictures in an own thread" (on by default). The last entry counts here too.
+- The component looks up to 20 times a second too when it reads a window or the screen. With a capture card nothing changes (60).
+- **Master Sword** splits at the same moment with every shield. With another shield on Link's back the close-up fitted too badly, and the split came with the
+  next picture, up to 2.7 s later. **Ocarina of Time** has more room, its moment stays the same.
+
+**24 more splits are automatic** (new pictures; camera and text are left out of the comparison):
+- In every route that has them: Guards, Zelda's Lullaby, Fairy Ocarina, Enter Jabu-Jabu, Zora's Domain, Enter Water Temple, Enter Twinrova, Light Arrows, Boss Key in
+  Ganon's Castle, Enter Bottom of the Well.
+- Enter Ice Cavern (the split name needs the word "Enter") and the Boat in the Shadow Temple, at the moment it starts.
+- Enter Gerudo Fortress, Enter Spirit Temple, Enter Tower and Tower (all trials and the fights in the tower done, the view of Ganondorf's door).
+- Any%: also Enter Wasteland and the gate skip (the first view of the desert), and Gerudo Pass.
+- **Trials Skip**: the question "Load / Cancel" and then the black loading screen. It does not matter in which room you come out.
+- 100%: also Sun's Song, Lens of Truth, Ice Arrows, Enter Gerudo Proving Grounds, Epona's Song, Biggoron Sword.
+- Any% Child Shadow: also Volvagia, Morpha and the Silver Gauntlets. Glitchless and 100%: also Enter Shadow Temple.
+- Each one was found at the right moment in the video of at least one other run, and at no wrong place in about 65 hours of video (one picture every 10
+  seconds). A whole Glitchless Any% run (33 of 33 splits from split 8 on) and a whole Any% run (20 of 20 from split 2 on) were played again from the video
+  with these rules. Not played live yet.
+- The old picture for "Ganon 1" could fit a wrong scene, now its edges must fit too.
+- Of 3036 split names in 129 lists from the leaderboard 2738 have a rule now.
+- **"Guards" splits earlier now**: at the first view of the castle courtyard. Before it waited for Zelda's Letter, more than a minute later.
+- **Banc Child Fire** checked on the videos of five whole runs. Four runs (1:22:34, 1:24:41, 1:27:11, 1:29:11): 68 of 68 splits. Fifth run (1:51:50, German):
+  12 of 15 splits with a rule; Exit Market and Enter Fire are fixed below, and that runner splits Bongo Bongo at the boss's death, we split at the warp.
+- **Enter Fire Temple works in every language** (new picture without text, before only English and German) and comes up to 2 s earlier.
+- **Exit Market: the last time you leave counts** in every Any% route. The Banc routes leave the town two times or more; before the first one was taken.
+- More split names: "Haken", "Nova", "Licht", "Fire enter", "Schloß out", "Leave Town", "Ganondorf Castle".
+- New single dungeons: Bottom of the Well and Gerudo Proving Grounds (`splits/dungeons/`). Start the timer by hand.
+
+Component only:
+- **Report a problem** (settings page, "More"): puts logs, `region.txt` and the rule file (also your own one from `oot26_own`) into one ZIP, a picture of the game only if you say yes. Paths and
+  your Windows user name are taken out. Nothing is sent.
+- The log and the settings page say how the capture card is connected (PCIe, or USB port and speed), with a hint when a USB 3 card only runs with USB 2.
+- Own folder `oot26_own` next to `oot26_images` for your own pictures and rules. An update never replaces it, see `docs/setup.md`.
+- The log says when the picture has not changed for 60 seconds (console off, game paused, or the picture hangs).
+- Mistakes in rule files are named in the log, with the line and how to fix them.
+
 ## v3.2.0-rc.1 – Accuracy Update, test version
 
 State of 2026-12-28, a pre-release for testers. The latest full version is v3.1.0. Tested on recordings, on the video of a whole Any% run, with a simulated
@@ -37,12 +85,6 @@ run and other capture cards.
 
 - (component) The log is written in the background, so a check never waits for the disk. A check or a disk that takes long is named in the log. In the test
   with the real card one check took 1.1 s, most likely for this reason; no picture was lost.
-
-**Finished, but not in this test version yet**
-- Settings page: how the capture card is connected (PCIe, or USB port and speed), with a hint when a USB 3 card only runs with USB 2.
-- Button "Report a problem": puts logs, `region.txt` and the rule file into one ZIP. Nothing is sent.
-- Own folder `oot26_own` for your own pictures and rules, an update never replaces it.
-- Mistakes in rule files are named in the log with the line and how to fix them.
 
 **Still open**
 - Whole runs with real capture cards, also of other makers, and with the OBS Virtual Camera.

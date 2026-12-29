@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.2.0-rc.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.2.0-rc.2
 
 > **Test version.** The latest full version is [v3.1.0](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases/latest).
 
@@ -57,7 +57,8 @@ Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first col
 `splits/`.
 
 ### Played in whole runs
-Always with the script and an earlier version so far, see below. 3.1.0 and 3.2.0-rc.1 were checked on the video of a whole Any% run: all 21
+Glitchless Any% was played with the component of 3.2.0-rc.1 through the OBS Virtual Camera (4:51:59, all 38 splits automatic), the other two with
+the script of an earlier version. 3.1.0 and 3.2.0-rc.1 were checked on the video of a whole Any% run: all 21
 splits came at the right moment, except one where the camera in the video covers the game.
 
 | Run Category | Split file | Automatic splits |
@@ -79,22 +80,22 @@ your log.
 | `Any% Banc BotW Tunic` (only on 1.0.0) | `any-banc-botw-tunic.lss` | 17 of 17 |
 | `Any% Banc Bracelet` (only on 1.0.0) | `any-banc-bracelet.lss` | 19 of 19 |
 | `Any% Child Shadow` (older, long routes) | `any-child-shadow.lss` | 28 of 28 |
-| `Glitchless 100%` | `glitchless-100.lss` | 43 of 47 |
+| `Glitchless 100%` | `glitchless-100.lss` | 45 of 47 |
 | `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 |
 | `All Dungeons` | `all-dungeons.lss` | 24 of 24 |
-| `100%` (Din's Fire as adult, the route of the fast runs) | `100.lss` | 41 of 46 |
-| `100%` (older route, Din's Fire as child) | `100-child-dins.lss` | 29 of 34 |
-| One dungeon, for example `Fire Temple` ([how](docs/rules.md#single-dungeons)) | 10 files in `splits/dungeons/` | all, the timer starts by itself in 4 of 10 |
+| `100%` (Din's Fire as adult, the route of the fast runs) | `100.lss` | 43 of 46 |
+| `100%` (older route, Din's Fire as child) | `100-child-dins.lss` | 31 of 34 |
+| One dungeon, for example `Fire Temple` ([how](docs/rules.md#single-dungeons)) | 12 files in `splits/dungeons/` | all, the timer starts by itself in 5 of 12 |
 
 A category can have several routes; the autosplitter picks the one that fits your split names (see
 [Routes](docs/rules.md#routes)). Splits that are new or changed since the last
 whole run (for example Any% Fire Temple, Volvagia, Silver Gauntlets) were checked on recordings only.
 
-In the Any% routes the Fire Temple needs its area name if you do not learn the Bolero of Fire just before it (all Banc
-routes); there are pictures of it in English and German only.
+Banc Child Fire was checked on the videos of five whole runs (1:22:34 to 1:51:50): in four of them all 17 splits came, in the fifth 12 of 15 (see
+[Version history](VERSION_HISTORY.md)). Nobody has played it with the autosplitter yet.
 
-Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and Ice Arrows, Lens of
-Truth, Mask of Truth, Biggoron Sword and Trials Skip in 100%. Your own split lists work too: see
+Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and
+Mask of Truth and Epona in 100%. Your own split lists work too: see
 [Split names](docs/rules.md#split-names). Want to help? See the list of [missing pictures](docs/missing-pictures.md).
 
 ## Game languages
@@ -126,7 +127,7 @@ Thirteen `Own` pictures of the Glitchless Any% profile (`BoleroOwn`, `DinsFireOw
 `EnterForestOwn`, `FaroresWindOwn`, `GerudoPassOwn`, `IronBootsOwn`, `LongshotOwn`, `MasterSwordOwn`, `NocturneOwn`,
 `OcarinaOfTimeOwn`, `PreludeOwn`, `ShadowKeyOwn`) come from a tester's run.
 
-All other pictures (for example `Hookshot`, `MegatonHammer`, `MegatonHammerChild`, `FairyBow`, `HoverBoots`, `HoverBootsAdult`, `GoldenGauntlets`, the
+Most other pictures (for example `Hookshot`, `MegatonHammer`, `MegatonHammerChild`, `FairyBow`, `HoverBoots`, `HoverBootsAdult`, `GoldenGauntlets`, the
 `MirrorShield` and `SilverGauntletsChild` pictures, `Ganon`, `TrialsDummy`, the `Own` and `Own2` pictures and the language pictures) come from
 the project owner's own recordings.
 

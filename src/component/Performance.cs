@@ -91,7 +91,7 @@ namespace OoT26
                     log.Write(string.Format("Warning: the LiveSplit window stood still for {0:0.0} s, the timer display lagged", standstill));
             }
             if (running && checks < 300)
-                log.Write("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
+                log.Write("Warning: far fewer checks than normal (550 to 1100 per minute), splits can be missed");
             total = slowest = longestPause = 0;
             checks = 0;
             processor = used;

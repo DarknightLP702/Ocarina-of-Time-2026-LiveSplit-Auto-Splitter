@@ -1,0 +1,4 @@
+# Rules for a run of one dungeon: Gerudo Proving Grounds. Used when the Run Category of your splits is "Gerudo Proving Grounds" (Any%, 100% and Glitchless alike).
+# The format is explained in any.txt. The rules are those of 100.txt; if you change one, change it there too.
+# Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when Link holds the Ice Arrows up.
+icearrow | eispfeil | end | ende | finish = IceArrowsOwn:0.85~0.60

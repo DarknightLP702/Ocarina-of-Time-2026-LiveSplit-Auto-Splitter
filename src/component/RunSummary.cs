@@ -27,6 +27,8 @@ namespace OoT26
         private sealed class Note
         {
             public string Kind, Name, Time, Detail;
+            public int Entries = 1;       // more than one: entered again, the last one counts
+            public string LastEntry;
         }
 
         private readonly ILog log;
@@ -91,6 +93,15 @@ namespace OoT26
             runAttempt = attempt;
         }
 
+        // An entrance was entered again: the time of its split was moved ("@entrance" in the rule)
+        public void EnteredAgain(int split, string time)
+        {
+            Note note;
+            if (!notes.TryGetValue(split, out note) || note.Kind != Automatic) return;
+            note.Entries++;
+            note.LastEntry = time;
+        }
+
         // The note of a split that was left. Only the first of several left at once ("last") was measured
         private static Note Left(int left, int last, string name, TimeSpan? splitTime, Func<int, bool> hasRule,
             bool splitOn, SplitResult result)
@@ -139,7 +150,8 @@ namespace OoT26
             {
                 Note note = pair.Value;
                 log.Write(string.Format("  {0} \"{1}\"{2}: {3}{4}", pair.Key + 1, note.Name, note.Time, note.Kind,
-                    note.Detail == "" ? "" : ", " + note.Detail));
+                    (note.Detail == "" ? "" : ", " + note.Detail)
+                    + (note.Entries > 1 ? string.Format(", entered {0} times, the last entry{1} counts", note.Entries, note.LastEntry) : "")));
             }
             if (undone.Count > 0)
                 log.Write("  Automatic splits that were undone (too early?): " + string.Join(", ", undone.ToArray()));

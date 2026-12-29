@@ -26,9 +26,16 @@ namespace OoT26
         public string[] Cancels;         // "!": pictures that start the rule over
         public string[] OtherPictures;   // ";": pictures that split on their own
         public int OtherHits;
+        internal string Place;           // file and line, for messages
+        internal readonly List<string> Unchecked = new List<string>();   // names damaged by a mistake already said
 
         // "@start = steps": starts the timer instead of splitting
-        public bool IsStart { get { return Array.Exists(Keys, key => key.Equals("@start", StringComparison.OrdinalIgnoreCase)); } }
+        public bool IsStart { get { return Has("@start"); } }
+
+        // "... | @entrance = steps": entered again before the next split, the last entry counts (see Reentry)
+        public bool IsEntrance { get { return Has("@entrance"); } }
+
+        private bool Has(string word) { return Array.Exists(Keys, key => key.Equals(word, StringComparison.OrdinalIgnoreCase)); }
     }
 
     // The rules of one file
@@ -52,60 +59,125 @@ namespace OoT26
         public string Category { get; private set; }   // file name before "--"
         public string Route { get; private set; }      // file name after "--", "" = standard route
         public bool IsGeneral { get { return Name == GeneralName; } }
+        public bool IsOwn { get; private set; }        // read from the own folder
+        public int Problems { get; internal set; }     // mistakes found in it
         public List<Rule> Rules { get; private set; }
         public Dictionary<string, double> Thresholds { get; private set; }   // picture name -> threshold
         public Dictionary<string, double> Edges { get; private set; }        // "image:0.85~0.6": the edges must fit too, so well
         public Rule StartRule { get { return Rules.Find(rule => rule.IsStart); } }   // null = only the Start button starts
 
-        // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt
+        // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt. A file with the same
+        // name in the own folder counts instead, a new name is one more category
         public static List<RuleSet> LoadFolder(string folder, ILog log)
         {
-            var files = new List<string>();
-            string categoryFolder = Path.Combine(folder, "categories");
-            if (Directory.Exists(categoryFolder))
-            {
-                string[] categoryFiles = Directory.GetFiles(categoryFolder, "*.txt");
-                Array.Sort(categoryFiles, StringComparer.OrdinalIgnoreCase);
-                files.AddRange(categoryFiles);
-            }
+            // File name -> { file of the data folder, file of the own folder }, null = not there
+            var files = new SortedDictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (string file in CategoryFiles(folder))
+                files[Path.GetFileName(file)] = new string[] { file, null };
             string generalFile = Path.Combine(folder, GeneralName);
-            if (File.Exists(generalFile)) files.Add(generalFile);
-            else log.Write("splits.txt not found: no rules for other categories");
+            string[] general = { File.Exists(generalFile) ? generalFile : null, null };
+
+            string own = OwnFolder.Of(folder);
+            if (own != "")
+            {
+                try
+                {
+                    foreach (string file in CategoryFiles(own))
+                    {
+                        string[] pair;
+                        if (!files.TryGetValue(Path.GetFileName(file), out pair))
+                            files[Path.GetFileName(file)] = pair = new string[2];
+                        pair[1] = file;
+                    }
+                    string ownGeneral = Path.Combine(own, GeneralName);
+                    if (File.Exists(ownGeneral)) general[1] = ownGeneral;
+                }
+                catch (Exception e) { log.Write(OwnFolder.Name + " could not be read: " + e.GetType().Name); }
+            }
+            if (general[0] == null && general[1] == null) log.Write("splits.txt not found: no rules for other categories");
 
             var sets = new List<RuleSet>();
-            foreach (string file in files)
+            foreach (KeyValuePair<string, string[]> pair in files)
+                Read(sets, "categories/" + pair.Key, pair.Value, log);
+            Read(sets, GeneralName, general, log);
+            RuleCheck.Pictures(sets, folder, log);
+            return sets;
+        }
+
+        private static string[] CategoryFiles(string folder)
+        {
+            string categoryFolder = Path.Combine(folder, "categories");
+            return Directory.Exists(categoryFolder) ? Directory.GetFiles(categoryFolder, "*.txt") : new string[0];
+        }
+
+        // The own file first. One that cannot be read (held by another program) leaves the other files working
+        private static void Read(List<RuleSet> sets, string name, string[] pair, ILog log)
+        {
+            for (int i = 1; i >= 0; i--)
             {
-                string shortName = file == generalFile ? GeneralName : "categories/" + Path.GetFileName(file);
+                if (pair[i] == null) continue;
+                string shown = i == 1 ? OwnFolder.Name + "/" + name : name;
                 string[] lines;
-                try { lines = File.ReadAllLines(file); }
-                catch (Exception e)   // held by another program: the other files still work
+                try { lines = File.ReadAllLines(pair[i]); }
+                catch (Exception e)
                 {
-                    log.Write(shortName + " could not be read: " + e.GetType().Name);
+                    log.Write(shown + " could not be read: " + e.GetType().Name);
                     continue;
                 }
-                sets.Add(Parse(shortName, lines, log));
+                RuleSet set = Parse(name, shown, lines, log);
+                set.IsOwn = i == 1;
+                sets.Add(set);
+                return;
             }
-            return sets;
         }
 
         // Format: words from the split name = steps (picture names or "black")
         public static RuleSet Parse(string name, IEnumerable<string> lines, ILog log)
         {
+            return Parse(name, name, lines, log);
+        }
+
+        // "shown": the file name in messages
+        private static RuleSet Parse(string name, string shown, IEnumerable<string> lines, ILog log)
+        {
             var set = new RuleSet(name);
+            var counting = new CountingLog(log);
             int lineNumber = 0;
             foreach (string ruleLine in lines)
             {
                 lineNumber++;
                 string line = ruleLine.Trim();
                 if (line == "" || line.StartsWith("#")) continue;
+                string place = shown + " line " + lineNumber;
                 int eq = line.IndexOf('=');
                 if (eq <= 0)
                 {
-                    log.Write(name + " line " + lineNumber + " ignored: expected words = steps");
+                    counting.Write(place + " ignored: expected words = steps (put = between the words of the split name and the steps)");
                     continue;
                 }
-                set.Rules.Add(set.ParseRule(line.Substring(0, eq), line.Substring(eq + 1), name + " line " + lineNumber, log));
+                string left = line.Substring(0, eq), right = line.Substring(eq + 1);
+                RuleCheck.Words(left, place, counting);
+                MatchCollection commas = RuleCheck.DecimalComma.Matches(right);
+                foreach (Match comma in commas)
+                    counting.Write(place + ": \"" + comma.Groups[1].Value.Substring(1).Trim() + "," + comma.Groups[2].Value
+                        + "\" has a decimal comma, write " + comma.Groups[1].Value.Substring(1).Trim() + "." + comma.Groups[2].Value);
+                if (commas.Count == 0)
+                {
+                    Rule rule = set.ParseRule(left, right, place, counting);
+                    rule.Place = place;
+                    set.Rules.Add(rule);
+                }
+                else
+                {
+                    // The rule stays as it is read; other mistakes are looked for with points instead of the commas
+                    new RuleSet(name).ParseRule(left, RuleCheck.DecimalComma.Replace(right, "$1.$2"), place, counting);
+                    Rule rule = set.ParseRule(left, right, place, new CountingLog(null));
+                    rule.Place = place;
+                    foreach (Match comma in commas) rule.Unchecked.Add(comma.Groups[2].Value);   // the cut off digits
+                    set.Rules.Add(rule);
+                }
             }
+            set.Problems = counting.Count;
             return set;
         }
 
@@ -127,10 +199,19 @@ namespace OoT26
             var otherWay = new List<string>();
             rule.OtherHits = 2;
             int semicolon = right.IndexOf(';');
+            if (semicolon >= 0 && right.Substring(semicolon + 1).Trim() == "")
+                log.Write(place + ": nothing after ;, remove it or write a picture there");
             if (semicolon >= 0)
             {
                 string otherText = right.Substring(semicolon + 1);
                 right = right.Substring(0, semicolon);
+                if (RuleCheck.BadStar(otherText))
+                {
+                    log.Write(place + ": * needs one whole number from 1 to 9 after ;, for example name*3");
+                    // The names with what is left of the wrong *: not looked for, the mistake is said
+                    rule.Unchecked.AddRange(Array.ConvertAll(Regex.Replace(otherText.ToLowerInvariant(), @"\*\s*[1-9]", "").Split('/'),
+                        part => part.Split(':')[0].Trim()));
+                }
                 Match hits = Regex.Match(otherText, @"\*\s*([1-9])");
                 if (hits.Success)
                 {
@@ -140,7 +221,7 @@ namespace OoT26
                 foreach (string part in otherText.Split('/'))
                 {
                     double threshold;
-                    string token = OldName(ReadThreshold(part.Trim().ToLowerInvariant(), 0.85, "0.85", place, log, out threshold));
+                    string token = OldName(ReadOtherPicture(part.Trim().ToLowerInvariant(), place, log, out threshold));
                     if (token == "") continue;
                     otherWay.Add(token);
                     Thresholds[token] = threshold;
@@ -154,7 +235,8 @@ namespace OoT26
             for (int c = 1; c < parts.Length; c++)
             {
                 double threshold;
-                string token = ReadThreshold(parts[c].Trim().ToLowerInvariant(), 0.85, "0.85", place, log, out threshold);
+                string token = ReadOtherPicture(parts[c].Trim().ToLowerInvariant(), place, log, out threshold);
+                if (parts[c].Trim() == "") log.Write(place + ": nothing after !, remove it or write a picture there");
                 if (token == "") continue;
                 cancels.Add(token);
                 Thresholds[token] = threshold;
@@ -164,13 +246,24 @@ namespace OoT26
             string[] stepTexts = parts[0].Split(',');
             rule.Steps = new Step[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
-                rule.Steps[n] = ParseStep(stepTexts[n], n, place, log);
+                rule.Steps[n] = ParseStep(stepTexts[n], n, n == stepTexts.Length - 1, place, log, rule.Unchecked);
             return rule;
         }
 
-        private Step ParseStep(string stepText, int number, string place, ILog log)
+        // A picture after "!" or ";": words work only as steps
+        private string ReadOtherPicture(string token, string place, ILog log, out double threshold)
+        {
+            string word = token.Split(':')[0].Trim();
+            bool isWord = IsBuiltIn(word) || word == "warpblue";
+            if (isWord) log.Write(place + ": \"" + word + "\" only works as a step, not after ! or ;");
+            return ReadThreshold(token, 0.85, "0.85", place, isWord ? new CountingLog(null) : log, out threshold);
+        }
+
+        private Step ParseStep(string stepText, int number, bool last, string place, ILog log, List<string> damaged)
         {
             var step = new Step();
+            bool bad = RuleCheck.BadStar(stepText);
+            if (bad) log.Write(place + ": * needs one whole number from 1 to 9 after it, for example name*3");
             // "step*1": one matching check is enough, "step*3": three in a row are needed (default: two)
             Match hit = Regex.Match(stepText, @"\*\s*([1-9])");
             if (hit.Success)
@@ -180,6 +273,12 @@ namespace OoT26
             }
             // "step>1.5": seen without a break for at least 1.5 seconds (a short fade does not count)
             Match hold = Regex.Match(stepText, @">\s*([0-9]+(\.[0-9]+)?)");
+            Match after = Regex.Match(stepText, @">([^<+]*)");
+            if (hold.Success && !Regex.IsMatch(after.Groups[1].Value.Trim(), @"^[0-9]+(\.[0-9]+)?$"))
+            {
+                log.Write(place + ": minimum time needs only seconds after >, for example black>1.5");
+                bad = true;
+            }
             if (hold.Success)
             {
                 step.HoldSeconds = double.Parse(hold.Groups[1].Value, CultureInfo.InvariantCulture);
@@ -187,7 +286,8 @@ namespace OoT26
             }
             else if (stepText.Contains(">"))
             {
-                log.Write(place + ": minimum time needs seconds after >, ignored");
+                log.Write(place + ": minimum time needs seconds after >, ignored (write for example black>1.5)");
+                bad = true;
                 stepText = stepText.Replace(">", "");
             }
             // "step+0.3": the split comes 0.3 seconds after the picture was seen for the first time, also when it is gone by then
@@ -196,6 +296,12 @@ namespace OoT26
             {
                 step.DelaySeconds = double.Parse(delay.Groups[1].Value, CultureInfo.InvariantCulture);
                 stepText = stepText.Remove(delay.Index, delay.Length);
+                if (!last) log.Write(place + ": + and seconds only work in the last step, ignored");
+            }
+            else if (stepText.Contains("+"))
+            {
+                log.Write(place + ": a delay needs seconds after +, for example name+0.3");
+                bad = true;
             }
             // "step<20": within 20 seconds after the step before it
             int less = stepText.IndexOf('<');
@@ -205,7 +311,7 @@ namespace OoT26
                 if (number > 0 && int.TryParse(stepText.Substring(less + 1).Trim(), out seconds) && seconds > 0)
                     step.LimitSeconds = seconds;
                 else
-                    log.Write(place + ": time limit needs whole seconds above 0 and a step before it, ignored");
+                    log.Write(place + ": time limit needs whole seconds above 0 and a step before it, ignored (write for example black<20, not in the first step)");
                 stepText = stepText.Substring(0, less);
             }
             string[] alts = stepText.Split('/');
@@ -218,14 +324,19 @@ namespace OoT26
                     alts[m] = alts[m].Trim().ToLowerInvariant();
                     int needs;
                     if (int.TryParse(alts[m].Substring(9), out needs) && needs >= 1 && needs <= 255) continue;
-                    log.Write(place + ": warpblue needs a whole number from 1 to 255, using 55");
+                    log.Write(place + ": warpblue needs a whole number from 1 to 255, using 55 (write for example warpblue:20)");
                     alts[m] = "warpblue";
                     continue;
                 }
-                string token = OldName(ReadThreshold(alts[m].Trim().ToLowerInvariant(), 0.80, "0.80", place, log, out threshold));
+                string written = alts[m].Trim().ToLowerInvariant();
+                string token = OldName(ReadThreshold(written, 0.80, "0.80", place, log, out threshold));
                 alts[m] = token;
                 if (token == "")
-                    log.Write(place + ": empty step, this rule cannot finish");
+                    log.Write(place + (alts.Length == 1
+                        ? ": empty step, this rule cannot finish (remove the extra comma, or write a picture or word there)"
+                        : ": nothing next to a /, remove the extra /"));
+                else if (IsBuiltIn(token) && written != token)
+                    log.Write(place + ": \"" + token + "\" is a word, not a picture: a threshold has no effect, remove it");
                 else if (!IsBuiltIn(token))
                 {
                     if (Thresholds.ContainsKey(token) && Thresholds[token] != threshold)
@@ -234,6 +345,7 @@ namespace OoT26
                 }
             }
             step.Alternatives = alts;
+            if (bad) damaged.AddRange(alts);
             return step;
         }
 
@@ -269,7 +381,8 @@ namespace OoT26
                 && parsed > 0 && parsed <= 1)
                 threshold = parsed;
             else
-                log.Write(place + ": threshold must be between 0 and 1, using " + fallbackText);
+                log.Write(place + ": threshold must be between 0 and 1, using " + fallbackText
+                    + " (write for example " + token.Substring(0, colon) + ":0.9)");
             return token.Substring(0, colon);
         }
 
@@ -287,10 +400,11 @@ namespace OoT26
         }
 
         // Words that are not pictures
-        private static bool IsBuiltIn(string token)
+        internal static readonly string[] Words = { "black", "fullblack", "white", "blue", "warpblue", "warm", "death" };
+
+        internal static bool IsBuiltIn(string token)
         {
-            return token == "black" || token == "fullblack" || token == "white" || token == "blue"
-                || token == "warpblue" || token == "warm" || token == "death";
+            return Array.IndexOf(Words, token) >= 0;
         }
     }
 }

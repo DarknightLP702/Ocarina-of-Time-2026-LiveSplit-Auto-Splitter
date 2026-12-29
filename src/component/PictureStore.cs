@@ -60,6 +60,8 @@ namespace OoT26
         private readonly Dictionary<string, List<Entry>> pictures =
             new Dictionary<string, List<Entry>>(StringComparer.OrdinalIgnoreCase);
         private readonly string folder;
+        private readonly string ownFolder;   // "" = none
+        private readonly List<string> ownPictures = new List<string>();
         private readonly ILog log;
         private readonly HashSet<string> missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -67,6 +69,8 @@ namespace OoT26
         {
             this.folder = folder;
             this.log = log;
+            string own = OwnFolder.Of(folder);
+            ownFolder = own != "" && Directory.Exists(own) ? own : "";
             Language = "";
 
             List<LanguageFolder> languages = FindLanguages();
@@ -85,6 +89,7 @@ namespace OoT26
         public int Count { get { return pictures.Count; } }
         public string Language { get; private set; }   // last recognised game language, "" = none yet
         public int MissingCount { get { return missing.Count; } }   // pictures not found, each counted once (setup check)
+        public IList<string> OwnPictures { get { return ownPictures; } }   // taken from the own folder, "en/start"
 
         // The files of a picture in all languages, the main one first: { language, file }
         public List<KeyValuePair<string, string>> Files(string name)
@@ -173,13 +178,24 @@ namespace OoT26
         {
             var found = new List<LanguageFolder>();
             if (!Directory.Exists(folder)) return found;
-            string[] paths = Directory.GetDirectories(folder);
-            Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
+            var paths = new List<string>();   // names of the folders
+            foreach (string path in Directory.GetDirectories(folder)) paths.Add(Path.GetFileName(path));
+            try
+            {
+                if (ownFolder != "")
+                    foreach (string path in Directory.GetDirectories(ownFolder))
+                    {
+                        string own = Path.GetFileName(path);
+                        if (!paths.Exists(have => have.Equals(own, StringComparison.OrdinalIgnoreCase))) paths.Add(own);
+                    }
+            }
+            catch (Exception e) { log.Write(OwnFolder.Name + " could not be read: " + e.GetType().Name); }
+            paths.Sort(StringComparer.OrdinalIgnoreCase);
             int front = 0;
             foreach (string first in new string[] { "en", "de", null })
-                foreach (string path in paths)
+                foreach (string name in paths)
                 {
-                    string name = Path.GetFileName(path), main = name.Split('-', '_')[0], language;
+                    string main = name.Split('-', '_')[0], language;
                     bool isFirst = name.Equals("en", StringComparison.OrdinalIgnoreCase)
                         || name.Equals("de", StringComparison.OrdinalIgnoreCase);
                     if (first == null ? isFirst : !name.Equals(first, StringComparison.OrdinalIgnoreCase)) continue;
@@ -192,11 +208,19 @@ namespace OoT26
 
         private void Load(string name, List<LanguageFolder> languages, List<string> fromLanguages)
         {
+            // A wrong rule line can give a name no file can have: missing, the others still load
+            if (name.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+            {
+                missing.Add(name);
+                log.Write("Missing image: " + name + ".png");
+                return;
+            }
             bool text = IsTextPicture(name);
             var entries = new List<Entry>();
             if (!text) Add(entries, name, "");
             // Before 2.9.0 the German pictures were next to the language folders: used where de\ has none
-            bool oldGerman = text && !File.Exists(Path.Combine(folder, "de", name + ".png"));
+            bool oldGerman = text && !File.Exists(Path.Combine(folder, "de", name + ".png"))
+                && !(ownFolder != "" && File.Exists(Path.Combine(ownFolder, "de", name + ".png")));
             bool englishFirst = languages.Count > 0 && languages[0].Folder.Equals("en", StringComparison.OrdinalIgnoreCase);
             if (oldGerman && !englishFirst && Add(entries, name, "German")) fromLanguages.Add(name);
             for (int i = 0; i < languages.Count; i++)
@@ -213,15 +237,26 @@ namespace OoT26
             }
         }
 
+        // The picture of the own folder, else the one of the data folder
         private bool Add(List<Entry> entries, string name, string language)
         {
-            string file = Path.Combine(folder, name + ".png");
+            if (ownFolder != "" && AddFile(entries, ownFolder, name, language, OwnFolder.Name + "/"))
+            {
+                ownPictures.Add(name.Replace('\\', '/'));
+                return true;
+            }
+            return AddFile(entries, folder, name, language, "");
+        }
+
+        private bool AddFile(List<Entry> entries, string from, string name, string language, string shown)
+        {
+            string file = Path.Combine(from, name + ".png");
             if (!File.Exists(file)) return false;
             // One bad picture must not stop everything, only its own splits
             try { entries.Add(new Entry { Language = language, Picture = SmallPicture.FromFile(file), File = file }); }
             catch (Exception e)
             {
-                log.Write("Image could not be read: " + name + ".png (" + e.GetType().Name + ")");
+                log.Write("Image could not be read: " + shown + name + ".png (" + e.GetType().Name + ")");
                 return false;
             }
             return true;

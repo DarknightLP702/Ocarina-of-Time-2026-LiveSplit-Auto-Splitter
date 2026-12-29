@@ -8,7 +8,7 @@ using System.IO;
 namespace OoT26
 {
     // Copies pictures, rules and region.txt to oot26_backup\v<version> next to the data folder, so extracting a newer
-    // release over it does not lose own files. An earlier copy that differs is kept as *.old
+    // release over it does not lose own files. The own folder is copied into oot26_own there. An earlier copy that differs is kept as *.old
     public static class Backup
     {
         public static void Make(string dataFolder, string version, ILog log)
@@ -19,9 +19,25 @@ namespace OoT26
                 int copied = 0;
                 foreach (string file in FindFiles(dataFolder))
                     if (Copy(Path.Combine(dataFolder, file), Path.Combine(target, file))) copied++;
+                copied += CopyOwn(dataFolder, Path.Combine(target, OwnFolder.Name), log);
                 log.Write("Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated");
             }
             catch (Exception e) { log.Write("Backup failed: " + e.GetType().Name); }   // the detection works without it
+        }
+
+        // A problem with the own folder leaves the rest of the backup as it is
+        private static int CopyOwn(string dataFolder, string target, ILog log)
+        {
+            int copied = 0;
+            try
+            {
+                string own = OwnFolder.Of(dataFolder);
+                if (own == "" || !Directory.Exists(own)) return 0;
+                foreach (string file in FindFiles(own))
+                    if (Copy(Path.Combine(own, file), Path.Combine(target, file))) copied++;
+            }
+            catch (Exception e) { log.Write("Backup of " + OwnFolder.Name + " failed: " + e.GetType().Name); }
+            return copied;
         }
 
         // The split files next to the data folder: LiveSplit saves times into them, and the next ZIP replaces them. Called often

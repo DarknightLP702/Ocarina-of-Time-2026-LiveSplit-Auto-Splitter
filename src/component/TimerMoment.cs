@@ -24,6 +24,19 @@ namespace OoT26
             return ago;
         }
 
+        // The split before the current one happened again, "ago" is how long that is over: its time moves there. null = not changed
+        public static TimeSpan? MoveLastSplit(LiveSplitState state, TimeSpan ago)
+        {
+            if (state.CurrentPhase != TimerPhase.Running || state.CurrentSplitIndex < 1) return null;
+            ISegment segment = state.Run[state.CurrentSplitIndex - 1];
+            Time now = state.CurrentTime, old = segment.SplitTime;
+            if (ago < TimeSpan.Zero) ago = TimeSpan.Zero;
+            // Skipped, or already later than that
+            if (ago > Longest || now.RealTime == null || old.RealTime == null || now.RealTime.Value - ago <= old.RealTime.Value) return null;
+            segment.SplitTime = new Time(now.RealTime - ago, now.GameTime == null || old.GameTime == null ? old.GameTime : now.GameTime - ago);
+            return segment.SplitTime.RealTime;
+        }
+
         public static TimeSpan Split(LiveSplitState state, TimerModel model, TimeSpan ago)
         {
             TimeSpan? now = state.CurrentTime.RealTime;

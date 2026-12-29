@@ -45,6 +45,9 @@ namespace OoT26
         // A device is wanted but does not work, and the area is still the example: it rarely shows the game
         public bool ExampleUsed { get; private set; }
 
+        // What to do about the connection of the capture card, null = nothing
+        public string ConnectionPoint { get { return device.Point; } }
+
         // Check region.txt once and explain problems in the log
         private void CheckRegion()
         {

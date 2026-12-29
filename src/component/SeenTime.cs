@@ -30,6 +30,9 @@ namespace OoT26
         // Every frame of the card is looked at, not ten pictures a second
         public bool EveryFrame { get; set; }
 
+        // Without that: milliseconds between two checks
+        public double Interval { get; set; }
+
         // The pictures that are watched, null = none
         public string[] Names { get { return watched; } }
 
@@ -80,7 +83,7 @@ namespace OoT26
             }
             watched = null;
             log.Write(string.Format("{0}: the picture was seen for {1} ({2} {3}), highest {4:0.00}, needs {5:0.00}", name,
-                tooLong ? "10 s or longer" : string.Format(EveryFrame ? "about {0:0.00} s" : "about {0:0.0} s", (last - since).TotalSeconds + (EveryFrame ? 0.017 : 0.1)), checks,
+                tooLong ? "10 s or longer" : string.Format(EveryFrame ? "about {0:0.00} s" : "about {0:0.0} s", (last - since).TotalSeconds + (EveryFrame ? 0.017 : Interval / 1000)), checks,
                 (EveryFrame ? "frame" : "check") + (checks == 1 ? "" : "s"), high, needs));
         }
     }

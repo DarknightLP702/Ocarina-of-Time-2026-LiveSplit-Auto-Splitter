@@ -4,5 +4,12 @@
 @start = black, EnterCastleOwn:0.85 / EnterCastleOwn2:0.85<10
 goldengauntlets | goldgauntlet | goldgauntlets | gauntlet | -silver | -silber = GoldenGauntlets:0.85
 trials | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo = GanonDoor:0.75, black<30
-ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60*2
+# Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
+# wherever the game puts you in the tower. 0.89 with edges of 0.94 in four other runs. Loaded again before the next split: the last time counts
+trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10
+# Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
+entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
+# Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
+tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30
+ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2

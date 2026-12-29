@@ -82,7 +82,7 @@ Not tested on Windows with OBS yet. If the preview stays black, use an area of t
 
 ## Game language
 Only a few pictures contain game text: `start.png` (Start button), `GameOver.png`, `GraveyardBanner.png` (area name before
-the Shadow Temple, also `GraveyardBannerBig.png` for the big frame of the first visit), `FireTempleBannerBig.png` (area name of the Fire Temple, English and German only) and `TitleConfirm.png` (back to the title screen). Item pictures have no text and work in every language.
+the Shadow Temple, also `GraveyardBannerBig.png` for the big frame of the first visit), `FireTempleBannerBig.png` (area name of the Fire Temple; English and German, not needed in other languages) and `TitleConfirm.png` (back to the title screen). Item pictures have no text and work in every language.
 
 English is the main language, in `oot26_images/en`. German is the folder `de`. Every language folder in `oot26_images` is compared
 together with it and the best picture counts, so the language is recognised automatically (the log says which one). Folder names:
@@ -99,6 +99,19 @@ is a good source) and keep the file name. The size does not matter.
 
 For the Start button, `_start_area.png` is saved next to `_current.png` while the preview is on. With the save prompt
 open and Start highlighted, it shows your button: copy it over `start.png` if your button looks different.
+
+## Own folder
+Component only, since 3.2; the script does not read it. Make a folder `oot26_own` next to `oot26_images`. It is never in the ZIP, so an update does not
+replace it.
+
+| In `oot26_own` | Effect |
+|---|---|
+| `Name.png`, `en/Name.png`, `de/Name.png`, ... | used instead of the picture with the same name **in the same folder** of `oot26_images`; a new name is added |
+| `categories/any.txt` | replaces the whole file with the same name (a copy with your changes); a new name is one more category |
+| `splits.txt` | replaces `splits.txt` |
+
+Pictures with text belong in their language folder, for example `oot26_own/en/start.png`. A file you replace stays yours: changes of later
+releases to it do not reach you. The log line `Own folder` lists what is used. LiveSplit reads the folder when it loads the autosplitter.
 
 ## Updating
 **Before the first update:** do you play with a split file straight from the `splits/` folder? LiveSplit saves your times into that file, and the
@@ -131,7 +144,8 @@ You do not know where the old folder is? Settings page > **More** > **Open this 
 | `region.txt` (capture card, area or window) | stays. Since 3.1.0 it is no longer in the ZIP; a new folder gets one at the first start |
 | Settings and layout | stay, LiveSplit saves them itself |
 | Your splits and times | stay if they are in a folder of your own. Files in `splits/` with the same name are **replaced** |
-| Rule files and pictures you changed | are **replaced**. The old ones are in `oot26_backup/v<old version>`, copy yours back. Pictures and rule files with a name of your own stay |
+| Rule files and pictures you changed in `oot26_images` | are **replaced**. The old ones are in `oot26_backup/v<old version>`, copy yours back. Pictures and rule files with a name of your own stay |
+| [`oot26_own`](#own-folder) (component) | stays, and is in the backup too |
 | Logs and backups | stay |
 
 The backup is made every time LiveSplit loads the autosplitter. `region.txt` is in it too, and since 3.1.0 the files in `splits/` with the times you saved
@@ -162,11 +176,12 @@ Most people never have to change anything here. The first column is the name in 
 | Reset after a finished run | Reset the timer 10 seconds after a finished run | off | Keeps new best times without asking. |
 | Look harder for the Start button | Look for the Start button in a wider area | off | If the timer does not start: for captures that crop, shift or shrink the picture. |
 | Write more into the log | Debug mode | off | Logs the start button, Game Over and brightness values every second. For problem reports. |
+| Report a problem (button) | - | - | Makes one ZIP with the log and your settings files, see [Reporting a problem](troubleshooting.md#reporting-a-problem). Nothing is sent. |
 | Save a test picture | Save preview image | off | Saves `_current.png` (what the autosplitter sees). Only for the setup. |
 | All of LiveSplit in this look | - | on | Wood for the windows and menus of LiveSplit. |
 | Timer in this look too | - | off | Wood behind the splits. A layout with an own background picture, video or strong colour (green screen) keeps it. |
 | Folder with the pictures and rules | - | next to the DLL | Your `oot26_images` folder. |
-| - | Check the pictures in an own thread | on | The component always does that. |
+| - | Check the pictures in an own thread | on | Leave it on: 20 checks a second instead of 10, and splits get the exact time. The component always does that. |
 
 ## The look
 The component dresses LiveSplit in wood and brass. There are two switches for it on the page **More** of the settings:
@@ -181,12 +196,12 @@ The colours and backgrounds in your layout are not changed. Switch both off and 
 
 ## Script or component
 The component above is the main version. The older **script** (`oot26_autosplitter.asl`) is still there. Both use the
-same pictures and rules and split at the same moments, so neither of them splits better. **Use only one of them**, two
+same pictures and rules. With window or screen capture both split alike; with a capture card the component looks at every picture (60 a second) and is
+more exact. **Use only one of them**, two
 would split everything twice.
 
 Take the script if you do not want to copy a DLL into the LiveSplit folder, or if you want the version that has already
-been played in whole runs. The component is new in 3.0.0: in the game it was tested up to the Shadow Temple (Any%,
-the first 8 splits), a whole run is still missing.
+been played in whole runs of more categories. The component is new in 3.0.0; one whole run was played with it so far (Glitchless Any%, 3.2.0-rc.1).
 
 | | Component (`LiveSplit.OoT26.dll`) | Script (`oot26_autosplitter.asl`) |
 |---|---|---|
@@ -195,10 +210,11 @@ the first 8 splits), a whole run is still missing.
 | Update ([how](#updating)) | extract the new ZIP and start LiveSplit twice | extract the new ZIP |
 | Settings | own page with the live game picture and what it is doing | list of check boxes |
 | Checking the picture | live on the settings page | through a saved preview file |
+| Pictures looked at | capture card: every one (60 a second); window or screen: up to 20 a second | up to 20 a second |
 | Reads the capture card | built in | with `oot26_capture.dll` next to it (in the ZIP) |
 | New look for LiveSplit | yes | no |
 | Log | `oot26_logs/component-log.txt` | `oot26_logs/log.txt` |
-| Whole runs played with it | not yet | yes, see [Categories](../README.md#categories) |
+| Whole runs played with it | yes (Glitchless Any%) | yes, see [Categories](../README.md#categories) |
 
 **Setting up the script:** right-click LiveSplit > **Edit Layout** > **+** > Control > **Scriptable Auto Splitter**. Open
 its settings, pick `oot26_autosplitter.asl` and keep **Start**, **Split** and **Reset** ticked. To check the picture,
@@ -218,6 +234,7 @@ the same; only the settings are set again.
 | `oot26_images/region.txt` | your capture card, screen area or window. Not in the ZIP, made at the first start |
 | `oot26_images/categories/` | the split rules of each category |
 | `oot26_images/en`, `de`, ... | pictures with text, one folder per language |
+| `oot26_own/` | your own pictures and rules, if you make it (component) |
 | `oot26_backup/` | copies of your pictures, settings and split files, one folder per version you loaded |
 | `splits/` | ready-made LiveSplit split files. Save the one you play with in a folder of your own, updates replace them |
 | `docs/` | help pages |

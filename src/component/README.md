@@ -9,6 +9,7 @@ project. Not yet played in a whole run.
 ## Files
 
 - `Rules.cs`: rule files (parser and model)
+- `RuleCheck.cs`: messages about mistakes in rule files; `OwnFolder.cs`: the folder `oot26_own`
 - `SplitNames.cs`: split names, rule words, typos, category words
 - `RuleChooser.cs`: category and route, rule of every split
 - `SmallPicture.cs`: a picture in 64x36 and the comparison of two of them
@@ -16,15 +17,20 @@ project. Not yet played in a whole run.
 - `PictureStore.cs`: reference pictures of all languages, how well they fit a frame, recognised game language
 - `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
 - `BlackLevel.cs`: how dark a black screen gets on this capture
+- `Reentry.cs`: entrances (`@entrance` in the rule): entered again before the next split, the last entry counts
 - `DeathGuard.cs`: Game Over protection
 - `StartButton.cs`: sees when A is pressed on the Start button: its inside lights up (all languages, shifted captures)
 - `ButtonSearch.cs`: the wider search for a button that is shifted, smaller or larger
 - `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to start, restart or split
 - `RegionFile.cs`, `Capture.cs`: `region.txt` and the picture from what it names
 - `WindowCapture.cs`, `DeviceCapture.cs`: picture of a window, of a capture card or of the OBS Virtual Camera
+- `Connection.cs`: how the opened capture card is connected (PCIe link, or USB port type and speed), for one line in the log
+  and a point on the settings page when a USB 3 card runs only with USB 2. Only asks Windows, in a thread of its own
+- `Report.cs`: the ZIP of "Report a problem" (logs, `region.txt`, rule file, test picture only when asked for). Paths and
+  the Windows user name are taken out of the texts, nothing is sent
 - `Checker.cs`: the check thread: follows the timer, captures, checks, asks for timer actions
 - `RunSummary.cs`, `SetupCheck.cs`, `Performance.cs`: run summary, setup check, times and lags for the log
-- `Backup.cs`: copies pictures, rules and `region.txt` to `oot26_backup` next to the data folder at every start
+- `Backup.cs`: copies pictures, rules, `region.txt` and the own folder to `oot26_backup` next to the data folder at every start
 - `SelfUpdate.cs`: installs a newer DLL that lies next to the data folder. Only a higher version or a later build of the
   same version, only from that place, never during a run
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself

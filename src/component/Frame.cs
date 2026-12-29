@@ -23,7 +23,7 @@ namespace OoT26
         {
             this.shot = shot;
             parts = new Dictionary<Rectangle, SmallPicture>();
-            Whole = SmallPicture.From(shot);
+            Whole = SmallPicture.FromPart(shot, new Rectangle(Point.Empty, shot.Size));
         }
 
         // A frame of the capture card, already shrunk. Only the parts in "parts" can be asked for
@@ -50,8 +50,7 @@ namespace OoT26
             if (parts.TryGetValue(measured, out small) || shot == null) return small;
             Rectangle area = Scale(measured, shot.Width, shot.Height);
             if (area.Right <= shot.Width && area.Bottom <= shot.Height)
-                using (Bitmap cut = shot.Clone(area, PixelFormat.Format24bppRgb))
-                    small = SmallPicture.From(cut);
+                small = SmallPicture.FromPart(shot, area);
             parts[measured] = small;
             return small;
         }

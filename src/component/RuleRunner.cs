@@ -61,6 +61,7 @@ namespace OoT26
             this.death = death;
             this.log = log;
             seen = new SeenTime(pictures, log);
+            Interval = 100;
             Clear();
         }
 
@@ -75,6 +76,7 @@ namespace OoT26
         public double MostSeen { get; private set; }   // every frame: the longest time it was seen without a break, in milliseconds
         public double NeededSeen { get; private set; } // and how long it needs, 0 = ten checks a second
 
+        public bool ByOtherWay { get; private set; }     // by a picture after ";"
         public DateTime MatchedAt { get; private set; }  // when the thing that triggered the split was seen for the first time
 
         // Every frame of the card is checked, not ten pictures a second. To be set before the first check
@@ -84,6 +86,14 @@ namespace OoT26
             set { everyFrame = seen.EveryFrame = black.EveryFrame = value; }
         }
         private bool everyFrame;
+
+        // Without that: milliseconds between two checks, 50 to 100
+        public double Interval
+        {
+            get { return interval; }
+            set { interval = seen.Interval = value; }
+        }
+        private double interval;
 
         // All pictures the current rule looks at
         public IEnumerable<string> Names
@@ -177,7 +187,7 @@ namespace OoT26
             Note(reading, current, now);
 
             Step of = rule.Steps[current];
-            bool advance = (everyFrame ? reading.Matched && Enough(of.QuickHits == 0 && IsScreen(of) ? 3 : of.QuickHits, hits, matchSince, now) : hits >= NeededHits)
+            bool advance = (everyFrame ? reading.Matched && Enough(of.QuickHits == 0 && IsScreen(of) ? 3 : of.QuickHits, hits, matchSince, now) : InRow(hits, matchSince, now) >= NeededHits)
                 && (of.HoldSeconds <= 0 || (now - matchSince).TotalSeconds >= of.HoldSeconds);
             bool fire = false, wait = false;
             if (advance)
@@ -187,6 +197,7 @@ namespace OoT26
                 if (current + 1 >= rule.Steps.Length)
                 {
                     fire = true;
+                    ByOtherWay = false;
                     MatchedAt = matchSince.AddSeconds(of.DelaySeconds);
                     FiredText = string.Format("{0} {1:0.00}{2}", reading.Kind == Kind.Blue ? "blue"
                         : reading.Kind == Kind.Brightness ? "brightness" : reading.Needs > 0 ? "similarity" : "value",
@@ -219,10 +230,16 @@ namespace OoT26
             return fire || other;
         }
 
-        // Ten checks a second: the check that is closest to the moment. What is seen "for the first time" is already half a check late there
+        // Matching checks in a row, as if there were ten a second: more checks do not make a picture count sooner
+        private static int InRow(int hits, DateTime since, DateTime now)
+        {
+            return hits == 0 ? 0 : Math.Min(hits, 1 + (int)((now - since).TotalMilliseconds / 95));
+        }
+
+        // Not every frame: the check that is closest to the moment. What is seen "for the first time" is already half a check late there
         private bool IsDue(DateTime now)
         {
-            return now >= (everyFrame ? due : due.AddMilliseconds(-100));
+            return now >= (everyFrame ? due : due.AddMilliseconds(-interval));
         }
 
         private static bool IsScreen(Step of)
@@ -279,7 +296,7 @@ namespace OoT26
                 RangeText = text;
                 Low = High = reading.Value;
                 Needs = reading.Needs;
-                MostHits = hits;
+                MostHits = InRow(hits, matchSince, now);
                 NeededHits = rule.Steps[current].QuickHits == 0 ? 2 : rule.Steps[current].QuickHits;
                 Step of = rule.Steps[current];
                 MostSeen = lasts;
@@ -289,7 +306,7 @@ namespace OoT26
             if (reading.Value > High) Needs = reading.Needs;
             Low = Math.Min(Low, reading.Value);
             High = Math.Max(High, reading.Value);
-            MostHits = Math.Max(MostHits, hits);
+            MostHits = Math.Max(MostHits, InRow(hits, matchSince, now));
             MostSeen = Math.Max(MostSeen, lasts);
         }
 
@@ -366,7 +383,8 @@ namespace OoT26
             }
             otherHigh = Math.Max(otherHigh, best);
             otherHits++;
-            if (everyFrame ? !Enough(rule.OtherHits, otherHits, otherSince, now) : otherHits < rule.OtherHits) return false;
+            if (everyFrame ? !Enough(rule.OtherHits, otherHits, otherSince, now) : InRow(otherHits, otherSince, now) < rule.OtherHits) return false;
+            ByOtherWay = true;
             MatchedAt = otherSince;
             seen.Begin(Name, rule.OtherPictures, thresholds, edges, otherSince, now, otherHits, otherHigh, needs);
             otherHits = 0;

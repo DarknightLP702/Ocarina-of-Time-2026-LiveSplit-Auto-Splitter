@@ -41,6 +41,17 @@ namespace OoT26
             }
         }
 
+        // A part of a captured picture, more than twice as fast as From (see Shrink)
+        public static unsafe SmallPicture FromPart(Bitmap shot, Rectangle part)
+        {
+            byte[] small;
+            BitmapData data = shot.LockBits(new Rectangle(Point.Empty, shot.Size), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+            try { small = Shrink.Make((byte*)data.Scan0, shot.Width, shot.Height, RawFormat.Bgr24, part.X, part.Y, part.Width, part.Height); }
+            finally { shot.UnlockBits(data); }
+            if (small != null) return new SmallPicture(small);
+            using (Bitmap cut = shot.Clone(part, PixelFormat.Format24bppRgb)) return From(cut);
+        }
+
         // Made by Shrink from a raw picture of the capture card
         public static SmallPicture FromShrunk(byte[] bytes)
         {

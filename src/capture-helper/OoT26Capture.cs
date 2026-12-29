@@ -53,6 +53,9 @@ namespace OoT26
         {
             return ToPicture((byte*)buffer, length, area);
         }
+
+        /// <summary>The DirectShow name of the device with its path, "" = not known. Never for the log.</summary>
+        public string DevicePath { get; private set; }
 #endif
 
         /// <summary>For the log: size and format of the picture.</summary>
@@ -419,6 +422,15 @@ namespace OoT26
                 if (found == null)
                     throw new InvalidOperationException("no video device with this name. Found: " + string.Join(", ", names.ToArray()));
                 Name = foundName;
+#if OOT26_COMPONENT
+                try
+                {
+                    string path;
+                    found.GetDisplayName(null, null, out path);
+                    DevicePath = path;
+                }
+                catch (Exception) { }   // the connection is then looked up by the name
+#endif
                 virtualCamera = IsVirtualCamera(foundName);
                 if (virtualCamera && VirtualCameraState() == 0)
                     throw new InvalidOperationException("the virtual camera is not started in OBS (Start Virtual Camera)");

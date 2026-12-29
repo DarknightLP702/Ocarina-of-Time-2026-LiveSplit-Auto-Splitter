@@ -21,6 +21,9 @@ namespace OoT26
         private string written = "";                 // result as last written to the log
         private DateTime pictureAt = DateTime.MinValue;   // last picture of the capture
         private DateTime flatSince = DateTime.MinValue;   // the picture has only one colour since
+        private SmallPicture still;                  // the picture that is compared with, null = none
+        private DateTime stillSince;
+        private bool stillWritten;
 
         public SetupCheck(ILog log)
         {
@@ -29,6 +32,7 @@ namespace OoT26
 
         public string[] Points { get; private set; }     // of the last result, null = no result yet
         public string PictureSize { get; private set; }  // "" = no picture
+        public int RuleProblems { get; set; }            // mistakes in the rule files
 
         // The points that do not depend on the picture
         public void Configure(int splits, int splitsWithRule, int missingImages, bool startOn, bool splitOn)
@@ -89,6 +93,7 @@ namespace OoT26
                     if (edges[e] <= 20) border += (border == "" ? "" : ", ") + sides[e];
 
             bool flat = brightest - darkest <= 6;
+            Still(flat ? null : live, now);
             if (!flat) flatSince = DateTime.MinValue;
             else if (flatSince == DateTime.MinValue) flatSince = now;
             string pictureSize = size.Width + "x" + size.Height;
@@ -101,6 +106,32 @@ namespace OoT26
                     + ": console off, wrong card or area, or a protected picture");
         }
 
+        // Only for the log: a console that is off, or a card that repeats its last picture, looks like a ready game otherwise.
+        // null = one colour, that has its own point
+        private void Still(SmallPicture live, DateTime now)
+        {
+            if (still == null || live == null || !Same(still, live))
+            {
+                if (stillWritten) log.Write(string.Format("The picture changes again, it stood still for {0:0} s", (now - stillSince).TotalSeconds));
+                still = live;
+                stillSince = now;
+                stillWritten = false;
+            }
+            else if (!stillWritten && now - stillSince >= TimeSpan.FromSeconds(60))
+            {
+                stillWritten = true;
+                log.Write("The picture has not changed for 60 s: console off or asleep, game paused, or the picture hangs");
+            }
+        }
+
+        // An analog card or a compressed picture never gives exactly the same twice
+        private static bool Same(SmallPicture a, SmallPicture b)
+        {
+            for (int p = 0; p < SmallPicture.Pixels; p++)
+                if (Math.Abs(a.Red(p) - b.Red(p)) > 3 || Math.Abs(a.Green(p) - b.Green(p)) > 3 || Math.Abs(a.Blue(p) - b.Blue(p)) > 3) return false;
+            return true;
+        }
+
         // "pictureProblem": "" for none
         private void Report(string pictureSize, string pictureProblem)
         {
@@ -108,6 +139,7 @@ namespace OoT26
             if (pictureProblem != "") points.Add(pictureProblem);
             if (splitsWithRule == 0) points.Add("no split name fits a rule: check the split names and the Run Category");
             if (missingImages > 0) points.Add(missingImages + " image(s) missing, see \"Missing image\" above: copy the whole oot26_images folder of the ZIP");
+            if (RuleProblems > 0) points.Add(RuleProblems + " mistake(s) in the rule files: the lines with file and line number above say how to fix them");
             if (!startOn) points.Add("\"Start\" is off in the settings: the timer is started by hand");
             if (!splitOn) points.Add("\"Split\" is off in the settings: all splits are made by hand");
             Points = points.ToArray();

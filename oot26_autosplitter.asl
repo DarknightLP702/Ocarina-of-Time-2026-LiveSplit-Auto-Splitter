@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.2.0-rc.1 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.2.0-rc.2 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.2.0-rc.1";   // used for the log and the backup folder
+    string version = "3.2.0-rc.2";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -841,6 +841,90 @@ startup
                 }
             }
         }
+        return result;
+    };
+
+    // The same for a part of a captured picture, but more than twice as fast: the pixels are added up here, with the weights GDI+ uses for
+    // HighQualityBilinear (see src/component/Shrink.cs, the component does the same). Every pixel belongs to two neighbours, with the
+    // shares 1-t and t. The pictures of the rules are shrunk by GDI+ as before
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, byte[]> shrinkPart = (image, part) =>
+    {
+        if (part.Width < 64 || part.Height < 36)   // nothing to shrink
+        {
+            using (System.Drawing.Bitmap cut = image.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) return shrink(cut);
+        }
+        double scaleX = part.Width / 64.0, scaleY = part.Height / 36.0;
+        int[] first = new int[65];
+        double[] offset = new double[64], weight = new double[65];
+        for (int i = 0; i <= 64; i++) first[i] = i == 64 ? part.Width : (int)Math.Ceiling(i * scaleX - 1e-9);
+        for (int i = 0; i < 64; i++)
+        {
+            offset[i] = first[i] - i * scaleX;
+            for (int p = first[i]; p < first[i + 1]; p++)
+            {
+                double share = (p - i * scaleX) / scaleX;
+                weight[i] += 1 - share;
+                weight[i + 1] += share;
+            }
+        }
+        double[] sums = new double[37 * 192], weightRow = new double[37], strip = new double[195];
+        byte[] pixels = new byte[part.Width * 3];
+        System.Drawing.Imaging.BitmapData data = image.LockBits(part, System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+        try
+        {
+            for (int y = 0; y < part.Height; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), pixels, 0, pixels.Length);
+                int row = Math.Min(35, (int)((y + 1e-9) / scaleY));
+                double down = (y - row * scaleY) / scaleY, up = 1 - down;
+                Array.Clear(strip, 0, strip.Length);
+                for (int i = 0; i < 64; i++)
+                {
+                    // "all" is the sum of a part, "far" the sum weighed with the distance, without a multiplication per pixel
+                    int allB = 0, farB = 0, allG = 0, farG = 0, allR = 0, farR = 0;
+                    int begin = first[i] * 3, to = i * 3;
+                    for (int p = first[i + 1] * 3 - 3; p >= begin; p -= 3)
+                    {
+                        farB += allB;
+                        allB += pixels[p];
+                        farG += allG;
+                        allG += pixels[p + 1];
+                        farR += allR;
+                        allR += pixels[p + 2];
+                    }
+                    double partB = (farB + offset[i] * allB) / scaleX, partG = (farG + offset[i] * allG) / scaleX, partR = (farR + offset[i] * allR) / scaleX;
+                    strip[to] += allB - partB;
+                    strip[to + 1] += allG - partG;
+                    strip[to + 2] += allR - partR;
+                    strip[to + 3] += partB;
+                    strip[to + 4] += partG;
+                    strip[to + 5] += partR;
+                }
+                int upper = row * 192, lower = upper + 192;
+                for (int i = 0; i < 192; i++)
+                {
+                    sums[upper + i] += up * strip[i];
+                    sums[lower + i] += down * strip[i];
+                }
+                weightRow[row] += up;
+                weightRow[row + 1] += down;
+            }
+        }
+        finally { image.UnlockBits(data); }
+        byte[] result = new byte[64 * 36 * 4];
+        for (int y = 0; y < 36; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                double share = 1 / (weight[x] * weightRow[y]);
+                int from = y * 192 + x * 3, to = (y * 64 + x) * 4;
+                for (int c = 0; c < 3; c++)
+                {
+                    double value = sums[from + 2 - c] * share;   // the picture has blue, green, red
+                    result[to + c] = value >= 255 ? (byte)255 : (byte)(value + 0.5);
+                }
+                result[to + 3] = 255;
+            }
         return result;
     };
 
@@ -1779,6 +1863,7 @@ startup
     vars.captureLogged = loadProblem;   // capture problem as last written to the log
     vars.FindButton = findButton;
     vars.Shrink = shrink;
+    vars.ShrinkPart = shrinkPart;
     vars.FrameLight = frameLight;
     vars.InsideBlue = insideBlue;
     vars.Compare = compare;
@@ -1866,6 +1951,20 @@ startup
     vars.high = 0.0;
     vars.nextCheck = DateTime.MinValue;
     vars.nextStartCheck = DateTime.MinValue;
+    vars.checkEvery = 100.0;         // milliseconds between two checks, 50 in the own thread
+    vars.nextSlow = DateTime.MinValue;
+    vars.moment = DateTime.MinValue;        // for the next Act: when it really happened on the screen, MinValue = now
+    vars.splitMoment = DateTime.MinValue;   // the same of the last automatic split
+    // "@entrance" in a rule, the last entry counts: the rule that is followed on after its split, -1 = none
+    vars.againRule = -1;
+    vars.againSplit = -1;
+    vars.againState = new System.Collections.Generic.Dictionary<string, object>();   // its values of the variables below
+    vars.againEntered = DateTime.MinValue;       // the last entry
+    vars.againLoadingBegan = DateTime.MinValue;  // the last loading screen with the small triforce
+    vars.againLoadingSeen = DateTime.MinValue;
+    vars.againNotBefore = DateTime.MinValue;     // after Game Over and the title screen
+    vars.againCount = 1;
+    vars.enteredAgain = false;                   // for the test tools
     vars.checkLock = new object();   // the check thread and the update block take turns
     vars.Check = null;               // one check, made in the first update (it needs the timer)
     vars.Act = null;                 // start, split or restart the timer
@@ -2125,8 +2224,8 @@ update
     bool optAutoreset = settings["autoreset"], optBackground = settings["background"];
     bool optWideStart = settings["widestart"];
     bool optStart = settings.StartEnabled, optSplit = settings.SplitEnabled, optReset = settings.ResetEnabled;
-    // A check takes 30 to 50 ms. Never wait for it here: this block runs in the LiveSplit window, which would stand still
-    // that long, ten times a second. Everything below can wait for the next update, about 15 ms later
+    // A check takes 15 to 50 ms. Never wait for it here: this block runs in the LiveSplit window, which would stand still
+    // that long, many times a second. Everything below can wait for the next update, about 15 ms later
     if (!System.Threading.Monitor.TryEnter(gate)) return false;
     try
     {
@@ -2151,12 +2250,83 @@ update
         int windowThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
         System.Windows.Forms.Control window = new System.Windows.Forms.Control();
         IntPtr windowHandle = window.Handle;   // created on the LiveSplit window thread
+        // The timer gets the moment it happened on the screen, not the moment it was sure. "Before" is the split before it: never earlier
+        Func<string, DateTime, TimeSpan> timeSince = (what, moment) =>
+        {
+            TimeSpan ago = moment == DateTime.MinValue ? TimeSpan.Zero : DateTime.UtcNow - moment;
+            if (ago <= TimeSpan.Zero || ago > TimeSpan.FromSeconds(10)) return TimeSpan.Zero;
+            if (ago.TotalMilliseconds >= 10) vars.Log(string.Format("{0}: time put back by {1:0.000} s, to the moment it happened on the screen", what, ago.TotalSeconds));
+            return ago;
+        };
+        Func<DateTime, bool> startAt = moment =>
+        {
+            new LiveSplit.Model.TimerModel { CurrentState = timer }.Start();
+            dynamic livesplit = timer;
+            if (timer.CurrentPhase != TimerPhase.Running) return false;
+            // The clock of LiveSplit is "now minus start": an earlier start. "With offset" is used again when pauses are undone
+            TimeSpan ago = timeSince("Start", moment);
+            livesplit.StartTime = livesplit.StartTime - ago;
+            livesplit.StartTimeWithOffset = livesplit.StartTimeWithOffset - ago;
+            livesplit.AdjustedStartTime = livesplit.AdjustedStartTime - ago;
+            return true;
+        };
+        Func<int, DateTime, bool> splitMomentAt = (number, moment) =>
+        {
+            var model = new LiveSplit.Model.TimerModel { CurrentState = timer };
+            dynamic livesplit = timer;
+            object now = livesplit.CurrentTime.RealTime;
+            // Never before the split before it
+            for (int i = number - 1; now != null && i >= 0; i--)
+            {
+                object before = livesplit.Run[i].SplitTime.RealTime;
+                if (before == null) continue;
+                DateTime earliest = DateTime.UtcNow - ((TimeSpan)now - (TimeSpan)before - TimeSpan.FromMilliseconds(1));
+                if (moment != DateTime.MinValue && moment < earliest) moment = earliest;
+                break;
+            }
+            TimeSpan ago = now == null ? TimeSpan.Zero : timeSince("Split " + (number + 1), moment);
+            if (ago == TimeSpan.Zero || ago >= (TimeSpan)now)
+            {
+                model.Split();
+                return true;
+            }
+            // LiveSplit writes down the time its clock shows: it is put back for this one moment
+            dynamic begin = livesplit.AdjustedStartTime;
+            livesplit.AdjustedStartTime = begin - ago.Negate();
+            try { model.Split(); }
+            finally { livesplit.AdjustedStartTime = begin; }
+            return true;
+        };
+        // Entered again: the split before the current one gets the time of the new entry
+        Func<int, DateTime, bool> moveEntrance = (number, moment) =>
+        {
+            dynamic livesplit = timer;
+            var segment = livesplit.Run[number];
+            object now = livesplit.CurrentTime.RealTime, formerEntry = segment.SplitTime.RealTime;
+            TimeSpan ago = DateTime.UtcNow - moment;
+            if (ago < TimeSpan.Zero) ago = TimeSpan.Zero;
+            if (now == null || formerEntry == null || ago > TimeSpan.FromSeconds(10) || (TimeSpan)now - ago <= (TimeSpan)formerEntry) return false;
+            object gameEntry = segment.SplitTime.GameTime, gameNow = livesplit.CurrentTime.GameTime;
+            if (gameEntry != null && gameNow != null) gameEntry = (TimeSpan)gameNow - ago;
+            segment.SplitTime = new LiveSplit.Model.Time((TimeSpan?)((TimeSpan)now - ago), (TimeSpan?)gameEntry);
+            vars.Log(string.Format(@"Split {0}: entered again, the last entry counts: {1:h\:mm\:ss\.ff} instead of {2:h\:mm\:ss\.ff}",
+                number + 1, (TimeSpan)now - ago, (TimeSpan)formerEntry));
+            return true;
+        };
         Action<string, int> act = (what, expected) =>
         {
+            DateTime moment = vars.moment;
+            vars.moment = DateTime.MinValue;
             if (System.Threading.Thread.CurrentThread.ManagedThreadId == windowThread)
             {
                 if (what == "split") vars.hit = true;
                 else if (what == "start") vars.startHit = true;
+                else if (what == "again")
+                {
+                    vars.enteredAgain = true;
+                    try { if ((bool)vars.optSplit) moveEntrance(expected - 1, moment); }
+                    catch (Exception) { }
+                }
                 else vars.restartPending = true;
             }
             else
@@ -2170,21 +2340,22 @@ update
                             try
                             {
                                 var model = new LiveSplit.Model.TimerModel { CurrentState = timer };
-                                if (what == "split")
+                                if (what == "split" || what == "again")
                                 {
                                     // Only the split it was meant for (a manual split in between is not split again)
-                                    if ((bool)vars.optSplit && timer.CurrentPhase == TimerPhase.Running
-                                        && timer.CurrentSplitIndex == expected) model.Split();
+                                    if (!(bool)vars.optSplit || timer.CurrentPhase != TimerPhase.Running || timer.CurrentSplitIndex != expected) { }
+                                    else if (what == "split") splitMomentAt(expected, moment);
+                                    else moveEntrance(expected - 1, moment);
                                 }
                                 else if (what == "start")
                                 {
-                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) startAt(moment);
                                 }
                                 else if ((bool)vars.optReset)
                                 {
                                     // Restart: reset, then start again. Without reset the wish to restart is dropped
                                     model.Reset();
-                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) model.Start();
+                                    if ((bool)vars.optStart && timer.CurrentPhase == TimerPhase.NotRunning) startAt(moment);
                                 }
                             }
                             catch (Exception) { }
@@ -2196,7 +2367,7 @@ update
         };
         vars.Act = act;
 
-        // One check of the picture: about ten times a second
+        // One check of the picture: 20 times a second in the own thread, 10 times without it
         Func<bool> check = () =>
         {
             lock (gate)
@@ -2323,6 +2494,34 @@ update
                             windowTimes[3] = 0;
                         }
                         vars.runAttempt = attempt;
+                        // "@entrance" in the rule of the split that was just made: it is followed on until the next split, the last entry
+                        // counts. Not when the next split waits for the same place (for example "Enter Fire 2")
+                        vars.againRule = -1;
+                        int[] rulesNow = (int[])vars.ruleMap;
+                        if ((bool)vars.fired && last >= 0 && index == last + 1 && index < timer.Run.Count && rulesNow != null && index < rulesNow.Length && rulesNow[last] >= 0
+                            && Array.Exists(((System.Collections.Generic.List<string[]>)vars.RuleKeys)[rulesNow[last]], key => key.Equals("@entrance", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            var limits = (System.Collections.Generic.Dictionary<string, double>)vars.RefThreshold;
+                            Func<int, System.Collections.Generic.List<string>> picturesOf = number =>
+                            {
+                                var found = new System.Collections.Generic.List<string>(((System.Collections.Generic.List<string[]>)vars.RuleElse)[number]);
+                                foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[number])
+                                    foreach (string name in alternatives) if (limits.ContainsKey(name)) found.Add(name);
+                                return found;
+                            };
+                            var entrancePictures = picturesOf(rulesNow[last]);
+                            if (rulesNow[index] < 0 || !picturesOf(rulesNow[index]).Exists(name => entrancePictures.Contains(name)))
+                            {
+                                vars.againRule = rulesNow[last];
+                                vars.againSplit = last;
+                                vars.againEntered = vars.splitMoment;
+                                vars.againLoadingBegan = DateTime.MinValue;
+                                vars.againLoadingSeen = DateTime.MinValue;
+                                vars.againNotBefore = DateTime.MinValue;
+                                vars.againCount = 1;
+                                ((System.Collections.Generic.Dictionary<string, object>)vars.againState).Clear();
+                            }
+                        }
                         if (index < 0) vars.cooldownUntil = DateTime.MinValue;
                         vars.fired = false;
                         vars.firedText = "";
@@ -2344,7 +2543,7 @@ update
                     }
                     else
                     {
-                        vars.nextCheck = DateTime.UtcNow.AddMilliseconds(100);
+                        vars.nextCheck = DateTime.UtcNow.AddMilliseconds((double)vars.checkEvery);
                         vars.nextStartCheck = DateTime.UtcNow.AddMilliseconds(50);
                     }
 
@@ -2368,6 +2567,9 @@ update
 
                     bool report = !startOnly && DateTime.UtcNow >= (DateTime)vars.nextReport;
                     if (report) vars.nextReport = DateTime.UtcNow.AddSeconds(1);
+                    // The death and the black level count their checks: they stay at ten a second
+                    bool slow = !startOnly && (report || DateTime.UtcNow >= (DateTime)vars.nextSlow);
+                    if (slow) vars.nextSlow = DateTime.UtcNow.AddMilliseconds(95);
 
                     bool preview = vars.optPreview;
                     if (!preview && report && System.IO.File.Exists((string)vars.currentPath))
@@ -2418,6 +2620,7 @@ update
                     {
                         vars.runSig = signature;
                         // Splits changed: the current split may have another rule now, so start it at step 1
+                        vars.againRule = -1;
                         vars.step = 0;
                         vars.due = DateTime.MinValue;
                         vars.armed = false;
@@ -2493,8 +2696,9 @@ update
                             catch (Exception) { }   // file locked by another program: the detection goes on
                         }
 
-                        byte[] live = vars.Shrink(shot);
-                        vars.pictureAt = DateTime.UtcNow;
+                        DateTime seenAt = DateTime.UtcNow;   // when this picture was on the screen
+                        vars.pictureAt = seenAt;
+                        byte[] live = vars.ShrinkPart(shot, new System.Drawing.Rectangle(0, 0, shot.Width, shot.Height));
 
                         // Setup check, once per second
                         if (report)
@@ -2575,12 +2779,13 @@ update
                             }
                             vars.startWaited = waits;
                         }
-                        if (evenlyDark && (running || waits))
+                        if (!slow) { }
+                        else if (evenlyDark && (running || waits))
                         {
                             vars.blackChecks = (int)vars.blackChecks + 1;
                             vars.blackLow = Math.Min((double)vars.blackLow, level);
                         }
-                        else if (!startOnly)
+                        else
                         {
                             // A black screen of at least half a second is over: note how dark it was
                             if ((int)vars.blackChecks >= 5)
@@ -2850,24 +3055,26 @@ update
                                     if (wordSeen)
                                     {
                                         vars.startSeenAt = roi;
-                                        vars.menuSeen = DateTime.UtcNow;
+                                        vars.menuSeen = seenAt;
                                     }
                                     if ((DateTime)vars.menuSeen != DateTime.MinValue)
                                     {
                                         // While the light covers the word, the place where the button was before counts
-                                        System.Drawing.Rectangle seenAt = (System.Drawing.Rectangle)vars.startSeenAt;
+                                        System.Drawing.Rectangle wordPlace = (System.Drawing.Rectangle)vars.startSeenAt;
                                         System.Drawing.Rectangle below = new System.Drawing.Rectangle(
-                                            seenAt.X, seenAt.Y + seenAt.Height, seenAt.Width, seenAt.Height);
-                                        bool lit = vars.FrameLight(shot, seenAt) >= 170.0;
+                                            wordPlace.X, wordPlace.Y + wordPlace.Height, wordPlace.Width, wordPlace.Height);
+                                        bool lit = vars.FrameLight(shot, wordPlace) >= 170.0;
                                         bool gone = !wordSeen && (!lit || (DateTime.UtcNow - (DateTime)vars.menuSeen).TotalSeconds >= 1.0);
                                         bool counts = false;
+                                        // When A was really pressed: the light, or 0.2 s before both buttons were plain, or the last time before a gap
+                                        DateTime pressedAt = seenAt;
                                         if ((bool)vars.startPressed) { }   // nothing more until the menu is gone
                                         else if (lit && !gone)
                                         {
                                             vars.startPlainSince = DateTime.MinValue;
-                                            vars.startLitAt = DateTime.UtcNow;
+                                            vars.startLitAt = seenAt;
                                             // More blue inside of Start than of Cancel: plain 0.00, pressed up to 0.60
-                                            counts = vars.InsideBlue(shot, seenAt) - vars.InsideBlue(shot, below) >= 0.12;
+                                            counts = vars.InsideBlue(shot, wordPlace) - vars.InsideBlue(shot, below) >= 0.12;
                                         }
                                         else if ((DateTime)vars.startLitAt != DateTime.MinValue)
                                         {
@@ -2880,12 +3087,17 @@ update
                                             else
                                             {
                                                 // The light was missed. After a press the menu stays, after "back" it is gone at once
-                                                if ((DateTime)vars.startPlainSince == DateTime.MinValue) vars.startPlainSince = DateTime.UtcNow;
+                                                if ((DateTime)vars.startPlainSince == DateTime.MinValue) vars.startPlainSince = seenAt;
+                                                pressedAt = gone ? (DateTime)vars.startLitAt : ((DateTime)vars.startPlainSince).AddSeconds(-0.2);
                                                 counts = gone ? (DateTime.UtcNow - (DateTime)vars.startLitAt).TotalSeconds >= 0.5
                                                     : (DateTime.UtcNow - (DateTime)vars.startPlainSince).TotalSeconds >= 0.3;
                                             }
                                         }
-                                        if (counts) vars.startPressed = true;
+                                        if (counts)
+                                        {
+                                            vars.startPressed = true;
+                                            vars.moment = pressedAt;
+                                        }
                                         if (gone)
                                         {
                                             vars.menuSeen = DateTime.MinValue;
@@ -2920,19 +3132,15 @@ update
                         // Death protection: from the Game Over screen until the loading screen after it is over,
                         // no split step counts, so that black screen is not taken for a loading zone
                         System.Drawing.Rectangle deathArea = vars.Scale((System.Drawing.Rectangle)vars.deathRoi, shot.Width, shot.Height);
-                        if (vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
+                        if (slow && vars.deathRef != null && shot.Width >= deathArea.Right && shot.Height >= deathArea.Bottom)
                         {
-                            double deathScore;
-                            using (System.Drawing.Bitmap lettering = shot.Clone(deathArea, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+                            byte[] letteringSmall = vars.ShrinkPart(shot, deathArea);
+                            double deathScore = vars.Compare((byte[])vars.deathRef, letteringSmall);
+                            object[] otherDeath = vars.BestOther(vars.DeathOthers, 1, letteringSmall);
+                            if (otherDeath != null)
                             {
-                                byte[] letteringSmall = vars.Shrink(lettering);
-                                deathScore = vars.Compare((byte[])vars.deathRef, letteringSmall);
-                                object[] otherDeath = vars.BestOther(vars.DeathOthers, 1, letteringSmall);
-                                if (otherDeath != null)
-                                {
-                                    vars.NoteLanguage("GameOver", deathScore, (string)otherDeath[0], (double)otherDeath[1], 0.75);
-                                    deathScore = Math.Max(deathScore, (double)otherDeath[1]);
-                                }
+                                vars.NoteLanguage("GameOver", deathScore, (string)otherDeath[0], (double)otherDeath[1], 0.75);
+                                deathScore = Math.Max(deathScore, (double)otherDeath[1]);
                             }
                             double total = 0;
                             for (int p = 0; p < live.Length; p += 4)
@@ -2988,7 +3196,7 @@ update
                         var areas = (System.Collections.Generic.Dictionary<string, System.Drawing.Rectangle>)vars.RefAreas;
 
                         // Similarity of a reference image with the picture, or with its area for images that have one
-                        Func<string, double> imageScore = name =>
+                        Func<string, double, double> scoreWith = (name, limitOfIt) =>
                         {
                             byte[] reference;
                             if (!refs.TryGetValue(name, out reference)) return 0.0;
@@ -2998,14 +3206,11 @@ update
                             {
                                 System.Drawing.Rectangle part = vars.Scale(measured, shot.Width, shot.Height);
                                 if (shot.Width < part.Right || shot.Height < part.Bottom) return 0.0;
-                                using (System.Drawing.Bitmap cut = shot.Clone(part, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-                                {
-                                    picture = (byte[])vars.Shrink(cut);
-                                }
+                                picture = (byte[])vars.ShrinkPart(shot, part);
                             }
                             double edges = 0;
                             ((System.Collections.Generic.Dictionary<string, double>)vars.RefEdges).TryGetValue(name, out edges);
-                            double score = (double)vars.Fit(reference, picture, thresholds.ContainsKey(name) ? thresholds[name] : 0.0, edges);
+                            double score = (double)vars.Fit(reference, picture, limitOfIt, edges);
                             System.Collections.Generic.List<object[]> others;
                             if (!((System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object[]>>)vars.OtherRefs)
                                 .TryGetValue(name, out others)) return score;
@@ -3018,15 +3223,16 @@ update
                                 secondScore = -1;
                                 foreach (object[] other in others)
                                 {
-                                    double otherFit = (double)vars.Fit((byte[])other[1], picture, thresholds[name], edges);
+                                    double otherFit = (double)vars.Fit((byte[])other[1], picture, limitOfIt, edges);
                                     if (otherFit <= secondScore) continue;
                                     secondScore = otherFit;
                                     secondLanguage = (string)other[0];
                                 }
                             }
-                            vars.NoteLanguage(name, score, secondLanguage, secondScore, thresholds[name]);
+                            vars.NoteLanguage(name, score, secondLanguage, secondScore, limitOfIt);
                             return Math.Max(score, secondScore);
                         };
+                        Func<string, double> imageScore = name => scoreWith(name, thresholds[name]);
 
                         // For tuning: how long the picture that triggered a split could be seen. It is watched until it is gone, also
                         // while the next split has begun or the run is finished. Only for the log, nothing else depends on it
@@ -3053,7 +3259,7 @@ update
                             {
                                 vars.seenPictures = null;
                                 vars.Log(string.Format("{0}: the picture was seen for {1} ({2} check{3}), highest {4:0.00}, needs {5:0.00}", (string)vars.seenName,
-                                    tooLong ? "10 s or longer" : string.Format("about {0:0.0} s", ((DateTime)vars.seenLast - (DateTime)vars.seenSince).TotalSeconds + 0.1),
+                                    tooLong ? "10 s or longer" : string.Format("about {0:0.0} s", ((DateTime)vars.seenLast - (DateTime)vars.seenSince).TotalSeconds + (double)vars.checkEvery / 1000),
                                     (int)vars.seenChecks, (int)vars.seenChecks == 1 ? "" : "s", (double)vars.seenHigh, (double)vars.seenNeeds));
                             }
                         }
@@ -3086,18 +3292,36 @@ update
                         }
                         bool mayRun = (running || waits) && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
                             && DateTime.UtcNow >= (DateTime)vars.cooldownUntil;
-                        // "+0.3": the picture was seen, the split waits for its moment. The check that is closest to it counts
-                        bool splitFollows = (DateTime)vars.due != DateTime.MinValue;
-                        if (mayRun && splitFollows && DateTime.UtcNow >= ((DateTime)vars.due).AddMilliseconds(-100))
+                        // Follows the rule for one check. "quiet": an entrance that is looked for again, nothing is split or logged
+                        bool quiet = false, splitNow = false, otherWay = false;
+                        DateTime quietMoment = DateTime.MinValue;
+                        Action<string> say = text => { if (!quiet) vars.Log(text); };
+                        Action<DateTime> hitNow = moment =>
                         {
-                            vars.due = DateTime.MinValue;
-                            vars.Act(waits ? "start" : "split", index);
-                            vars.fired = true;
-                            vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
-                            vars.Log(string.Format("{0}: the moment is reached{1}{2}", ruleName, done, runTime()));
-                        }
-                        if (mayRun && !splitFollows)
+                            if (quiet) quietMoment = moment;
+                            else
+                            {
+                                vars.moment = moment;
+                                vars.splitMoment = moment;
+                                vars.Act(waits ? "start" : "split", index);
+                                vars.fired = true;
+                                vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
+                                splitNow = true;
+                            }
+                        };
+                        Func<bool> follow = () =>
                         {
+                            // "+0.3": the picture was seen, the split waits for its moment. The check that is closest to it counts
+                            bool splitFollows = (DateTime)vars.due != DateTime.MinValue;
+                            if (splitFollows)
+                            {
+                                if (DateTime.UtcNow < ((DateTime)vars.due).AddMilliseconds(-(double)vars.checkEvery)) return false;
+                                DateTime reached = vars.due;
+                                vars.due = DateTime.MinValue;
+                                hitNow(reached);
+                                say(string.Format("{0}: the moment is reached{1}{2}", ruleName, done, runTime()));
+                                return true;
+                            }
                             var allRules = (System.Collections.Generic.List<string[][]>)vars.RuleSteps;
                             string[][] rule = allRules[ruleIndex];
                             int step = vars.step;
@@ -3152,7 +3376,7 @@ update
                                 }
                                 if (DateTime.UtcNow - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
                                 {
-                                    vars.Log(string.Format("{0}: step {1} not seen within {2} s, back to step 1", ruleName, step + 1, limit));
+                                    say(string.Format("{0}: step {1} not seen within {2} s, back to step 1", ruleName, step + 1, limit));
                                     step = 0;
                                     limit = 0;
                                     vars.step = 0;
@@ -3168,7 +3392,7 @@ update
                                 foreach (string cancel in ((System.Collections.Generic.List<string[]>)vars.RuleCancels)[ruleIndex])
                                 {
                                     if (!refs.ContainsKey(cancel) || imageScore(cancel) < thresholds[cancel]) continue;
-                                    vars.Log(string.Format("{0}: {1} seen, back to step 1", ruleName, cancel));
+                                    say(string.Format("{0}: {1} seen, back to step 1", ruleName, cancel));
                                     step = 0;
                                     vars.step = 0;
                                     vars.due = DateTime.MinValue;
@@ -3190,7 +3414,7 @@ update
                                         bluish += live[(y * 64 + x) * 4 + 2] - live[(y * 64 + x) * 4];
                                 if (total / (live.Length / 4 * 3) >= 45.0 && bluish / (30 * 46) < 15.0)
                                 {
-                                    vars.Log(string.Format("{0}: bright picture after the blue one, back to step 1", ruleName));
+                                    say(string.Format("{0}: bright picture after the blue one, back to step 1", ruleName));
                                     step = 0;
                                     vars.step = 0;
                                     vars.due = DateTime.MinValue;
@@ -3290,7 +3514,7 @@ update
                                 {
                                     if ((int)vars.hits == 0)
                                     {
-                                        vars.matchSince = DateTime.UtcNow;
+                                        vars.matchSince = seenAt;
                                         vars.matchHigh = 0.0;
                                     }
                                     vars.hits = (int)vars.hits + 1;
@@ -3302,6 +3526,9 @@ update
                                 vars.armed = true;
                                 vars.hits = 0;
                             }
+                            // Checks in a row, as if there were ten a second: more checks do not make a picture count sooner
+                            int inRow = (int)vars.hits == 0 ? 0
+                                : Math.Min((int)vars.hits, 1 + (int)((seenAt - (DateTime)vars.matchSince).TotalMilliseconds / 95));
 
                             // Value range of the current step over every check (the log lines below are only once per second)
                             string rangeText = string.Format("step {0}/{1} {2}",
@@ -3312,14 +3539,14 @@ update
                                 vars.low = best;
                                 vars.high = best;
                                 vars.needs = bestNeeds;
-                                vars.mostHits = (int)vars.hits;
+                                vars.mostHits = inRow;
                             }
                             else
                             {
                                 if (best > (double)vars.high) vars.needs = bestNeeds;
                                 vars.low = Math.Min((double)vars.low, best);
                                 vars.high = Math.Max((double)vars.high, best);
-                                vars.mostHits = Math.Max((int)vars.mostHits, (int)vars.hits);
+                                vars.mostHits = Math.Max((int)vars.mostHits, inRow);
                             }
 
                             int needed = ((System.Collections.Generic.List<int[]>)vars.RuleQuick)[ruleIndex][step];
@@ -3327,8 +3554,8 @@ update
                             vars.neededHits = needed;
                             // "step>1.5": the match must also have lasted that long (short fades in cutscenes do not count)
                             double hold = ((System.Collections.Generic.List<double[]>)vars.RuleHolds)[ruleIndex][step];
-                            bool advance = (int)vars.hits >= needed
-                                && (hold <= 0 || (DateTime.UtcNow - (DateTime)vars.matchSince).TotalSeconds >= hold);
+                            bool advance = inRow >= needed
+                                && (hold <= 0 || (seenAt - (DateTime)vars.matchSince).TotalSeconds >= hold);
                             bool fire = false, follows = false;
                             if (advance)
                             {
@@ -3338,18 +3565,13 @@ update
                                 {
                                     double delay = ((System.Collections.Generic.List<double[]>)vars.RuleDelays)[ruleIndex][step];
                                     DateTime splitAt = ((DateTime)vars.matchSince).AddSeconds(delay);
-                                    follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(-100);
+                                    follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(-(double)vars.checkEvery);
                                     fire = !follows;
                                     if (follows) vars.due = splitAt;
-                                    else
-                                    {
-                                        vars.Act(waits ? "start" : "split", index);
-                                        vars.fired = true;
-                                        vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
-                                    }
+                                    else hitNow(splitAt);
                                     vars.firedText = string.Format("{0} {1:0.00}{2}", isBlue ? "blue" : isBrightness ? "brightness"
                                         : bestNeeds > 0 ? "similarity" : "value", best, bestNeeds > 0 ? string.Format(", needs {0:0.00}", bestNeeds) : "");
-                                    beginSeen(ruleName, rule[step], (DateTime)vars.matchSince, counted, (double)vars.matchHigh, bestNeeds);
+                                    if (!quiet) beginSeen(ruleName, rule[step], (DateTime)vars.matchSince, counted, (double)vars.matchHigh, bestNeeds);
                                 }
                                 else
                                 {
@@ -3361,9 +3583,10 @@ update
 
                             // The second way of the rule (after ";"): not visible once, then enough hits in a row
                             string[] other = ((System.Collections.Generic.List<string[]>)vars.RuleElse)[ruleIndex];
-                            if ((int)vars.elseIndex != index)
+                            int elseOf = quiet ? -9 : index;
+                            if ((int)vars.elseIndex != elseOf)
                             {
-                                vars.elseIndex = index;
+                                vars.elseIndex = elseOf;
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
                             }
@@ -3391,35 +3614,134 @@ update
                                 {
                                     if ((int)vars.elseHits == 0)
                                     {
-                                        vars.elseSince = DateTime.UtcNow;
+                                        vars.elseSince = seenAt;
                                         vars.elseHigh = 0.0;
                                     }
                                     vars.elseHigh = Math.Max((double)vars.elseHigh, otherBest);
                                     vars.elseHits = (int)vars.elseHits + 1;
-                                    if ((int)vars.elseHits >= ((System.Collections.Generic.List<int>)vars.RuleElseHits)[ruleIndex])
+                                    int elseInRow = Math.Min((int)vars.elseHits, 1 + (int)((seenAt - (DateTime)vars.elseSince).TotalMilliseconds / 95));
+                                    if (elseInRow >= ((System.Collections.Generic.List<int>)vars.RuleElseHits)[ruleIndex])
                                     {
-                                        beginSeen(ruleName, other, (DateTime)vars.elseSince, (int)vars.elseHits, (double)vars.elseHigh, otherNeeds);
+                                        if (!quiet) beginSeen(ruleName, other, (DateTime)vars.elseSince, (int)vars.elseHits, (double)vars.elseHigh, otherNeeds);
                                         vars.elseHits = 0;
                                         vars.elseArmed = false;
-                                        vars.Act(waits ? "start" : "split", index);
-                                        vars.fired = true;
+                                        otherWay = true;
+                                        hitNow((DateTime)vars.elseSince);
                                         vars.firedText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", otherBest, otherNeeds);
-                                        vars.cooldownUntil = DateTime.UtcNow.AddSeconds(3);
-                                        vars.Log(string.Format("{0}, second way: similarity {1:0.00}{2}{3}",
+                                        say(string.Format("{0}, second way: similarity {1:0.00}{2}{3}",
                                             ruleName, otherBest, done, runTime()));
                                     }
                                 }
                             }
 
-                            if ((report && (running || debug)) || advance)
-                                vars.Log(string.Format("{0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
+                            if ((report && !quiet && (running || debug)) || advance)
+                                say(string.Format("{0}, step {1}/{2}: {3} {4:0.00}{5}{6}",
                                     ruleName, step + 1, rule.Length, isBlue ? (Array.Exists(rule[step], word => warpBlueNeeds(word) > 0) ? "warp blue minus red" : "blue minus red (needs 15)") : isBrightness ? "brightness" : "similarity", best,
                                     blueDetail, advance ? (fire ? done : follows ? " -> split follows" : " -> next step") + runTime() : ""));
+                            return true;
+                        };
+
+                        // "@entrance": the entrance of the split before is looked for again (see Reentry.cs of the component)
+                        bool enteredNow = false;
+                        if (running && (int)vars.againRule >= 0)
+                        {
+                            int entrance = vars.againRule;
+                            string[][] entranceSteps = ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[entrance];
+                            string[] entranceOther = ((System.Collections.Generic.List<string[]>)vars.RuleElse)[entrance];
+                            var state = (System.Collections.Generic.Dictionary<string, object>)vars.againState;
+                            Func<string, double, bool> sees = (name, needs) => refs.ContainsKey(name) && scoreWith(name, needs) >= needs;
+                            // Forest escape: the way itself is only colours, which come again later. The cave behind it is seen: the trick has worked
+                            bool coloursOnly = entranceOther.Length > 0
+                                && !Array.Exists(entranceSteps, words => Array.Exists(words, word => thresholds.ContainsKey(word)));
+                            if ((int)vars.deathState != 0)
+                            {
+                                // After Game Over the game goes on at the entrance, that is no new entry
+                                vars.againNotBefore = seenAt.AddSeconds(20);
+                                state.Clear();
+                            }
+                            else if (coloursOnly && Array.Exists(entranceOther, name => sees(name, thresholds.ContainsKey(name) ? thresholds[name] : 1.0))) vars.againRule = -1;
+                            else
+                            {
+                                if (sees("titleconfirm", 0.85)) vars.againNotBefore = seenAt.AddSeconds(90);
+                                if (sees("loadingtriforce", 0.65))
+                                {
+                                    if ((seenAt - (DateTime)vars.againLoadingSeen).TotalSeconds > 3) vars.againLoadingBegan = seenAt;
+                                    vars.againLoadingSeen = seenAt;
+                                }
+                                // The rule goes on with its own values: change them with those of the current split, and back afterwards
+                                string[] own = { "step", "due", "armed", "hits", "matchSince", "matchHigh", "stepStarted", "elseIndex", "elseArmed", "elseHits", "elseSince",
+                                    "elseHigh", "rangeText", "low", "high", "needs", "mostHits", "neededHits", "firedText" };
+                                object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, 0.0, DateTime.MinValue, -1, false, 0, DateTime.MinValue,
+                                    0.0, "", 0.0, 0.0, 0.0, 0, 0, "" };
+                                var all = (System.Collections.Generic.IDictionary<string, object>)vars;
+                                object[] swapped = new object[own.Length];
+                                int currentRule = ruleIndex;
+                                for (int v = 0; v < own.Length; v++)
+                                {
+                                    swapped[v] = all[own[v]];
+                                    all[own[v]] = state.ContainsKey(own[v]) ? state[own[v]] : fresh[v];
+                                }
+                                quiet = true;
+                                ruleIndex = entrance;
+                                try { follow(); }
+                                finally
+                                {
+                                    quiet = false;
+                                    ruleIndex = currentRule;
+                                    for (int v = 0; v < own.Length; v++)
+                                    {
+                                        state[own[v]] = all[own[v]];
+                                        all[own[v]] = swapped[v];
+                                    }
+                                }
+                                if (quietMoment != DateTime.MinValue)
+                                {
+                                    state.Clear();
+                                    // Only black and the view behind it: a fall into a hole of the first room looks the same, but has no loading
+                                    // symbol. The area name can come long after the entry, but has no loading screen of its own
+                                    bool inside = otherWay || Array.Exists(entranceSteps[entranceSteps.Length - 1], word => thresholds.ContainsKey(word));
+                                    for (int n = 0; n < entranceSteps.Length - 1 && !otherWay; n++)
+                                        if (Array.Exists(entranceSteps[n], word => word != "black")) inside = false;
+                                    // Sooner than 10 s it is still the same entry
+                                    DateTime before = vars.againEntered;
+                                    if ((quietMoment - before).TotalSeconds >= 10 && seenAt >= (DateTime)vars.againNotBefore
+                                        && (!inside || (((DateTime)vars.againLoadingBegan - before).TotalSeconds >= 5
+                                            && (quietMoment - (DateTime)vars.againLoadingSeen).TotalSeconds <= 15)))
+                                    {
+                                        vars.againEntered = quietMoment;
+                                        enteredNow = true;
+                                    }
+                                }
+                                otherWay = false;
+                            }
+                        }
+                        if (mayRun) follow();
+                        if (enteredNow && !splitNow)
+                        {
+                            vars.moment = quietMoment;
+                            vars.Act("again", index);
+                            vars.againCount = (int)vars.againCount + 1;
+                            string[] note;
+                            if ((bool)vars.optSplit && ((System.Collections.Generic.SortedDictionary<int, string[]>)vars.runNotes).TryGetValue(index - 1, out note) && note[0] == "automatic")
+                            {
+                                int already = note[3].IndexOf(", entered ");
+                                note[3] = (already < 0 ? note[3] : note[3].Substring(0, already))
+                                    + string.Format(", entered {0} times, the last entry{1} counts", (int)vars.againCount, runTime());
+                            }
                         }
                     }
 
                     // Performance: how long a check takes, reported once per minute while the timer runs
                     double elapsed = watch.Elapsed.TotalMilliseconds;
+                    // In the own thread a check begins every 50 ms. When it takes longer than 25 ms (slow PC, large area) less often, down
+                    // to ten times a second as before 3.2: the thread rests at least as long as it works
+                    if ((bool)vars.workerRunning)
+                    {
+                        double every = Math.Max(50.0, Math.Min(100.0, elapsed * 2));
+                        vars.nextCheck = ((DateTime)vars.nextCheck).AddMilliseconds(every - (double)vars.checkEvery);
+                        vars.checkEvery = every;
+                    }
+                    else if (!(bool)vars.noThread) vars.checkEvery = 100.0;
                     vars.checkTime = (double)vars.checkTime + elapsed;
                     vars.checkMax = Math.Max((double)vars.checkMax, elapsed);
                     vars.checkCount = (int)vars.checkCount + 1;
@@ -3445,9 +3767,9 @@ update
                         windowTimes[2] = 0;
                         vars.windowSince = DateTime.UtcNow;
                         vars.windowCpu = cpu;
-                        // Normal are about 500 checks per minute
+                        // Normal are 550 to 1100 checks per minute
                         if (running && (int)vars.checkCount < 300)
-                            vars.Log("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
+                            vars.Log("Warning: far fewer checks than normal (550 to 1100 per minute), splits can be missed");
                         vars.longestPause = 0.0;
                         vars.checkTime = 0.0;
                         vars.checkMax = 0.0;
