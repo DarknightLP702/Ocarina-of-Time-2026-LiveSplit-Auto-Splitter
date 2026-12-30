@@ -10,9 +10,11 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 3.2.0: script starting` / `component starting` | the script or the component was loaded |
+| `Version 3.3.0: script starting` / `component starting` | the script or the component was loaded |
 | `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version, see [Updating](setup.md#updating) |
 | `The new DLL could not be installed (...)` | LiveSplit is in a folder it may not write to: close it and copy `LiveSplit.OoT26.dll` into `Components` by hand |
+| `Update check not possible (...)` | no internet or GitHub did not answer. Harmless, it asks again at the next start |
+| `Update: not installed (...), nothing was changed` | a file was in use or read-only. Close other programs that use the folder, or update by hand: [Updating](setup.md#updating) |
 | `Updates are only installed from a drive of this PC` | your `oot26_images` folder is on a network drive: after an update copy the DLL into `Components` by hand |
 | `region.txt could not be created` | the folder is write-protected (for example below `Program Files`). A capture card is found all the same; better move the folder, for example into Documents |
 | `Warning: ... is in the layout too` | two autosplitters are in the layout: remove one of them |
@@ -22,7 +24,7 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 | `Split 8: entered again, the last entry counts` | you went into the same place again before the next split: the split has the time of the last entry, see [Entered again](rules.md#entered-again) |
 | `Split 3 "Letter": rule "letter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
-| `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen. Below about 0.3 s it can be missed in another run: please report it |
+| `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen (with a capture card in frames). Below about 0.3 s, with a capture card below 0.1 s, it can be missed in another run: please report it |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
 | `Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, ...` | written when the run ends or is reset, with one line per split (see below) |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
@@ -59,6 +61,9 @@ Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, 21 splits
 - **Automatic splits that were undone:** you used Undo after them, so they probably came too early.
 
 ## The timer does not start
+If the press on Start was not seen, the timer starts by itself 5 seconds later, in the intro, and has the right time then. The log says so. If that happens every time,
+the Start button is not recognised:
+
 Tick **Debug mode**, open the save prompt with Start highlighted and look at the log. Every second it shows a line like:
 
 ```

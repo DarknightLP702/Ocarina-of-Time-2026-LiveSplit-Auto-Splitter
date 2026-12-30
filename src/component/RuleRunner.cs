@@ -18,7 +18,7 @@ namespace OoT26
         // milliseconds, at least two frames), and so long it must be gone until it can count again. Single frames in between do not matter.
         // A white or black screen lasts, a flash (the light of a bomb) does not: it needs the longer time. That costs no accuracy, the split
         // gets the moment of the first frame anyway
-        private const double SeenNormal = 95, SeenLong = 145, Gone = 45;
+        private const double SeenNormal = 45, SeenLong = 145, Gone = 45;
 
         private enum Kind { Similarity, Brightness, Blue }
 

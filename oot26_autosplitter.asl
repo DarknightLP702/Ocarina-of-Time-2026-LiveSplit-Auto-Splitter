@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.2.0 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.3.0-rc.1 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.2.0";   // used for the log and the backup folder
+    string version = "3.3.0-rc.1";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -550,6 +550,19 @@ startup
     bool deviceWorked = false;   // it has delivered pictures since region.txt was read
     string deviceNote = null;   // why the device is not used
     string deviceNoteLogged = null;   // fallback message as last written to the log
+    // With every picture of the card: fetched before the check, so that LiveSplit never waits for the card
+    System.Drawing.Bitmap fetched = null;
+    Action fetchPicture = () =>
+    {
+        Func<System.Drawing.Bitmap> from = deviceGrab;
+        // The check before did not get to its picture (an error), or there is no card: a rest, so that the thread never runs without a
+        // pause, and a new picture instead of the old one
+        if (fetched != null || from == null) System.Threading.Thread.Sleep(10);
+        if (fetched != null) fetched.Dispose();
+        fetched = null;
+        try { if (from != null) fetched = from(); }
+        catch (Exception) { }   // the card was closed at this moment
+    };
     Action closeDevice = () =>
     {
         if (deviceOpen != null) deviceOpen.Dispose();
@@ -669,7 +682,9 @@ startup
                 return early;
             }
         }
-        System.Drawing.Bitmap picture = deviceGrab();
+        System.Drawing.Bitmap picture = fetched;
+        fetched = null;
+        if (picture == null) picture = deviceGrab();
         if (picture != null)
         {
             deviceMisses = 0;
@@ -704,6 +719,8 @@ startup
             windowHandle = IntPtr.Zero;
             nextWindowSearch = DateTime.MinValue;
             closeDevice();
+            if (fetched != null) fetched.Dispose();   // of the card before
+            fetched = null;
             nextDeviceTry = DateTime.MinValue;
             deviceStallWait = 0;
             deviceWorked = false;
@@ -926,6 +943,36 @@ startup
                 result[to + 3] = 255;
             }
         return result;
+    };
+    // The same in the capture helper (since 2.7) takes less than half the time. Without it, or after an error, the script does it itself
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, byte[]> quickShrink = null;
+    bool quickLooked = false;
+    Func<System.Drawing.Bitmap, System.Drawing.Rectangle, byte[]> shrinkFast = (image, part) =>
+    {
+        if (!quickLooked)
+        {
+            quickLooked = true;
+            try
+            {
+                string dll = System.IO.Path.Combine(baseDir, "oot26_capture.dll");
+                System.Reflection.Assembly from = deviceType != null ? deviceType.Assembly
+                    : System.IO.File.Exists(dll) ? System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(dll)) : null;
+                System.Type type = from == null ? null : from.GetType("OoT26.PictureShrink");
+                if (type != null) quickShrink = (Func<System.Drawing.Bitmap, System.Drawing.Rectangle, byte[]>)Delegate.CreateDelegate(
+                    typeof(Func<System.Drawing.Bitmap, System.Drawing.Rectangle, byte[]>), type, "Part");
+            }
+            catch (Exception) { }
+        }
+        if (quickShrink != null)
+        {
+            try
+            {
+                byte[] made = quickShrink(image, part);
+                if (made != null) return made;   // null: smaller than 64x36
+            }
+            catch (Exception) { quickShrink = null; }
+        }
+        return shrinkPart(image, part);
     };
 
     // Similarity 0..1: requires matching structure AND similar brightness
@@ -1312,6 +1359,7 @@ startup
         return picture;
     };
     var refs = new System.Collections.Generic.Dictionary<string, byte[]>();
+    if (!ruleImages.Contains("introown")) ruleImages.Add("introown");   // the beginning of the intro, see "Second way to start"
     foreach (string refName in ruleImages)
     {
         byte[] ownPicture = load(System.IO.Path.Combine(folder, refName + ".png"));
@@ -1863,7 +1911,16 @@ startup
     vars.captureLogged = loadProblem;   // capture problem as last written to the log
     vars.FindButton = findButton;
     vars.Shrink = shrink;
-    vars.ShrinkPart = shrinkPart;
+    vars.ShrinkPart = shrinkFast;
+    vars.FetchPicture = fetchPicture;
+    Func<bool> fromCard = () => deviceOpen != null;
+    vars.FromCard = fromCard;
+    // Every picture of the capture card is looked at (up to 60 a second), as long as the PC is quick enough. Then the time counts
+    // instead of the number of checks, as in RuleRunner.cs of the component
+    vars.everyPicture = false;
+    vars.workTime = 50.0;                    // milliseconds of work for one check, average
+    vars.missSince = DateTime.MinValue;      // the step is not visible since, MinValue = visible
+    vars.elseMissSince = DateTime.MinValue;  // the same for the second way of the rule
     vars.FrameLight = frameLight;
     vars.InsideBlue = insideBlue;
     vars.Compare = compare;
@@ -1881,6 +1938,7 @@ startup
     vars.elseIndex = -1;    // split the two values below belong to
     vars.elseHits = 0;
     vars.elseArmed = false;
+    vars.elseMissSince = DateTime.MinValue;
     vars.matchSince = DateTime.MinValue;      // first check of the current unbroken match
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
@@ -1965,6 +2023,21 @@ startup
     vars.againNotBefore = DateTime.MinValue;     // after Game Over and the title screen
     vars.againCount = 1;
     vars.enteredAgain = false;                   // for the test tools
+    // "@end" in a rule: the last hit ends the run, whatever split is due (see FinalHit.cs of the component)
+    vars.endRule = -1;
+    vars.endSplit = -2;                          // the split the values below belong to
+    vars.endArmed = false;                       // the hit was not visible once
+    vars.endFrames = 0;
+    vars.endCalm = 0;
+    vars.endSince = DateTime.MinValue;
+    vars.endHit = DateTime.MinValue;             // MinValue = not seen
+    vars.finishedByHit = false;
+    vars.finishNow = false;                      // for the test tools
+    // The intro of a new game starts the timer when the press of Start was not recognised (see IntroStart.cs)
+    vars.introIdle = DateTime.MinValue;
+    vars.introArmed = false;
+    vars.introFrames = 0;
+    vars.introSince = DateTime.MinValue;
     vars.checkLock = new object();   // the check thread and the update block take turns
     vars.Check = null;               // one check, made in the first update (it needs the timer)
     vars.Act = null;                 // start, split or restart the timer
@@ -2314,6 +2387,13 @@ update
                 number + 1, (TimeSpan)now - ago, (TimeSpan)formerEntry));
             return true;
         };
+        // The last hit: the splits that are still open have no time, the last one gets the moment of the hit
+        Action<DateTime> finishRun = moment =>
+        {
+            var model = new LiveSplit.Model.TimerModel { CurrentState = timer };
+            for (int open = timer.Run.Count - 1 - timer.CurrentSplitIndex; open > 0; open--) model.SkipSplit();
+            splitMomentAt(timer.Run.Count - 1, moment);
+        };
         Action<string, int> act = (what, expected) =>
         {
             DateTime moment = vars.moment;
@@ -2326,6 +2406,12 @@ update
                 {
                     vars.enteredAgain = true;
                     try { if ((bool)vars.optSplit) moveEntrance(expected - 1, moment); }
+                    catch (Exception) { }
+                }
+                else if (what == "finish")
+                {
+                    vars.finishNow = true;
+                    try { if ((bool)vars.optSplit && timer.CurrentPhase == TimerPhase.Running) finishRun(moment); }
                     catch (Exception) { }
                 }
                 else vars.restartPending = true;
@@ -2341,11 +2427,12 @@ update
                             try
                             {
                                 var model = new LiveSplit.Model.TimerModel { CurrentState = timer };
-                                if (what == "split" || what == "again")
+                                if (what == "split" || what == "again" || what == "finish")
                                 {
                                     // Only the split it was meant for (a manual split in between is not split again)
                                     if (!(bool)vars.optSplit || timer.CurrentPhase != TimerPhase.Running || timer.CurrentSplitIndex != expected) { }
                                     else if (what == "split") splitMomentAt(expected, moment);
+                                    else if (what == "finish") finishRun(moment);
                                     else moveEntrance(expected - 1, moment);
                                 }
                                 else if (what == "start")
@@ -2368,7 +2455,7 @@ update
         };
         vars.Act = act;
 
-        // One check of the picture: 20 times a second in the own thread, 10 times without it
+        // One check of the picture: 20 times a second in the own thread (with a capture card up to 60), 10 times without it
         Func<bool> check = () =>
         {
             lock (gate)
@@ -2469,6 +2556,11 @@ update
                                             most, most == 1 ? "" : "s", neededHits) : " (reached)"
                                         : high >= needs - 0.05 ? " (almost)" : "");
                                 }
+                                if ((bool)vars.finishedByHit && left == timer.Run.Count - 1 && kind != "skipped")
+                                {
+                                    kind = "automatic";
+                                    detail = "the last hit was seen, an earlier split was still open";
+                                }
                                 if (kind == "skipped") time = detail = "";
                                 notes[left] = new string[] { kind, timer.Run[left].Name, time, detail };
                             }
@@ -2491,6 +2583,7 @@ update
                             notes.Clear();
                             undone.Clear();
                             vars.runWritten = false;
+                            vars.finishedByHit = false;
                             vars.runPause = 0.0;
                             windowTimes[3] = 0;
                         }
@@ -2543,6 +2636,10 @@ update
                         vars.due = DateTime.MinValue;
                         vars.armed = false;
                         vars.hits = 0;
+                        vars.missSince = DateTime.MinValue;
+                        vars.elseHits = 0;   // also when the same split begins again
+                        vars.elseArmed = false;
+                        vars.elseMissSince = DateTime.MinValue;
                         if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
                     }
 
@@ -2611,6 +2708,7 @@ update
                         vars.Log(options);
                     }
                     System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+                    double grabTime = 0;   // until the picture was there
 
                     // Match the rules to the split names whenever the loaded splits change (typos are tolerated)
                     System.Collections.Generic.List<string> segmentNames = new System.Collections.Generic.List<string>();
@@ -2638,6 +2736,7 @@ update
                         vars.due = DateTime.MinValue;
                         vars.armed = false;
                         vars.hits = 0;
+                        vars.missSince = DateTime.MinValue;
                         int[] newMap = vars.ChooseRules(category, segmentNames);
                         vars.ruleMap = newMap;
                         vars.seenPictures = null;
@@ -2651,8 +2750,11 @@ update
                         // "@start = steps" in the rule file starts the timer
                         vars.elseHits = 0;
                         vars.elseArmed = false;
+                        vars.elseMissSince = DateTime.MinValue;
                         vars.startRule = allKeys.FindIndex(keys => Array.Exists(keys, key => key.Equals("@start", StringComparison.OrdinalIgnoreCase)));
                         if ((int)vars.startRule >= 0) vars.Log("Timer start: rule \"@start\"");
+                        vars.endRule = allKeys.FindIndex(keys => Array.Exists(keys, key => key.Equals("@end", StringComparison.OrdinalIgnoreCase)));
+                        vars.endSplit = -2;
                     }
 
                     // Setup check: one line in the log when everything is ready, otherwise what to look at. Written again
@@ -2682,8 +2784,10 @@ update
 
                     using (System.Drawing.Bitmap shot = vars.Grab())
                     {
+                        grabTime = watch.Elapsed.TotalMilliseconds;
                         if (shot == null)
                         {
+                            vars.everyPicture = false;
                             // A single missing picture is no problem
                             if (report && DateTime.UtcNow - (DateTime)vars.pictureAt >= TimeSpan.FromSeconds(5))
                                 setupCheck("", "no game picture for 5 s: see the lines about the capture above");
@@ -2786,8 +2890,10 @@ update
                                 vars.due = DateTime.MinValue;
                                 vars.armed = false;
                                 vars.hits = 0;
+                                vars.missSince = DateTime.MinValue;
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
+                                vars.elseMissSince = DateTime.MinValue;
                                 vars.rangeText = "";
                             }
                             vars.startWaited = waits;
@@ -3271,9 +3377,9 @@ update
                             else
                             {
                                 vars.seenPictures = null;
-                                vars.Log(string.Format("{0}: the picture was seen for {1} ({2} check{3}), highest {4:0.00}, needs {5:0.00}", (string)vars.seenName,
-                                    tooLong ? "10 s or longer" : string.Format("about {0:0.0} s", ((DateTime)vars.seenLast - (DateTime)vars.seenSince).TotalSeconds + (double)vars.checkEvery / 1000),
-                                    (int)vars.seenChecks, (int)vars.seenChecks == 1 ? "" : "s", (double)vars.seenHigh, (double)vars.seenNeeds));
+                                vars.Log(string.Format("{0}: the picture was seen for {1} ({2} {6}{3}), highest {4:0.00}, needs {5:0.00}", (string)vars.seenName,
+                                    tooLong ? "10 s or longer" : string.Format((bool)vars.everyPicture ? "about {0:0.00} s" : "about {0:0.0} s", ((DateTime)vars.seenLast - (DateTime)vars.seenSince).TotalSeconds + ((bool)vars.everyPicture ? 0.017 : (double)vars.checkEvery / 1000)),
+                                    (int)vars.seenChecks, (int)vars.seenChecks == 1 ? "" : "s", (double)vars.seenHigh, (double)vars.seenNeeds, (bool)vars.everyPicture ? "frame" : "check"));
                             }
                         }
                         // Begins it, when a split was triggered. Words like white and black have no threshold: only steps made of
@@ -3328,7 +3434,7 @@ update
                             bool splitFollows = (DateTime)vars.due != DateTime.MinValue;
                             if (splitFollows)
                             {
-                                if (DateTime.UtcNow < ((DateTime)vars.due).AddMilliseconds(-(double)vars.checkEvery)) return false;
+                                if (DateTime.UtcNow < ((DateTime)vars.due).AddMilliseconds((bool)vars.everyPicture ? 0 : -(double)vars.checkEvery)) return false;
                                 DateTime reached = vars.due;
                                 vars.due = DateTime.MinValue;
                                 hitNow(reached);
@@ -3396,6 +3502,7 @@ update
                                     vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
+                                    vars.missSince = DateTime.MinValue;
                                 }
                             }
 
@@ -3411,6 +3518,7 @@ update
                                     vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
+                                    vars.missSince = DateTime.MinValue;
                                     break;
                                 }
                             }
@@ -3433,9 +3541,11 @@ update
                                     vars.due = DateTime.MinValue;
                                     vars.armed = false;
                                     vars.hits = 0;
+                                    vars.missSince = DateTime.MinValue;
                                 }
                             }
 
+                            bool everyPicture = vars.everyPicture;
                             bool matched = false;
                             bool isBrightness = false;
                             bool isBlue = false;
@@ -3496,7 +3606,7 @@ update
                                     bool raised = evenlyDark && (int)vars.blackCount >= 1 && (double)vars.blackBest >= 1.0;
                                     if (alt == "black" && (mean < 6.0 || (raised && mean < (double)vars.blackBest + 6.0))) matched = true;
                                     // the fade to black is over
-                                    if (alt == "fullblack" && (mean < 1.0 || (raised && mean < (double)vars.blackBest + 1.5))) matched = true;
+                                    if (alt == "fullblack" && (mean < 1.0 || (everyPicture && evenlyDark && mean < 2.0) || (raised && mean < (double)vars.blackBest + 1.5))) matched = true;
                                     // 205: the white of the blue warp measured 211 for five seconds through OBS on a
                                     // tester's capture (below the 215 used before), the brightest picture below it 134
                                     if (alt == "white" && mean >= 205.0) matched = true;
@@ -3521,6 +3631,9 @@ update
 
                             // Every step: must be NOT visible once before it counts (armed), then 2 hits in a row (another number with "*N").
                             // This makes several black screens in a row (loading zones) count one by one.
+                            // With every picture: gone for 45 ms before it can count again, single pictures in between do not matter
+                            if (matched) vars.missSince = DateTime.MinValue;
+                            else if ((DateTime)vars.missSince == DateTime.MinValue) vars.missSince = seenAt;
                             if (matched)
                             {
                                 if ((bool)vars.armed)
@@ -3534,11 +3647,14 @@ update
                                     vars.matchHigh = Math.Max((double)vars.matchHigh, best);
                                 }
                             }
-                            else
+                            else if (!everyPicture || (seenAt - (DateTime)vars.missSince).TotalMilliseconds >= 45)
                             {
                                 vars.armed = true;
                                 vars.hits = 0;
                             }
+                            // Seen for long enough: "*1" needs two pictures, "*3" and more, white and black a longer time than the others
+                            Func<int, int, DateTime, bool> seenEnough = (quick, count, since) => count >= 2
+                                && (quick == 1 || (seenAt - since).TotalMilliseconds >= (quick >= 3 ? 145 : 45));
                             // Checks in a row, as if there were ten a second: more checks do not make a picture count sooner
                             int inRow = (int)vars.hits == 0 ? 0
                                 : Math.Min((int)vars.hits, 1 + (int)((seenAt - (DateTime)vars.matchSince).TotalMilliseconds / 95));
@@ -3567,7 +3683,9 @@ update
                             vars.neededHits = needed;
                             // "step>1.5": the match must also have lasted that long (short fades in cutscenes do not count)
                             double hold = ((System.Collections.Generic.List<double[]>)vars.RuleHolds)[ruleIndex][step];
-                            bool advance = inRow >= needed
+                            int quickHits = ((System.Collections.Generic.List<int[]>)vars.RuleQuick)[ruleIndex][step];
+                            if (quickHits == 0 && Array.Exists(rule[step], word => word == "white" || word == "black" || word == "fullblack")) quickHits = 3;
+                            bool advance = (everyPicture ? matched && seenEnough(quickHits, (int)vars.hits, (DateTime)vars.matchSince) : inRow >= needed)
                                 && (hold <= 0 || (seenAt - (DateTime)vars.matchSince).TotalSeconds >= hold);
                             bool fire = false, follows = false;
                             if (advance)
@@ -3578,7 +3696,7 @@ update
                                 {
                                     double delay = ((System.Collections.Generic.List<double[]>)vars.RuleDelays)[ruleIndex][step];
                                     DateTime splitAt = ((DateTime)vars.matchSince).AddSeconds(delay);
-                                    follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(-(double)vars.checkEvery);
+                                    follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(everyPicture ? 0 : -(double)vars.checkEvery);
                                     fire = !follows;
                                     if (follows) vars.due = splitAt;
                                     else hitNow(splitAt);
@@ -3602,6 +3720,7 @@ update
                                 vars.elseIndex = elseOf;
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
+                                vars.elseMissSince = DateTime.MinValue;
                             }
                             if (!fire && !follows && other.Length > 0)
                             {
@@ -3618,10 +3737,15 @@ update
                                     }
                                     if (score >= thresholds[name]) seen = true;
                                 }
+                                if (seen) vars.elseMissSince = DateTime.MinValue;
+                                else if ((DateTime)vars.elseMissSince == DateTime.MinValue) vars.elseMissSince = seenAt;
                                 if (!seen)
                                 {
-                                    vars.elseArmed = true;
-                                    vars.elseHits = 0;
+                                    if (!everyPicture || (seenAt - (DateTime)vars.elseMissSince).TotalMilliseconds >= 45)
+                                    {
+                                        vars.elseArmed = true;
+                                        vars.elseHits = 0;
+                                    }
                                 }
                                 else if ((bool)vars.elseArmed)
                                 {
@@ -3633,7 +3757,8 @@ update
                                     vars.elseHigh = Math.Max((double)vars.elseHigh, otherBest);
                                     vars.elseHits = (int)vars.elseHits + 1;
                                     int elseInRow = Math.Min((int)vars.elseHits, 1 + (int)((seenAt - (DateTime)vars.elseSince).TotalMilliseconds / 95));
-                                    if (elseInRow >= ((System.Collections.Generic.List<int>)vars.RuleElseHits)[ruleIndex])
+                                    int elseNeeds = ((System.Collections.Generic.List<int>)vars.RuleElseHits)[ruleIndex];
+                                    if (everyPicture ? seenEnough(elseNeeds, (int)vars.elseHits, (DateTime)vars.elseSince) : elseInRow >= elseNeeds)
                                     {
                                         if (!quiet) beginSeen(ruleName, other, (DateTime)vars.elseSince, (int)vars.elseHits, (double)vars.elseHigh, otherNeeds);
                                         vars.elseHits = 0;
@@ -3682,9 +3807,9 @@ update
                                     vars.againLoadingSeen = seenAt;
                                 }
                                 // The rule goes on with its own values: change them with those of the current split, and back afterwards
-                                string[] own = { "step", "due", "armed", "hits", "matchSince", "matchHigh", "stepStarted", "elseIndex", "elseArmed", "elseHits", "elseSince",
+                                string[] own = { "step", "due", "armed", "hits", "missSince", "matchSince", "matchHigh", "stepStarted", "elseIndex", "elseArmed", "elseHits", "elseMissSince", "elseSince",
                                     "elseHigh", "rangeText", "low", "high", "needs", "mostHits", "neededHits", "firedText" };
-                                object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, 0.0, DateTime.MinValue, -1, false, 0, DateTime.MinValue,
+                                object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, DateTime.MinValue, 0.0, DateTime.MinValue, -1, false, 0, DateTime.MinValue, DateTime.MinValue,
                                     0.0, "", 0.0, 0.0, 0.0, 0, 0, "" };
                                 var all = (System.Collections.Generic.IDictionary<string, object>)vars;
                                 object[] swapped = new object[own.Length];
@@ -3728,7 +3853,94 @@ update
                                 otherWay = false;
                             }
                         }
-                        if (mayRun) follow();
+                        // Second way to start, when the press was not recognised: the wall hanging at the beginning of the intro. It fades in
+                        // the same time after every press. Not after a run that was just reset by hand, and not with a rule "@start"
+                        bool introStart = false;
+                        if (!(bool)vars.optStart || timer.CurrentPhase != TimerPhase.NotRunning || index >= 0 || (int)vars.startRule >= 0 || !refs.ContainsKey("introown"))
+                        {
+                            vars.introIdle = DateTime.MinValue;
+                            vars.introArmed = false;
+                            vars.introFrames = 0;
+                        }
+                        else
+                        {
+                            if ((DateTime)vars.introIdle == DateTime.MinValue) vars.introIdle = seenAt;
+                            double intro = scoreWith("introown", 0.93);
+                            if (intro < 0.50) vars.introArmed = (seenAt - (DateTime)vars.introIdle).TotalSeconds >= 8;
+                            if (!(bool)vars.introArmed || intro < 0.93) vars.introFrames = 0;
+                            else
+                            {
+                                if ((int)vars.introFrames == 0) vars.introSince = seenAt;
+                                vars.introFrames = (int)vars.introFrames + 1;
+                                introStart = (int)vars.introFrames >= 2;
+                            }
+                        }
+                        if (introStart)
+                        {
+                            vars.introArmed = false;
+                            vars.introFrames = 0;
+                            vars.moment = ((DateTime)vars.introSince).AddSeconds(-4.65);
+                            vars.Log("The press of Start was not recognised, but the intro of a new game -> TIMER START");
+                            vars.Act("start", -1);
+                        }
+
+                        // "@end": the last hit on Ganon ends the run, also when a split before it is still open. Stricter than the rule itself:
+                        // the hit, and within 3 seconds the calm view after it (the picture behind ";")
+                        bool endNow = false;
+                        int endRule = vars.endRule;
+                        if ((int)vars.endSplit != index || (int)vars.deathState != 0)
+                        {
+                            vars.endSplit = index;
+                            vars.endArmed = false;
+                            vars.endFrames = 0;
+                            vars.endCalm = 0;
+                            vars.endHit = DateTime.MinValue;
+                        }
+                        else if (running && endRule >= 0 && endRule != ruleIndex && ((System.Collections.Generic.List<string[]>)vars.RuleElse)[endRule].Length > 0)
+                        {
+                            string[][] endSteps = ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[endRule];
+                            Func<string[], bool> anyOf = list => Array.Exists(list, name => refs.ContainsKey(name) && thresholds.ContainsKey(name) && imageScore(name) >= thresholds[name]);
+                            if (!anyOf(endSteps[endSteps.Length - 1]))
+                            {
+                                vars.endArmed = true;
+                                vars.endFrames = 0;
+                            }
+                            else if ((bool)vars.endArmed)
+                            {
+                                if ((int)vars.endFrames == 0) vars.endSince = seenAt;
+                                vars.endFrames = (int)vars.endFrames + 1;
+                                DateTime over = ((DateTime)vars.endSince).AddSeconds(((System.Collections.Generic.List<double[]>)vars.RuleDelays)[endRule][endSteps.Length - 1]);
+                                // The hit is seen in two pictures one after the other: the first one counts
+                                if ((int)vars.endFrames >= ((bool)vars.everyPicture ? 2 : 1) && ((DateTime)vars.endHit == DateTime.MinValue
+                                    || (over - (DateTime)vars.endHit).TotalSeconds > 1)) vars.endHit = over;
+                            }
+                            if ((DateTime)vars.endHit != DateTime.MinValue)
+                            {
+                                if ((seenAt - (DateTime)vars.endHit).TotalSeconds > 3)
+                                {
+                                    vars.endHit = DateTime.MinValue;
+                                    vars.endCalm = 0;
+                                }
+                                else if (!anyOf(((System.Collections.Generic.List<string[]>)vars.RuleElse)[endRule])) vars.endCalm = 0;
+                                else
+                                {
+                                    vars.endCalm = (int)vars.endCalm + 1;
+                                    endNow = (int)vars.endCalm >= 2;
+                                }
+                            }
+                        }
+                        if (endNow)
+                        {
+                            vars.moment = vars.endHit;
+                            vars.endHit = DateTime.MinValue;
+                            vars.endArmed = false;
+                            vars.endCalm = 0;
+                            if ((bool)vars.optSplit) vars.finishedByHit = true;
+                            vars.Log(string.Format("The last hit was seen while split {0} was still open -> RUN FINISHED{1}", index + 1, runTime()));
+                            vars.Act("finish", index);
+                            enteredNow = false;
+                        }
+                        else if (mayRun) follow();
                         if (enteredNow && !splitNow)
                         {
                             vars.moment = quietMoment;
@@ -3748,7 +3960,15 @@ update
                     double elapsed = watch.Elapsed.TotalMilliseconds;
                     // In the own thread a check begins every 50 ms. When it takes longer than 25 ms (slow PC, large area) less often, down
                     // to ten times a second as before 3.2: the thread rests at least as long as it works
-                    if ((bool)vars.workerRunning)
+                    // With a capture card every picture is looked at. The 9 ms leave time to fetch the next one; with less room 20 a second again
+                    vars.workTime = (double)vars.workTime * 0.95 + (elapsed - grabTime) * 0.05;
+                    if (!(bool)vars.noThread) vars.everyPicture = (bool)vars.workerRunning && (bool)vars.FromCard() && (double)vars.workTime < ((bool)vars.everyPicture ? 9.0 : 7.0);
+                    if ((bool)vars.everyPicture)
+                    {
+                        vars.checkEvery = 1000.0 / 60;
+                        vars.nextCheck = DateTime.MinValue;   // the next picture sets the pace
+                    }
+                    else if ((bool)vars.workerRunning)
                     {
                         double every = Math.Max(50.0, Math.Min(100.0, elapsed * 2));
                         vars.nextCheck = ((DateTime)vars.nextCheck).AddMilliseconds(every - (double)vars.checkEvery);
@@ -3780,7 +4000,7 @@ update
                         windowTimes[2] = 0;
                         vars.windowSince = DateTime.UtcNow;
                         vars.windowCpu = cpu;
-                        // Normal are 550 to 1100 checks per minute
+                        // Normal are 550 to 1100 checks per minute, with every picture of a card up to 3600
                         if (running && (int)vars.checkCount < 300)
                             vars.Log("Warning: far fewer checks than normal (550 to 1100 per minute), splits can be missed");
                         vars.longestPause = 0.0;
@@ -3850,8 +4070,10 @@ update
                             if (!go) vars.workerRunning = false;
                         }
                         if (!go) break;
+                        bool every = vars.everyPicture;
+                        if (every) vars.FetchPicture();   // waits for the next picture of the card, not in the lock: LiveSplit goes on
                         run();
-                        System.Threading.Thread.Sleep(10);
+                        if (!every) System.Threading.Thread.Sleep(10);
                     }
                 });
                 worker.IsBackground = true;   // never keeps LiveSplit open

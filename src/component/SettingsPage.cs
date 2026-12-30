@@ -29,7 +29,9 @@ namespace OoT26
         private readonly Dictionary<Control, Rectangle> places = new Dictionary<Control, Rectangle>();
         private int left;                // of the page in a window that is wider than the page can grow
         private readonly SwitchCard start, split, reset, autoReset, wide, debug, preview, wooden, woodenTimer;
-        private readonly CardButton overviewTab, moreTab, choose;
+        private readonly CardButton overviewTab, moreTab, choose, update, updates, older;
+        private UpdateCheck check = UpdateCheck.Full;
+        private string notice = "";      // about a newer version
         private readonly TextBox folder = new TextBox();
         private readonly PictureBox game = new PictureBox();
         private Bitmap back;             // everything that does not change, painted once
@@ -66,6 +68,10 @@ namespace OoT26
             overviewTab = Button(null, 102, 70, 132, 40, "Overview", () => Show(false));
             moreTab = Button(null, 242, 70, 132, 40, "More", () => Show(true));
 
+            // Left of the tabs, on both pages. Only there when there is something to do
+            update = Button(null, 4, 70, 96, 40, "", () => Updater.Press(FindForm()));
+            update.Visible = false;
+
             game.BackColor = Color.FromArgb(10, 14, 14);
             game.SizeMode = PictureBoxSizeMode.StretchImage;
             tips.SetToolTip(game, "This is what the autosplitter sees. It must show only your game");
@@ -89,12 +95,20 @@ namespace OoT26
             // Not with every letter: the data is read again each time. Enter closes the settings without leaving the box
             folder.Leave += (sender, e) => Changed();
             folder.PreviewKeyDown += (sender, e) => { if (e.KeyCode == Keys.Enter) Changed(); };
-            Add(more, folder, 26, 415, 310, 24);
-            Button(more, 344, 405, 116, 44, "Choose...", Browse);
+            Add(more, folder, 140, 429, 196, 24);
+            Button(more, 344, 423, 116, 36, "Choose...", Browse);
             Button(more, 6, 459, 172, 44, "Open this folder", () => Open(dataFolder()), "Your pictures, rules and region.txt");
             Button(more, 298, 459, 172, 44, "Report a problem", MakeReport, "Puts the log and your settings files into one ZIP. Nothing is sent");
             wooden = Switch(more, 266, "All of LiveSplit in this look", "wood for the windows and menus", "Only the look, nothing is saved in your layout");
             woodenTimer = Switch(more, 316, "Timer in this look too", "leave it off if your stream makes the timer transparent", "Wood behind the splits. Your layout is not changed. A layout with an own picture, video or green screen keeps it");
+            updates = Button(more, 320, 372, 142, 44, Caption(check), () =>
+            {
+                Choose((UpdateCheck)(((int)check + 1) % 3));
+                Changed();
+            }, "Click to change. A running test version always looks for its full version, also with Off. Nothing about you is sent");
+            // Only with a test version, between the two buttons at the bottom of "More"
+            older = Button(null, 182, 459, 112, 44, "", () => Updater.PressBack(FindForm()), "The last full version again. It asks first");
+            older.Visible = false;
             Show(false);
 
             // Shown: go on. That the window was closed is not reported, the clock finds out
@@ -194,6 +208,7 @@ namespace OoT26
             SuspendLayout();
             foreach (Control control in overview) control.Visible = !second && (control != choose || status.NoData);
             foreach (Control control in more) control.Visible = second;
+            older.Visible = second && older.Text != "";
             ResumeLayout();
             NewBack();
         }
@@ -213,7 +228,7 @@ namespace OoT26
                 g.DrawImage(page, new RectangleF(0, head, Width, Height - head), new RectangleF((page.Width - Width / boards) / 2, edge, Width / boards, (Height - head) / boards), GraphicsUnit.Pixel);
                 look.Draw(g, Part.Title, Area(10, 6, 300, 48));
                 look.Draw(g, Part.Watch, Area(PageWidth - 88, 3, 78, 78));
-                Look.Write(g, "Version " + Component.Version, look.Small, Area(20, 52, 200, 16), Look.Cream, TextFormatFlags.Default);
+                Look.Write(g, "Version " + Component.Version + (notice == "" ? "" : "  -  " + notice), look.Small, Area(20, 52, 360, 16), Look.Cream, TextFormatFlags.Default);
                 // A quiet echo of the banner ornament, where the green head ends
                 int ornamentY = (int)Math.Round(head), middle = left + P(PageWidth / 2);
                 using (var line = new Pen(Look.Brass, Math.Max(1f, look.Scale)))
@@ -228,8 +243,12 @@ namespace OoT26
                 if (!showMore) look.Draw(g, Part.Card, Area(6, 116, PageWidth - 12, 136));
                 else
                 {
-                    look.Plate(g, Part.RowOff, Area(6, 368, PageWidth - 12, 88));
-                    Look.Write(g, "Folder with the pictures and rules (oot26_images)", look.Bold, Area(26, 385, 420, 20), Look.Cream, TextFormatFlags.Default);
+                    look.Plate(g, Part.RowOff, Area(6, 366, PageWidth - 12, 56));
+                    Look.Write(g, "Look for updates", look.Bold, Area(24, 376, 290, 19), Look.Cream, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                    SemVer running = SemVer.Parse(Component.Version);
+                    Look.Write(g, running != null && running.Early ? "a test version always looks for its full version" : "when LiveSplit starts", look.Small, Area(24, 395, 290, 16), Look.Soft, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                    look.Plate(g, Part.RowOff, Area(6, 424, PageWidth - 12, 34));
+                    Look.Write(g, "oot26_images:", look.Bold, Area(24, 431, 112, 20), Look.Cream, TextFormatFlags.Default);
                 }
             }
         }
@@ -271,6 +290,7 @@ namespace OoT26
 
         private void ShowStatus()
         {
+            ShowUpdate();
             Status now = readStatus();
             if (!ReferenceEquals(now, status))
             {
@@ -293,6 +313,30 @@ namespace OoT26
             Bitmap picture = takePicture();
             if (picture != null) SetPicture(picture);
             else if (now.Picture == "" && game.Image != null) SetPicture(null);
+        }
+
+        private void ShowUpdate()
+        {
+            string words = Updater.Notice, button = Updater.ButtonText, back = Updater.BackText;
+            if (words == notice && button == update.Text && back == older.Text) return;
+            notice = words;
+            update.Text = button;
+            update.Visible = button != "";
+            older.Text = back;
+            older.Visible = showMore && back != "";
+            NewBack();
+        }
+
+        private void Choose(UpdateCheck value)
+        {
+            check = value;
+            updates.Text = Caption(value);
+            updates.Invalidate();
+        }
+
+        private static string Caption(UpdateCheck value)
+        {
+            return value == UpdateCheck.Off ? "Off" : value == UpdateCheck.Test ? "Test versions too" : "Full versions";
         }
 
         // One or two sentences everybody understands
@@ -387,6 +431,7 @@ namespace OoT26
             wide.Checked = options.WideStart;
             debug.Checked = options.Debug;
             preview.Checked = options.Preview;
+            Choose(options.Updates);
             wooden.Checked = options.Wooden;
             woodenTimer.Checked = options.WoodenTimer;
             folder.Text = options.DataFolder;
@@ -398,7 +443,7 @@ namespace OoT26
             return new Options
             {
                 Start = start.Checked, Split = split.Checked, Reset = reset.Checked, AutoReset = autoReset.Checked,
-                WideStart = wide.Checked, Debug = debug.Checked, Preview = preview.Checked, Wooden = wooden.Checked, WoodenTimer = woodenTimer.Checked,
+                WideStart = wide.Checked, Debug = debug.Checked, Preview = preview.Checked, Updates = check, Wooden = wooden.Checked, WoodenTimer = woodenTimer.Checked,
                 DataFolder = folder.Text.Trim()
             };
         }

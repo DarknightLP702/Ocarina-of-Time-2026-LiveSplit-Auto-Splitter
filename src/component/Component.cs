@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.2.0";
+        public const string Version = "3.3.0-rc.1";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -37,6 +37,7 @@ namespace OoT26
         private string splitsSaved = "";   // state of the split files at their last backup
         private string lastError = "";
         private volatile bool disposed;
+        private bool markSeen;   // looked for the note about going back
         private bool second;   // second: another OoT26 autosplitter is in the layout
 
         // LiveSplit makes components in the thread of its window
@@ -109,6 +110,12 @@ namespace OoT26
                 else if (!same) checker.Run = run;
                 ResetFinishedRun();
                 LookForUpdate();
+                if (!markSeen)
+                {
+                    markSeen = true;
+                    if (options.Updates == UpdateCheck.Test && Updater.Marked(DataFolder)) ToFullVersions();
+                }
+                Updater.Tick(state.Form, state.CurrentPhase == TimerPhase.NotRunning, options.Updates, DataFolder, log, ToFullVersions);
             }
             catch (Exception e)
             {
@@ -141,6 +148,15 @@ namespace OoT26
             SelfUpdate.Look(OwnFile, DataFolder, log);
         }
 
+        // After going back to a full version. LiveSplit asks to save the layout when it is closed
+        private void ToFullVersions()
+        {
+            if (options.Updates == UpdateCheck.Full) return;
+            options.Updates = UpdateCheck.Full;
+            if (state.Layout != null) state.Layout.HasChanged = true;
+            if (page != null && !page.IsDisposed) page.Fill(options);
+        }
+
         private static RunInfo ReadRun(IRun run)
         {
             var info = new RunInfo { Category = run.CategoryName ?? "", Route = "", Names = new string[run.Count] };
@@ -166,6 +182,7 @@ namespace OoT26
             if (checker != null)
             {
                 StopChecker();
+                Updater.Hide();
                 log.Write("The component was taken out of the layout: stopped");
                 nextLook = DateTime.MinValue;
             }
@@ -250,7 +267,13 @@ namespace OoT26
                 // Only the split it was meant for: after a manual split in between nothing is split again
                 else if (options.Split && state.CurrentPhase == TimerPhase.Running && state.CurrentSplitIndex == split)
                 {
-                    if ((actions & TimerActions.EnteredAgain) == 0) NoteMoment("Split " + (split + 1), TimerMoment.Split(state, model, Clock.Now - moment));
+                    if ((actions & TimerActions.Finish) != 0)
+                    {
+                        // The splits that are still open have no time, the last one gets the moment of the hit
+                        for (int open = state.Run.Count - 1 - state.CurrentSplitIndex; open > 0; open--) model.SkipSplit();
+                        NoteMoment("Split " + state.Run.Count, TimerMoment.Split(state, model, Clock.Now - moment));
+                    }
+                    else if ((actions & TimerActions.EnteredAgain) == 0) NoteMoment("Split " + (split + 1), TimerMoment.Split(state, model, Clock.Now - moment));
                     else MoveEntrance(split - 1, moment);
                 }
             }
@@ -274,7 +297,12 @@ namespace OoT26
 
         public override Control GetSettingsControl(LayoutMode mode)
         {
-            if (page == null || page.IsDisposed) page = new SettingsPage(() => Use(page.Read()), ReadStatus,
+            if (page == null || page.IsDisposed) page = new SettingsPage(() =>
+                {
+                    Options read = page.Read();
+                    if (read.Updates == UpdateCheck.Test && options.Updates != UpdateCheck.Test) Updater.Forget(DataFolder);
+                    Use(read);
+                }, ReadStatus,
                 () => checker == null ? null : checker.TakePicture(), () => DataFolder,
                 LogFolder, () => checker == null ? null : checker.TakeFullPicture());
             page.Fill(options);
@@ -310,6 +338,9 @@ namespace OoT26
         public override void SetSettings(XmlNode settings)
         {
             Use(Options.Load(settings));
+            // A saved "Full versions" needs no note any more
+            if (settings != null && settings["Updates"] != null && options.Updates == UpdateCheck.Full) Updater.Forget(DataFolder);
+            markSeen = false;
             if (page != null && !page.IsDisposed) page.Fill(options);
         }
 

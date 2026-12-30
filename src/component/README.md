@@ -19,6 +19,8 @@ project. Not yet played in a whole run.
 - `BlackLevel.cs`: how dark a black screen gets on this capture
 - `Reentry.cs`: entrances (`@entrance` in the rule): entered again before the next split, the last entry counts
 - `DeathGuard.cs`: Game Over protection
+- `FinalHit.cs`: the last hit of the run (`@end`) counts whatever split is due
+- `IntroStart.cs`: second way to start: the intro after "New Game", when the button was not seen
 - `StartButton.cs`: sees when A is pressed on the Start button: its inside lights up (all languages, shifted captures)
 - `ButtonSearch.cs`: the wider search for a button that is shifted, smaller or larger
 - `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to start, restart or split
@@ -33,6 +35,9 @@ project. Not yet played in a whole run.
 - `Backup.cs`: copies pictures, rules, `region.txt` and the own folder to `oot26_backup` next to the data folder at every start
 - `SelfUpdate.cs`: installs a newer DLL that lies next to the data folder. Only a higher version or a later build of the
   same version, only from that place, never during a run
+- `Updater.cs`, `Update.cs`, `UpdatePackage.cs`, `UpdateInstall.cs`, `UpdateWindow.cs`: asks GitHub once at the start of LiveSplit for the list of
+  releases, shows a window, and after a click downloads the ZIP, checks its SHA-256 and exchanges the files (all or none, own files stay)
+- `SemVer.cs`: compares versions (dev < alpha < beta < rc < full); `Restart.cs`: closes LiveSplit the normal way and starts it again
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself
 - `Options.cs`, `SettingsPage.cs`, `Status.cs`: settings and their page in the layout settings, with the live game picture
   and what the autosplitter does at the moment

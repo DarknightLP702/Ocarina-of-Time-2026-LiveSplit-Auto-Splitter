@@ -35,6 +35,9 @@ namespace OoT26
         // "... | @entrance = steps": entered again before the next split, the last entry counts (see Reentry)
         public bool IsEntrance { get { return Has("@entrance"); } }
 
+        // "... | @end = hit ; calm view": ends the run, whatever split is due (see FinalHit)
+        public bool IsEnd { get { return Has("@end"); } }
+
         private bool Has(string word) { return Array.Exists(Keys, key => key.Equals(word, StringComparison.OrdinalIgnoreCase)); }
     }
 
@@ -65,6 +68,8 @@ namespace OoT26
         public Dictionary<string, double> Thresholds { get; private set; }   // picture name -> threshold
         public Dictionary<string, double> Edges { get; private set; }        // "image:0.85~0.6": the edges must fit too, so well
         public Rule StartRule { get { return Rules.Find(rule => rule.IsStart); } }   // null = only the Start button starts
+
+        public Rule EndRule { get { return Rules.Find(rule => rule.IsEnd); } }       // null = only the last split ends the run
 
         // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt. A file with the same
         // name in the own folder counts instead, a new name is one more category

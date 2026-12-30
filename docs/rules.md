@@ -98,6 +98,7 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 - `@3`: the rule belongs to the third split of your list, whatever it is called.
 - `@start`: no split, this rule starts the timer. It is followed only while the timer stands at zero (see [Single dungeons](#single-dungeons)).
 - `@entrance`: the last entry counts, see [Entered again](#entered-again).
+- `@end`: this rule ends the run whatever split is due, see [The last hit always counts](#the-last-hit-always-counts).
 
 **Steps** (right of `=`, separated by `,`) must happen in order; after the last one the split fires. A step is:
 - a picture from `oot26_images` (file name without `.png`),
@@ -116,7 +117,7 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 | `image:0.85` | own threshold (default 0.80) |
 | `image:0.85~0.6` | the edges in the picture must fit too, here 0.6 or better. Edges do not care about brightness and colours: scenes that look alike stay apart, and one picture can fit day and night |
 | `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
-| `image*1`, `image*3` | one or three matching checks in a row instead of two |
+| `image*1`, `image*3` | one or three matching checks in a row instead of two. With a capture card: two frames, or 0.145 s, instead of 0.045 s |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
 | `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
@@ -139,6 +140,15 @@ its time moves to the new entry, until the next split is made. The log says `Spl
 - If the next split waits for the same place ("Enter Fire", then "Enter Fire 2"), the second entry belongs to that split.
 - You want the first entry to stay: delete ` | @entrance` in the rule, best in your [own rule files](#own-rule-files).
 - Script (`.asl`) and component do the same.
+
+## The last hit always counts
+The last hit on Ganon ends the run, whichever split is due. If an earlier split was missed or forgotten, the open splits are skipped (they get no time)
+and the last one gets the time of the hit. The log says `The last hit was seen while split 20 was still open -> RUN FINISHED`.
+
+- The rule of the last split has the word `@end` for this. It needs a second look: the hit, then the calm view of Ganon within 3 seconds after it.
+  So the timer stops up to a second later on the screen, but with the time of the hit.
+- Only in categories that end with Ganon, and only when that split is the last one in your list.
+- Not wanted: delete ` | @end` in the rule, best in your [own rule files](#own-rule-files).
 
 ## Own rule files
 With the component, put changed or new rule files into `oot26_own/categories/` (or `oot26_own/splits.txt`) so an update does not replace them, see

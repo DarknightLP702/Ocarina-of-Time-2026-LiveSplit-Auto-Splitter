@@ -1,5 +1,7 @@
 # Setup
 
+Installing for the first time? [Installation, step by step with pictures](install.md).
+
 `oot26_images/region.txt` says where the game picture comes from. Lines starting with `#` are notes. There are three
 ways. Use the first one: the autosplitter reads the capture card itself (or the OBS Virtual Camera) while OBS or your
 capture program shows the same picture. Areas of the screen and windows are only a fallback. The file is made
@@ -118,12 +120,27 @@ releases to it do not reach you. The log line `Own folder` lists what is used. L
 **Before the first update:** do you play with a split file straight from the `splits/` folder? LiveSplit saves your times into that file, and the
 new ZIP replaces it. Right-click LiveSplit > **Save Splits As...** and keep your splits in a folder of your own. You only do this once.
 
-### Component (`LiveSplit.OoT26.dll`)
+### Component (`LiveSplit.OoT26.dll`), from 3.3.0 on
+When LiveSplit starts, the component looks once on GitHub for a newer version. If there is one, a small window says so: click **Update now**. It downloads the
+release, checks it, installs it and starts LiveSplit again. LiveSplit asks about unsaved splits as always. **Later** asks again at the next start; until then the button is on the settings page.
+
+- Never during a run: only while the timer stands at zero, and nothing is installed without your click.
+- The download comes only from the release page of this project and must have the SHA-256 checksum GitHub gives. If anything goes wrong, all files stay as they were.
+- `region.txt`, your split files, `oot26_own` and the logs are not touched. Every replaced file is kept in `oot26_backup/replaced-by-<version>`.
+- Nothing about you or your PC is sent. The autosplitter needs no internet: without it, it asks again after 1 and 10 minutes and says so in the log, nothing else.
+- Settings page > **More** > **Look for updates**: **Full versions**, **Test versions too** or **Off**.
+
+**Test versions** (3.4.0-rc.1 and the like) are for people who want to help testing. Whoever uses one is also told about the next one, and can go back with **Back to ...** on the page
+**More**: it installs the latest full version. As soon as the full version is out, the test version has ended: then the update is required and the window has no **Later**. A run is never
+interrupted, and without internet the test version simply keeps working.
+
+### Component, by hand (up to 3.2.0, or without internet)
 1. Close LiveSplit.
 2. Extract the new ZIP **over the old folder** (the one with `oot26_images` in it) and let Windows replace the files. You do not have to copy the
    DLL into `Components` again.
-3. Start LiveSplit and wait about ten seconds without starting the timer. The component finds the newer DLL and installs it. Its settings page says **A new version is installed**.
-4. Close LiveSplit and start it once more. The settings page shows the new version number at the top left.
+3. Start LiveSplit and do not start the timer. The component finds the newer DLL and installs it. From 3.3.0 on it offers **Restart LiveSplit now** at once: done.
+4. Up to 3.2.0: wait about ten seconds until the settings page says **A new version is installed**, then close LiveSplit and start it once more.
+   The settings page shows the version number at the top left.
 
 You do not know where the old folder is? Settings page > **More** > **Open this folder** opens its `oot26_images`.
 
@@ -197,9 +214,8 @@ The colours and backgrounds in your layout are not changed. Switch both off and 
 
 ## Script or component
 The component above is the main version. The older **script** (`oot26_autosplitter.asl`) is still there. Both use the
-same pictures and rules. With window or screen capture both split alike; with a capture card the component looks at every picture (60 a second) and is
-more exact. **Use only one of them**, two
-would split everything twice.
+same pictures and rules, and with a capture card both look at every picture (60 a second). The component is a little more exact and keeps the pictures
+when the PC is busy ([numbers](../README.md#technical-details)). **Use only one of them**, two would split everything twice.
 
 Take the script if you do not want to copy a DLL into the LiveSplit folder, or if you want the version that has already
 been played in whole runs of more categories. The component is new in 3.0.0; one whole run was played with it so far (Glitchless Any%, 3.2.0-rc.1).
@@ -208,10 +224,10 @@ been played in whole runs of more categories. The component is new in 3.0.0; one
 |---|---|---|
 | Added in LiveSplit as | Control > **OoT26 Autosplitter** | Control > **Scriptable Auto Splitter** |
 | First setup | copy the DLL into `Components`, choose the `oot26_images` folder | pick the `.asl` file |
-| Update ([how](#updating)) | extract the new ZIP and start LiveSplit twice | extract the new ZIP |
+| Update ([how](#updating)) | one click (from 3.3.0 on) | extract the new ZIP |
 | Settings | own page with the live game picture and what it is doing | list of check boxes |
 | Checking the picture | live on the settings page | through a saved preview file |
-| Pictures looked at | capture card: every one (60 a second); window or screen: up to 20 a second | up to 20 a second |
+| Pictures looked at | capture card: every one (60 a second); window or screen: up to 20 a second | the same, but 20 a second with a card too when the PC is too slow |
 | Reads the capture card | built in | with `oot26_capture.dll` next to it (in the ZIP) |
 | New look for LiveSplit | yes | no |
 | Log | `oot26_logs/component-log.txt` | `oot26_logs/log.txt` |

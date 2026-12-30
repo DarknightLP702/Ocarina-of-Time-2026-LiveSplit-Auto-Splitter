@@ -6,42 +6,42 @@
 # Played by the no. 3 of the leaderboard (2026-12-24: 1:33:40).
 # Trials Skip: no trial is played, so there is no rule for "Trials". "Trials Skip" has its own rule since 3.2.0.
 # Bongo Bongo with Banc Storage: blue light and white screen come as usual (three leaderboard runs: 67 to 77, needs 55).
-kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.76~0.60 / KokiriSwordOwn:0.78~0.56*1
 # Deku Tree entered: the first view after the loading screen
 enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
-forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85*3
+forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
 # Fairy Ocarina: Link looks at it in his hands, the view after Saria's scene is skipped. 0.94 in the run of another player, closest other scene 0.59
 fairyocarina | feenokarina | ocarina | okarina | -time | -zeit | -zelda | -skip = FairyOcarinaOwn:0.85~0.65
 # Guards: the courtyard behind the last guard, the first view after the loading screen. Until 3.2.0-rc.1 this split waited for Zelda's Letter, a minute later
 guards | guard | wachter | waechter | wachen | courtyard | schlosshof | -skip | -out = black, CourtyardOwn:0.80~0.60<10
-letter | brief | -ruto = ZeldasLetter / ZeldasLetterOwn:0.85
+letter | brief | -ruto = ZeldasLetter:0.75 / ZeldasLetterOwn:0.75
 # Zelda's Lullaby: Impa teaches it, before the notes come. 0.98 in two other runs
 lullaby | wiegenlied | zl | -letter | -brief = LullabyOwn:0.80~0.55
 # Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
 exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown | @entrance = black, MarketExitOwn:0.60~0.42<10
 chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
-saria = SariasSong / SariasSongOwn:0.85
+saria = SariasSong:0.76 / SariasSongOwn:0.76
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 # Dodongo's Cavern entered: the first view after the loading screen
 enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black, EnterDodongoOwn:0.70~0.55<10
 # Bottom of the Well entered. 0.98 in another run, other scenes 0.73
 bottomofthewell | botw | well | brunnen | -exit | -leave = WellOwn:0.85~0.75
-bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
-schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct | @entrance = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+bomb | bombbag | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
+schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
 bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
-hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.85 / HookshotOwn:0.85
+hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.80~0.49 / HookshotOwn:0.80~0.65
 gorontunic | goronstunic | goronentunika | gorontunika | -bracelet = GoronTunicOwn:0.80~0.60*1
 bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
-feuertempel | firetemple | enterfire | fireenter | feuerenter | -forest | -ice | -mirage | @entrance = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75 / FireStairsOwn:0.85~0.60
-hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.80 / MegatonHammer:0.85 / MegatonHammerOwn:0.85
+feuertempel | firetemple | enterfire | fireenter | feuerenter | -forest | -ice | -mirage | @entrance = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75~0.45 / FireStairsOwn:0.85~0.60
+hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.72~0.62 / MegatonHammer:0.76~0.62 / MegatonHammerOwn:0.76~0.65
 # Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
 minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 enterforest | forestenter | -fire | -phantom | -medal | @entrance = EnterForestOwn:0.72*1
-bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
+bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.70
 # Gerudo Card, the same picture as in Glitchless Any%
-gerudocard | gerudotrainingcard | gerudopass | gerudotoken | gerudomembership | -enter | -skip | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.90
+gerudocard | gerudotrainingcard | gerudopass | gerudotoken | gerudomembership | -enter | -skip | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.85~0.72
 # Gerudo Fortress entered: the first view after the loading screen (0.83 in another run by day), or the view with the name
 # (first visit only, 0.82 by day and 0.71 by night in two other runs, other scenes 0.61 with edges of 0.33)
 enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black, GerudoFortressOwn:0.65~0.50<10 ; GerudoFortressOwn2:0.60~0.45
@@ -49,13 +49,13 @@ enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudo
 enterwasteland | enterhauntedwasteland | wastelandenter | entermiragedesert | gateskip | gerudogateskip | festungskip | fortressskip | gerudocardskip | cardskip | -exit | -leave | @entrance = black, WastelandOwn:0.70~0.55<10
 # Spirit Temple entered: the first view after the loading screen, on the first visit (0.98 in another run) or later
 enterspirit | enterspirittemple | enterchildspirit | spirittempleenter | entergeist | entergeisttempel | -trial | -medal | -boss | -key | -adult | @entrance = black, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
-schild | shield | -deku | -hylia = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+schild | shield | -deku | -hylia = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.80~0.52 / MirrorShieldDay:0.80~0.52 / MirrorShieldAlmostNight:0.80~0.52 / MirrorShieldDusk:0.80~0.52
 # Twinrova's room entered: the first view, Link in the middle. 0.97 and 0.98 in two other recordings, other scenes 0.79 with edges of 0.33
 entertwinrova | enterrova | entertwin = TwinrovaOwn:0.80~0.50*1
 twinrova | nova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue, white<3
 # Light Arrows: 0.94 and 0.95 in two other runs, other chests 0.88 with edges of 0.41
 lightarrow | lightarroe | lichtpfeil | licht | -med | -prufung | -amulett | -tempel | -temple | -trial = LightArrowsOwn:0.88~0.58
-entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | ganondorfcastle | -leave | -exit | -escape | -waste | -desert | @entrance = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
+entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | ganondorfcastle | -leave | -exit | -escape | -waste | -desert | @entrance = EnterCastleOwn:0.85 / EnterCastleOwn2:0.82
 # Boss Key in Ganon's Castle: 0.96 in two other runs, other chests 0.90 with edges of 0.47
 bosskey | bk | -trial | -tower | -exit | -skip | -spirit | -shadow | -water | -fire | -forest = BossKeyOwn:0.88~0.58
 # Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
@@ -67,5 +67,5 @@ entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entr
 tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
 enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle | @entrance = GanonDoor:0.75, black<30
 ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
-flucht | collapse | escape | -forest | -enter = Collapse:0.70, black
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2
+flucht | collapse | escape | -forest | -enter = Collapse:0.62, black
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2

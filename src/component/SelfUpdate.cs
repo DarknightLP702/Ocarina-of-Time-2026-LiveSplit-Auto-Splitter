@@ -15,9 +15,13 @@ namespace OoT26
         public const string FileName = "LiveSplit.OoT26.dll";
         private static string seen = "";   // the file looked at last, so that nothing is read twice
         private static bool refused;       // said once
+        private static bool looked;        // false until the first look after the start of LiveSplit
 
         // A newer DLL was installed since LiveSplit was started
         public static bool Installed { get; private set; }
+
+        // Its version
+        internal static SemVer InstalledVersion { get; private set; }
 
         // The rest of the last update, at the start
         public static void Clean(string own)
@@ -39,6 +43,8 @@ namespace OoT26
         public static bool Look(string own, string dataFolder, ILog log)
         {
             string step = "read";
+            bool first = !looked;
+            looked = true;
             try
             {
                 string parent = Path.GetDirectoryName(dataFolder.TrimEnd('\\', '/'));
@@ -53,7 +59,8 @@ namespace OoT26
                 }
                 if (!File.Exists(other) || string.Equals(Path.GetFullPath(other), Path.GetFullPath(own), StringComparison.OrdinalIgnoreCase)) return false;
                 var file = new FileInfo(other);
-                if (DateTime.UtcNow - file.LastWriteTimeUtc < TimeSpan.FromSeconds(3)) return false;   // maybe still being written
+                // Maybe still being written. At the first look after the start a file that nobody writes to is taken at once
+                if (DateTime.UtcNow - file.LastWriteTimeUtc < TimeSpan.FromSeconds(3) && !(first && !IsWritten(other))) return false;
                 string stamp = other + file.LastWriteTimeUtc.Ticks + "/" + file.Length;
                 if (stamp == seen) return false;
                 seen = stamp;
@@ -61,9 +68,28 @@ namespace OoT26
                 if (!Newer(content, other, own)) return false;
 
                 step = "write";
-                string fresh = own + ".new", old = OldName(own, 1);
+                Replace(own, content, file.LastWriteTimeUtc);
+                log.Write("Update: the DLL next to the data folder is newer and was installed (version "
+                    + SemVer.OfDll(own) + "). It is used when LiveSplit is started again");
+                return true;
+            }
+            catch (Exception e)
+            {
+                log.Write(step == "read" ? "The DLL next to the data folder could not be read: " + e.GetType().Name
+                    : "The new DLL could not be installed (" + e.GetType().Name + "): close LiveSplit and copy " + FileName
+                        + " into its Components folder by hand");
+                return false;
+            }
+        }
+
+        // Puts a DLL in the place of the loaded one. If it throws, the old one is still there
+        internal static void Replace(string own, byte[] content, DateTime writeTime)
+        {
+            string fresh = own + ".new", old = OldName(own, 1);
+            try
+            {
                 File.WriteAllBytes(fresh, content);
-                File.SetLastWriteTimeUtc(fresh, file.LastWriteTimeUtc);
+                File.SetLastWriteTimeUtc(fresh, writeTime);
                 for (int i = 2; i <= 9 && !Remove(old); i++) old = OldName(own, i);
                 File.Move(own, old);
                 try { File.Move(fresh, own); }
@@ -72,23 +98,25 @@ namespace OoT26
                     File.Move(old, own);   // LiveSplit must never be left without the DLL
                     throw;
                 }
-                Installed = true;
-                log.Write("Update: the DLL next to the data folder is newer and was installed (version "
-                    + AssemblyName.GetAssemblyName(own).Version.ToString(3) + "). It is used when LiveSplit is started again");
-                return true;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                log.Write(step == "read" ? "The DLL next to the data folder could not be read: " + e.GetType().Name
-                    : "The new DLL could not be installed (" + e.GetType().Name + "): close LiveSplit and copy " + FileName
-                        + " into its Components folder by hand");
-                Remove(own + ".new");
-                return false;
+                Remove(fresh);
+                throw;
             }
+            Installed = true;
+            try { InstalledVersion = SemVer.OfDll(own); }
+            catch (Exception) { InstalledVersion = null; }
+        }
+
+        private static bool IsWritten(string file)
+        {
+            try { using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read)) return false; }
+            catch (Exception) { return true; }
         }
 
         // The data folder comes from the layout. A layout of somebody else must not bring a program from another computer
-        private static bool OnThisPc(string file)
+        internal static bool OnThisPc(string file)
         {
             string root = Path.GetPathRoot(Path.GetFullPath(file));
             return !root.StartsWith(@"\\") && new DriveInfo(root).DriveType != DriveType.Network;
@@ -98,8 +126,10 @@ namespace OoT26
         private static bool Newer(byte[] content, string other, string own)
         {
             AssemblyName name = AssemblyName.GetAssemblyName(other), mine = AssemblyName.GetAssemblyName(own);
-            if (name.Name != mine.Name || name.Version < mine.Version) return false;
-            if (name.Version > mine.Version) return true;
+            if (name.Name != mine.Name) return false;
+            // 3.3.0-rc.1, rc.2 and 3.3.0 have the same assembly version: the product version of the file tells them apart
+            int order = SemVer.OfDll(other).CompareTo(SemVer.OfDll(own));
+            if (order != 0) return order > 0;
             if (File.GetLastWriteTimeUtc(other) <= File.GetLastWriteTimeUtc(own)) return false;
             byte[] present = File.ReadAllBytes(own);
             if (present.Length != content.Length) return true;

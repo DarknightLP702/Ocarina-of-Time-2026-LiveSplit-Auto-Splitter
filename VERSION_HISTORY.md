@@ -3,6 +3,29 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0-rc.1 – One-Click Update, first test version
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0.
+
+- **Shorter moments are found (capture card):** a picture must be seen for 4 frames at 60 fps, in 3.2.0 for 7. The time of the split is still that of the first
+  frame. White and black screens need 0.15 s as before. Replays of 33 own recordings with 105 rules gave no split at a new place.
+- **The script looks at every picture of a capture card**, up to 60 a second instead of 20, and counts by time like the component. In the test with a simulated card
+  4, 5 and 7 frames were found 5 of 5 times each, the time 4 to 7 ms after the first frame. The LiveSplit window does not wait for the card. When a check takes too
+  long it goes back to 20 a second. It needs about half of one processor core then; the component does the same with clearly less. Window and screen area stay at up to 20: Windows needs 15 to 20 ms for one copy of the screen.
+- **Updates with one click (component):** when LiveSplit starts, it says if a newer version is out. **Update now** downloads it from this project's release page, checks it,
+  installs it and starts LiveSplit again. No ZIP, no waiting, no second start. Never during a run, never without your click; it can be switched off. Test versions only if you want
+  them (settings page), with a way back to the latest full version; when the full version is out, a test version has to be updated. The step to 3.3.0 itself
+  is still by hand. See [Updating](docs/setup.md#updating).
+- **Item pictures show only the item:** Link, chest, light and room no longer count. In seven whole runs of four runners the item pictures were hard to tell apart before (Mirror Shield: right 0.90,
+  another item 0.91), now they are far apart. [Accuracy, split by split](docs/accuracy.md): the right moment reached at least 107 % of its limit, anything else at most 93 %. A slightly wrong picture area is forgiven. New picture `MirrorShieldOwn.png`; many limits are lower or also check the edges.
+- **The last hit always counts:** when an earlier split is still open (missed, forgotten, not in your route), the hit on Ganon still ends the run with its exact time. The open splits
+  are skipped. New word `@end` in the rules, see [The last hit always counts](docs/rules.md#the-last-hit-always-counts). Script and component.
+- **Second way to start:** when the press on the Start button was not seen, the timer starts at the first picture of the intro 4.6 seconds later and gets the time of the
+  press, 0.02 to 0.08 s off in six runs. Only while the timer stands at zero. Script and component. New picture `IntroOwn.png`.
+- Script: after a reset or undo to the same split, the second way of its rule began with what it had seen before. Now it begins fresh, as in the component.
+- **Capture helper 2.7** shrinks the pictures for the script, more than twice as fast as before. With an older `oot26_capture.dll` the script does it itself.
+- README: [Technical details](README.md#technical-details) with measured numbers.
+
 ## v3.2.0 – Accuracy Update
 
 State of 2026-12-30. Everything of the three test versions below (more automatic splits, more exact times, the last entry counts, "Report a problem" and more),

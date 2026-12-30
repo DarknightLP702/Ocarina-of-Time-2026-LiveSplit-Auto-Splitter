@@ -14,7 +14,7 @@ namespace OoT26
     // pixel away from there, on both sides. So every pixel belongs to two neighbours, with the shares 1-t and t
     public static class Shrink
     {
-        private const int Columns = SmallPicture.Width, Rows = SmallPicture.Height;
+        private const int Columns = 64, Rows = 36;   // as in SmallPicture; the capture helper of the script has this file too
 
         // x, y, width, height: the part. Result: blue, green, red, alpha, as SmallPicture has it. null = not inside of the picture
         public static unsafe byte[] Make(byte* raw, int fullWidth, int fullHeight, RawFormat format, int x, int y, int width, int height)
@@ -82,7 +82,7 @@ namespace OoT26
                 weightRow[row + 1] += t;
             }
 
-            var result = new byte[SmallPicture.Pixels * 4];
+            var result = new byte[Columns * Rows * 4];
             bool hd = fullHeight >= 720, video = format == RawFormat.Yuy2 || format == RawFormat.Nv12;
             fixed (byte* start = result)
             {

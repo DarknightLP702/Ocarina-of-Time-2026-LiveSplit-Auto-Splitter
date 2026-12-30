@@ -13,12 +13,31 @@ using System.Text.RegularExpressions;
 using System.Threading;
 
 #if !OOT26_COMPONENT   // the component (src/component) has this file built in
-[assembly: System.Reflection.AssemblyVersion("2.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.7.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 #endif
 
 namespace OoT26
 {
+#if !OOT26_COMPONENT
+    /// <summary>Shrinks a part of a picture to 64x36 for the script, as the script does it itself, but more than twice as fast.</summary>
+    public static class PictureShrink
+    {
+        public static unsafe byte[] Part(Bitmap image, Rectangle part)
+        {
+            BitmapData data = image.LockBits(new Rectangle(Point.Empty, image.Size), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+            try
+            {
+                byte[] result = Shrink.Make((byte*)data.Scan0, image.Width, image.Height, RawFormat.Bgr24, part.X, part.Y, part.Width, part.Height);
+                // Blue, green, red there, but red, green, blue in the script
+                for (int i = 0; result != null && i < result.Length; i += 4) { byte blue = result[i]; result[i] = result[i + 2]; result[i + 2] = blue; }
+                return result;
+            }
+            finally { image.UnlockBits(data); }
+        }
+    }
+#endif
+
     /// <summary>One opened video device. Open, then Grab() as often as needed, then Dispose.</summary>
     public sealed class CaptureDevice : IDisposable
     {

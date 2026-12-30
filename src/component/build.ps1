@@ -14,7 +14,7 @@ $dll = Join-Path (Resolve-Path $Out).Path 'LiveSplit.OoT26.dll'
 $sources = @(Get-ChildItem $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName }) + (Resolve-Path $Helper).Path
 & $csc /nologo /target:library /platform:anycpu /define:OOT26_COMPONENT /optimize+ /unsafe /warn:4 /warnaserror+ `
     "/reference:$LiveSplit\LiveSplit.Core.dll" "/reference:$LiveSplit\UpdateManager.dll" `
-    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Xml.dll /reference:System.IO.Compression.dll `
+    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Xml.dll /reference:System.IO.Compression.dll /reference:System.Web.Extensions.dll `
     "/resource:$PSScriptRoot\art\menu.jpg,menu.jpg" "/resource:$PSScriptRoot\art\menu-alpha.png,menu-alpha.png" `
     "/resource:$PSScriptRoot\art\page.jpg,page.jpg" "/resource:$PSScriptRoot\art\wood.jpg,wood.jpg" `
     "/out:$dll" $sources

@@ -296,6 +296,7 @@ namespace OoT26
         {
             if (actions == TimerActions.None) return;
             if ((actions & TimerActions.EnteredAgain) != 0 && options.Split) summary.EnteredAgain(expected - 1, Time());
+            if ((actions & TimerActions.Finish) != 0 && options.Split) summary.FinishedByHit = true;
             act(actions, expected, detection.Moment);
         }
 

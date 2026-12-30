@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.2.0
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.1
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -22,30 +22,28 @@ It takes a few minutes to set up: see the [quick start](#quick-start).
 
 ![A reference picture is compared with the live picture](docs/images/how-it-works.jpg)
 
+How exact it is, with numbers: see [Technical details](#technical-details).
+
 ## Quick start
-1. Download the ZIP of the [latest release](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases/latest)
-   and extract it into its own folder. Keep all files together.
-2. Close LiveSplit and copy `LiveSplit.OoT26.dll` from the ZIP into the `Components` folder of LiveSplit. You only do
-   this once.
-3. Start LiveSplit, right-click it > **Edit Layout** > **+** > Control > **OoT26 Autosplitter**.
-4. Double-click **OoT26 Autosplitter** in the list, click **Choose the folder...** and pick the `oot26_images` folder
-   from the ZIP.
-5. Load a split file from `splits/` (or your own) and check the **Run Category**. Save it into a folder of your own (right-click >
-   **Save Splits As...**), so that no update replaces your times.
-6. Look at the settings page again. The picture must show only the game, without borders or other windows. A green gem
-   and **Ready** mean that everything is fine.
-7. Click **OK**, save the layout (right-click > **Save Layout**) and play.
+**Step by step with pictures: [Installation guide](docs/install.md).** For Windows; LiveSplit does not exist for Mac or Linux.
+
+1. Download the ZIP from the Assets of the [latest release](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases/latest) and extract it into a folder that stays.
+2. Close LiveSplit and copy `LiveSplit.OoT26.dll` into its `Components` folder.
+3. Start LiveSplit: right-click > **Edit Layout** > **+** > Control > **OoT26 Autosplitter**.
+4. Double-click it, click **Choose the folder...** and pick `oot26_images`. Wait for **Ready**.
+5. Load your splits, check the **Run Category** and press **Start** in the game.
+
+<p align="center"><img src="docs/images/install-2-copy-dll.png" width="360" alt="Copy LiveSplit.OoT26.dll into the Components folder of LiveSplit"> <img src="docs/images/install-3-add-component.png" width="360" alt="Add the OoT26 Autosplitter in Edit Layout"></p>
 
 A capture card is found by itself. For another setup (OBS projector, one monitor, emulator) and for all settings see
-[Setup](docs/setup.md).
-
-Rather not copy a DLL into LiveSplit? There is also a [script version](docs/setup.md#script-or-component).
+[Setup](docs/setup.md). Rather not copy a DLL into LiveSplit? There is also a [script version](docs/setup.md#script-or-component).
 
 ## Updating
-1. Close LiveSplit and extract the new ZIP over the old folder. Your `region.txt` and your settings stay.
-2. **Component:** start LiveSplit, wait about ten seconds, then close it and start it again. It installs the new DLL itself, you do not copy it
-   into `Components` again.
-   **Script:** start LiveSplit, that is all.
+- **Component, from 3.3.0 on:** LiveSplit tells you at its start when a new version is out. Click **Update now**, it does the rest and starts LiveSplit again.
+- **Component up to 3.2.0:** close LiveSplit, extract the new ZIP over the old folder, start LiveSplit, wait about ten seconds, close it and start it again.
+- **Script:** close LiveSplit, extract the new ZIP over the old folder, start LiveSplit.
+
+Your `region.txt` and your settings stay.
 
 What happens to your own rules, pictures and splits, and how to change from the script to the component: see
 [Updating](docs/setup.md#updating).
@@ -96,20 +94,61 @@ Splits without a rule are split by hand: the Ocarina of Time at the end of Child
 Mask of Truth and Epona in 100%. Your own split lists work too: see
 [Split names](docs/rules.md#split-names). Want to help? See the list of [missing pictures](docs/missing-pictures.md).
 
+## Technical details
+**Seven whole runs of four runners, about 15 hours, every frame measured.** 100 % is the limit: from there on it splits, below it does not.
+
+| | Splits | Moments | Right moment, lowest | Something else, highest |
+|---|---|---|---|---|
+| Items | 20 | 54 | 107 % | 86 % |
+| Songs and Master Sword | 7 | 12 | 115 % | 88 % |
+| Places | 11 | 34 | 112 % | 88 % |
+| The last fights | 3 | 16 | 115 % | 93 % |
+
+- **Start and end:** right in 7 of 7 runs, to the frame.
+- Every split on its own, how it was measured and what it does not show: [Accuracy, split by split](docs/accuracy.md). These were videos, not live runs.
+
+### Speed and time
+| | Capture card or OBS Virtual Camera | Window or screen area |
+|---|---|---|
+| Pictures looked at | every one, up to 60 a second (component and script) | up to 20 a second |
+| Shortest moment that is found | 4 frames at 60 fps (0.07 s); white and black screens 0.15 s | about 0.15 s |
+| Time of start, splits and end | the first picture that fits: component 0 to 1 ms off, script 4 to 7 ms late | up to one check (0.05 s) late |
+| Work for one picture (1920x1080) | component 2 ms in the test, 4 to 6 ms with a real card; script about 7 ms; there are 16.7 ms | script 3 ms, plus 15 to 20 ms for Windows to copy the screen |
+
+- **How it was measured:** with a simulated 1920x1080 card at 60 fps, pictures of 4, 5 and 7 frames, all found (component 10 of 10 each, script 5 of 5
+  each). 3 frames are not found. The delay of a real card and of the game comes on top; it is the same at the start and at the end.
+- **Backdating:** a picture must be seen for a moment before it counts (0.045 s, white and black 0.145 s). That time is taken off again, so the split has the
+  time of the first picture that fits. A rule for a long black screen (`black>1.5`) loses nothing either.
+- **Start:** the first frame with the light of the A press. If the light is not seen, the moment is worked out from the frame going out, which came
+  0.20 s later in every press we measured. **End:** the second blurred frame after the last hit, as speedrun.com wants it: 0.300 s after the picture that is recognised.
+- **Why 64x36 pixels:** both pictures are made equally small only for the comparison; the card is read in full size. We tried 96x54, 128x72 and 160x90
+  with 64 of our pictures. With the picture area 1.5 % off, the right picture drops to 0.89 at 64x36, but to 0.76 at 128x72 and 0.73 at 160x90, while wrong
+  pictures stay at 0.85 to 0.86 in every size. More pixels would miss more splits. For small things (a banner, an item) only their area is compared,
+  and that area gets the 64x36 pixels for itself; edges can be compared too.
+- **Processor:** the script needs about half of one processor core with a card (measured on one PC), the component clearly less. Both work in threads of their
+  own, LiveSplit does not wait for them: the longest update of its window took 3 ms in the test.
+- **Slow PC:** the pictures of the card wait in a queue (component, up to 5 seconds), so none is lost and every one keeps its own time. The script goes back
+  to 20 checks a second when one takes too long. The log says once a minute how many pictures came in.
+- **Whole runs so far:** Glitchless Any% with 3.2.0-rc.1, 4:52 hours at 60 pictures a second, none left out, 38 of 38 splits. Another run up to Morpha with
+  a screen area: 18 of 19, the missed one has a lower threshold since 3.2.0. That is too little to promise a rate for every split, so please send your logs.
+
 ## Game languages
 English and German are tested in runs. French, Spanish (Spain and Latin America), Italian, Japanese and Portuguese are
 ready for Any%. The language is recognised by itself; see [Game language](docs/setup.md#game-language) to add your own.
 
 ## Help
+- [Installation](docs/install.md): step by step with pictures.
 - [Setup](docs/setup.md): picture, settings, updating, script version, files.
 - [Troubleshooting](docs/troubleshooting.md): the timer does not start, a split is missed, reading the log.
+- [Accuracy](docs/accuracy.md): every split with its numbers.
 - [Split rules and names](docs/rules.md) · [Version history](VERSION_HISTORY.md)
 - Found a problem? Open an [issue](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues)
   with the log and `_current.png` (turn on **Save a test picture** for it).
 
 ## Privacy
 - Only what `region.txt` names is read: a capture card (never a webcam), an area of the screen or one window.
-- Nothing is sent over the network. The log contains no file paths.
+- Nothing about you, your PC or your runs is sent. The component asks GitHub once at the start of LiveSplit whether there is a new version
+  (can be switched off); the script uses no network at all. The log contains no file paths.
 - `_current.png` is only saved while the preview is on and is deleted when you turn it off.
 - Look at files from `oot26_images` before you share them.
 

@@ -1,0 +1,90 @@
+# Accuracy, split by split
+
+How far is the right picture above its limit, and how close does anything else come? Measured on 2026-12-30 with the rules and pictures of 3.3.0.
+
+## How it was measured
+- **Seven whole runs of four runners**, about 15 hours: Any%, Glitchless Any% and five times Any% Banc Child Fire, from 1:22 to 4:52 hours, English and German.
+  The videos were only measured, nothing of them is in the project. In one run 9 minutes are missing in the video.
+- **Every frame**, 60 a second, against every reference picture, with the comparison of the autosplitter itself.
+- **100 % is the limit of the rule.** At 100 % or more it splits, below it does not. A rule can ask for likeness and edges; the weaker one of the two counts.
+- **Right moment, lowest:** the value that four frames in a row reach when the split is due, in the run where it was worst.
+- **Something else, highest:** the same for every other moment from the split before until this one. This is what could cause a wrong split.
+
+116 moments of 41 splits. The lowest right value is 107 %, the highest wrong one 93 %.
+
+### Items
+| Split | Runs | Right moment, lowest | Something else, highest |
+|---|---|---|---|
+| Kokiri Sword | 7 | 110 % | 85 % |
+| Zelda's Letter | 2 | 128 % | 80 % |
+| Cucco | 1 | 123 % | 75 % |
+| Bomb Bag | 2 | 117 % | 81 % |
+| Boomerang | 1 | 110 % | 79 % |
+| Ocarina of Time | 1 | 119 % | 82 % |
+| Hookshot | 7 | 110 % | 81 % |
+| Megaton Hammer | 7 | 110 % | 84 % |
+| Din's Fire | 2 | 137 % | 82 % |
+| Farore's Wind | 1 | 128 % | 71 % |
+| Iron Boots | 1 | 125 % | 77 % |
+| Longshot | 1 | 114 % | 81 % |
+| Hover Boots | 1 | 125 % | 77 % |
+| Gerudo Card | 1 | 113 % | 86 % |
+| Fairy Bow | 7 | 111 % | 86 % |
+| Silver Gauntlets | 1 | 156 % | 76 % |
+| Mirror Shield | 7 | 113 % | 81 % |
+| Shadow Key | 1 | 111 % | 83 % |
+| Golden Gauntlets | 2 | 110 % | 79 % |
+| Light Arrows | 1 | 107 % | 82 % |
+
+### Songs and Master Sword
+| Split | Runs | Right moment, lowest | Something else, highest |
+|---|---|---|---|
+| Saria's Song | 2 | 127 % | 88 % |
+| Master Sword | 1 | 121 % | 86 % |
+| Bolero of Fire | 1 | 115 % | 87 % |
+| Minuet | 5 | 132 % | 63 % |
+| Requiem | 1 | 118 % | 64 % |
+| Nocturne | 1 | 126 % | 82 % |
+| Prelude | 1 | 116 % | 51 % |
+
+### Places
+| Split | Runs | Right moment, lowest | Something else, highest |
+|---|---|---|---|
+| Forest Escape | 6 | 115 % | 78 % |
+| Leave Castle Town | 5 | 124 % | the same place, see below |
+| Enter Fire Temple | 1 | 123 % | 57 % |
+| Enter Fire Temple 2 | 5 | 123 % | the same place, see below |
+| Enter Shadow Temple | 1 | 139 % | 88 % |
+| Enter Forest Temple | 1 | 118 % | 74 % |
+| Enter Wasteland | 1 | 139 % | 78 % |
+| Enter Twinrova | 4 | 118 % | 80 % |
+| Enter Ganon's Castle | 5 | 112 % | 69 % |
+| Enter Ganondorf | 4 | 119 % | 73 % |
+| Trials Skip | 1 | 124 % | 70 % |
+
+### The last fights
+| Split | Runs | Right moment, lowest | Something else, highest |
+|---|---|---|---|
+| Trials | 2 | 129 % | 93 % |
+| Collapse | 7 | 142 % | 84 % |
+| Ganon (End) | 7 | 115 % | 87 % |
+
+**The same place:** in Any% Banc Child Fire the runner leaves the town and enters the Fire Temple twice. The first time fits as well, of course. The last entry counts, so the
+split has the right time.
+
+## Start and end
+| | Runs | Result |
+|---|---|---|
+| Start: the first frame with the light of the A press | 7 | the same frame in all seven |
+| End: the second blurred frame after the last hit (rule of speedrun.com) | 7 | the last hit was recognised on its first frame in all seven, the end is 18 frames later |
+| Second way to start (intro, when the press was not seen) | 6 | 0.05 s too early to 0.08 s too late |
+| The last hit while another split is still open | 7 | the same time as the normal end in all seven, no false alarm in 15 hours |
+
+## What this does not show
+- These are videos, not live runs. A capture card at home can have other colours, another picture area or a weaker signal.
+- Splits with one run are less certain than those with seven. Some reference pictures come from one of the measured runs, so its own value is flattering; the lowest value of
+  several runs is the honest one.
+- Boss splits (the blue warp) and Ganondorf (light and white screen) work with colours, not with a picture, and are not in the table.
+- The other splits of the project were checked on recordings and single scenes only.
+
+Found while measuring and fixed before the release: the limit of the Megaton Hammer was too low, another scene reached 103 % while the hammer was due. Now it is 84 %.

@@ -43,6 +43,9 @@ namespace OoT26
             this.log = log;
         }
 
+        // The last hit ended the run while an earlier split was still open (see FinalHit)
+        public bool FinishedByHit { private get; set; }
+
         // Pause between two checks while running: the longest counts
         public void NotePause(double seconds)
         {
@@ -67,7 +70,12 @@ namespace OoT26
             else if (last >= 0 && index > last)
             {
                 for (int left = last; left < index && left < names.Count; left++)
+                {
                     notes[left] = Left(left, last, names[left], splitTime(left), hasRule, splitOn, result);
+                    if (!FinishedByHit || left != names.Count - 1 || notes[left].Kind == Skipped) continue;
+                    notes[left].Kind = Automatic;
+                    notes[left].Detail = "the last hit was seen, an earlier split was still open";
+                }
                 if (index >= names.Count) Write("finished" + time(), names.Count);
             }
             else if (last >= 0)
@@ -86,7 +94,7 @@ namespace OoT26
             {
                 notes.Clear();
                 undone.Clear();
-                written = false;
+                written = FinishedByHit = false;
                 longestPause = 0;
                 longestStandstill = 0;
             }
