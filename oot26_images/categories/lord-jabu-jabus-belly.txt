@@ -3,4 +3,4 @@
 # Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 boomerang | bumerang = Boomerang:0.84~0.58
-barinade | jabu | sapphire | saphir | end | ende | finish | warp | -enter | -skip | -ocarina | -okarina = warpblue, white<3
+barinade | jabu | sapphire | saphir | end | ende | finish | warp | -enter | -skip | -ocarina | -okarina = warpblue:65:63>0.5, white<3

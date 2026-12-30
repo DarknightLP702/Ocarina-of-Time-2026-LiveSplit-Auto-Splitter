@@ -13,7 +13,7 @@ slingshot | schleuder | -seed | -samen | -long = Slingshot:0.85 / SlingshotOwn:0
 # Deku Tree entered: the first view after the loading screen
 enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
 # Deku Tree: a split named after the dungeon means its end (the blue warp after Gohma)
-gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue:45:50>0.5, white<3
 # The remake route has no forest escape (Deku Tree cutscene skip); the rule stays for split lists of older routes.
 # No plain "escape" here: the escape of Zelda at the end of the run is something else
 forestescape | waldflucht | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
@@ -34,12 +34,12 @@ enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -dea
 bombbag | bombentasche | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
 # Dodongo's Cavern and Jabu-Jabu: the blue warp after the boss, as for Gohma
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20:52>0.5, white<3
 # The first view with the name of the place, only on the first visit. 0.98 in another run
 zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = ZoraOwn:0.85~0.70
 # Jabu-Jabu entered: Link gets up inside. 0.92 in another run, other scenes 0.57
 enterjabu | enterlordjabu | jabuenter | insidejabu | -boomerang = JabuOwn:0.80~0.60
-barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue, white<3
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue:65:63>0.5, white<3
 # Boomerang and Silver Scale: the moment the item is held up. The Silver Scale is also in "Silver Scale + Bug" (BOoB): the Bug is not detected, so that split stays manual
 boomerang | bumerang = Boomerang:0.84~0.58
 silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85

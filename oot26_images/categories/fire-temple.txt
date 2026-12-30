@@ -4,4 +4,4 @@
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterFireOwn:0.75<10
 hammer | megaton | marteau = MegatonHammer:0.76~0.62 / MegatonHammerOwn:0.76~0.65
-volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | fire | end | ende | finish | warp | -enter | -din | -bolero | -arrow = warpblue:48, white<3
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | fire | end | ende | finish | warp | -enter | -din | -bolero | -arrow = warpblue:45:50>0.5, white<3

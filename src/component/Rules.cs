@@ -325,10 +325,13 @@ namespace OoT26
                 double threshold;
                 if (alts[m].Trim().ToLowerInvariant().StartsWith("warpblue:"))
                 {
-                    // "warpblue:20": own limit of this rule instead of 55, stays in the word (see WarpBlueNeeds)
+                    // "warpblue:20": own limit of this rule instead of 55, "warpblue:45:50": also at most 50 % as bright as a
+                    // white screen. Both stay in the word (see WarpBlueNeeds)
                     alts[m] = alts[m].Trim().ToLowerInvariant();
-                    int needs;
-                    if (int.TryParse(alts[m].Substring(9), out needs) && needs >= 1 && needs <= 255) continue;
+                    int needs, light = 1;
+                    string[] numbers = alts[m].Split(':');
+                    if (numbers.Length <= 3 && int.TryParse(numbers[1], out needs) && needs >= 1 && needs <= 255
+                        && (numbers.Length == 2 || int.TryParse(numbers[2], out light)) && light >= 1 && light <= 100) continue;
                     log.Write(place + ": warpblue needs a whole number from 1 to 255, using 55 (write for example warpblue:20)");
                     alts[m] = "warpblue";
                     continue;
@@ -395,7 +398,15 @@ namespace OoT26
         // King Dodongo needs less: over his brown room the beam only reaches 28 (issue #15)
         public static double WarpBlueNeeds(string word)
         {
-            return word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Substring(9)) : 0.0;
+            return word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Split(':')[1]) : 0.0;
+        }
+
+        // "warpblue:45:50": the picture is at most 50 % as bright as a white screen, 0 = any brightness. The room of a boss is dark;
+        // the flight of a warp song, the ice cavern and the sky are as blue in front of their white screens, but bright
+        public static double WarpBlueLight(string word)
+        {
+            string[] numbers = word.Split(':');
+            return numbers.Length > 2 && numbers[0] == "warpblue" ? int.Parse(numbers[2]) : 0.0;
         }
 
         // Old name of the picture (until 2.8)
@@ -405,7 +416,7 @@ namespace OoT26
         }
 
         // Words that are not pictures
-        internal static readonly string[] Words = { "black", "fullblack", "white", "blue", "warpblue", "warm", "death" };
+        internal static readonly string[] Words = { "black", "fullblack", "white", "blue", "warpblue", "warm", "dark", "death" };
 
         internal static bool IsBuiltIn(string token)
         {

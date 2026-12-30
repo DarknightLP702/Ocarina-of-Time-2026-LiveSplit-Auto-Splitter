@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.2
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.3
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -113,7 +113,7 @@ Mask of Truth and Epona in 100%. Your own split lists work too: see
 | Pictures looked at | every one, up to 60 a second (component and script) | up to 20 a second |
 | Shortest moment that is found | 4 frames at 60 fps (0.07 s); white and black screens 0.15 s | about 0.15 s |
 | Time of start, splits and end | the first picture that fits: component 0 to 1 ms off, script 4 to 7 ms late | up to one check (0.05 s) late |
-| Work for one picture (1920x1080) | component 2 ms in the test, 4 to 6 ms with a real card; script about 7 ms; there are 16.7 ms | script 3 ms, plus 15 to 20 ms for Windows to copy the screen |
+| Work for one picture (1920x1080) | component about 1 ms in the test (a real card took 4 to 6 ms before this got faster, not measured again yet); script 5 to 7 ms; there are 16.7 ms | script 3 ms, plus 15 to 20 ms for Windows to copy the screen |
 
 - **How it was measured:** with a simulated 1920x1080 card at 60 fps, pictures of 4, 5 and 7 frames, all found (component 10 of 10 each, script 5 of 5
   each). 3 frames are not found. The delay of a real card and of the game comes on top; it is the same at the start and at the end.

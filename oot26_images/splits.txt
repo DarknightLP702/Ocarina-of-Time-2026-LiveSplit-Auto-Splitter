@@ -55,7 +55,7 @@ schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct
 # Hover Boots item, then the white screen after Bongo Bongo
 boots | hover | -iron | -fortress = HoverBoots:0.70~0.58
 # "Shadow Medallion" is the same moment as Bongo Bongo: the white screen after the fight
-bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue:45:50>0.5, white<3
 # Hookshot item, then Fire Temple = 5th loading zone after the Hookshot. Loading zones are black for 3 s and more;
 # the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.80~0.49
@@ -74,10 +74,10 @@ hammer | megaton | marteau = MegatonHammer:0.76~0.62
 minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.70
 # Forest Medallion (Phantom Ganon): the white screen of the blue warp after the boss
-forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = warpblue, white<3
+forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = warpblue:45:50>0.5, white<3
 schild | shield | -deku | -hylia = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.80~0.52 / MirrorShieldDay:0.80~0.52 / MirrorShieldAlmostNight:0.80~0.52 / MirrorShieldDusk:0.80~0.52
 # "Spirit Medallion" is the same moment as Twinrova
-twinrova | nova | twin | spiritmedallion | spiritmeda | geistamulett = warpblue, white<3
+twinrova | nova | twin | spiritmedallion | spiritmeda | geistamulett = warpblue:45:50>0.5, white<3
 handschuh | gauntlet | -silver | -silber = GoldenGauntlets:0.80~0.60
 # Trials: room image, then the white screen
 element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
@@ -86,7 +86,7 @@ element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
 enterganondorf | ganondorfdoor | bossdoor | -tower | -down | @entrance = GanonDoor:0.75, black<30
-ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
+ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2
 # "escape" is also a word of the forest escape rule: the place of the split in your list decides which one is meant
 flucht | collapse | escape | -forest | -enter = Collapse:0.62, black
 # End: the last hit is only visible for 0.3 s, two pictures cover it and one matching check is enough. After ";" the calm view

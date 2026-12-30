@@ -29,6 +29,7 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 | `Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, ...` | written when the run ends or is reset, with one line per split (see below) |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
 | `Black level ...` | how dark black screens get on your capture; `black` steps count from that level |
+| `White level ...` | how bright white screens get on your capture; bosses split from about 90 % of that level, at most from 205 |
 | `Warning: no check for 5.0 s` / `far fewer checks than normal` | LiveSplit or the PC was busy, splits can be missed |
 | `LiveSplit window: 55 updates per second, longest standstill 0.05 s, ...` | how often the LiveSplit window answered in the last minute |
 | `Warning: the LiveSplit window stood still for 0.7 s` (component) | the timer display lagged; the picture checks go on. A lower refresh rate in the LiveSplit settings or a simpler layout can help |

@@ -74,6 +74,12 @@ namespace OoT26
             return Reaches(colours, 1.0, 1.5) || (EveryFrame && colours.EvenlyDark && colours.Brightness < 2.0);
         }
 
+        // Almost black, something may still be seen: the moment before Ganondorf's white screen
+        public bool IsDark(ColourValues colours)
+        {
+            return colours.Brightness < (count >= 1 ? Math.Max(12.0, Best + 12.0) : 12.0);
+        }
+
         private bool Reaches(ColourValues colours, double limit, double aboveLevel)
         {
             return colours.Brightness < limit

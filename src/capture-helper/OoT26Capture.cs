@@ -13,7 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 
 #if !OOT26_COMPONENT   // the component (src/component) has this file built in
-[assembly: System.Reflection.AssemblyVersion("2.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.8.0.0")]
 [assembly: System.Reflection.AssemblyTitle("OoT26 capture helper")]
 #endif
 

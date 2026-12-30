@@ -4,4 +4,4 @@
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterForestOwn:0.72*1<10
 fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.86~0.70
-phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | forest | end | ende | finish | warp | -enter | -minuet | -escape = warpblue, white<3
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | forest | end | ende | finish | warp | -enter | -minuet | -escape = warpblue:45:50>0.5, white<3

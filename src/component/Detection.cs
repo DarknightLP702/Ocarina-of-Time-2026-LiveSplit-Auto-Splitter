@@ -19,6 +19,7 @@ namespace OoT26
 
         private readonly ILog log;
         private readonly BlackLevel black;
+        private readonly WhiteLevel white;
         private readonly DeathGuard death;
         private readonly RuleRunner runner;
         private readonly StartButton button;
@@ -36,10 +37,11 @@ namespace OoT26
         {
             this.log = log;
             black = new BlackLevel(log);
+            white = new WhiteLevel(log);
             death = new DeathGuard(pictures, black, log);
-            runner = new RuleRunner(pictures, black, death, log);
+            runner = new RuleRunner(pictures, black, white, death, log);
             button = new StartButton(pictures, log);
-            reentry = new Reentry(pictures, black, death);
+            reentry = new Reentry(pictures, black, white, death);
             finalHit = new FinalHit(pictures);
             intro = new IntroStart(pictures);
         }
@@ -93,6 +95,9 @@ namespace OoT26
             else reentry.Stop();
         }
 
+        // The picture comes from another card, window or area now
+        public void SourceChanged() { white.Forget(); }
+
         // The rule of a boss: the blue light of the warp, then the white screen
         private static bool IsWarp(Rule rule)
         {
@@ -108,6 +113,7 @@ namespace OoT26
         private void Begin()
         {
             bool known = choice != null && choice.Set != null && split < choice.Rules.Length;
+            runner.AfterBoss = split > 0 && IsWarp(RuleOf(split - 1));
             runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null,
                 known ? choice.Set.Edges : null);
             finalHit.Begin(split >= 0 && known ? choice.Set : null, split >= 0 && known ? choice.Rules[split] : null);
@@ -147,6 +153,8 @@ namespace OoT26
                 if (running || waits) black.Watch(frame.Colours);
                 else black.Interrupt();
             }
+            if (running || waits) white.Watch(frame.Colours, now);
+            else white.Interrupt();
             TimerActions actions = shot == null ? TimerActions.None : CheckStart(shot, now, running, active, report);
             if (slow) runner.DeathChanged(death.Watch(frame, now, report));
             runner.Watched.Watch(frame, now);

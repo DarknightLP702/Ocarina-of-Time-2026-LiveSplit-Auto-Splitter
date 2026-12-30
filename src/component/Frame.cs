@@ -105,10 +105,23 @@ namespace OoT26
             PartBlue = partBlue / count;
             BlueMinusRed = PartBlue - partRed / count;
             BlueMinusGreen = PartBlue - partGreen / count;
+
+            // A white screen: one brightness (measured: 95 % of the pixels and more, in other bright pictures 57 % at most), no colour
+            double level = (partRed + partGreen + partBlue) / (count * 3);
+            if (level < 140.0 || Math.Abs(BlueMinusRed) > 12.0 || Math.Abs(BlueMinusGreen) > 12.0) return;
+            int even = 0;
+            for (int y = 0; y < PartHeight; y++)
+                for (int x = PartLeft; x < SmallPicture.Width; x++)
+                {
+                    int p = y * SmallPicture.Width + x;
+                    if (Math.Abs((picture.Red(p) + picture.Green(p) + picture.Blue(p)) / 3.0 - level) <= 8.0) even++;
+                }
+            EvenlyWhite = even >= count * 85 / 100;
         }
 
         public double Brightness { get; private set; }      // average of the whole picture, 0..255
         public bool EvenlyDark { get; private set; }
+        public bool EvenlyWhite { get; private set; }       // upper right part
         public double Warm { get; private set; }            // red minus blue of the whole picture (fire, orange light)
         public double PartBlue { get; private set; }        // the last three: upper right part
         public double BlueMinusRed { get; private set; }

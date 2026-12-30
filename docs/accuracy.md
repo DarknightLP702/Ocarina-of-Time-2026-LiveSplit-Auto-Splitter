@@ -80,11 +80,39 @@ split has the right time.
 | Second way to start (intro, when the press was not seen) | 6 | 0.05 s too early to 0.08 s too late |
 | The last hit while another split is still open | 7 | the same time as the normal end in all seven, no false alarm in 15 hours |
 
+## Bosses
+The split of a boss is the white screen of its warp. The same white screen comes with warp songs, Farore's Wind, Sheik's Deku Nut and other scenes. All 152 white screens
+of eight whole runs (four runners) were checked against the rules, as if a boss were due at that moment:
+
+| Boss that is due | Real warps found | Other white screens that would split, 3.2.0 to 3.3.0-rc.2 | Since 3.3.0-rc.3 |
+|---|---|---|---|
+| Queen Gohma, Phantom Ganon, Volvagia, Bongo Bongo, Twinrova | 18 of 18 | 20 | 2 |
+| Morpha | 1 of 1 | 20 | 4 |
+| Barinade | 1 of 1 | 20 | 5 |
+| King Dodongo | 1 of 1 | 54 | 32 |
+| Ganondorf | 7 of 7 | 37 | 0 |
+
+- **In these runs, with items and other splits in between, none of them came while a boss was due.** With a list of bosses only they could have.
+- The two that are left for most bosses are trials in Ganon's Castle, where the bosses are already done.
+- King Dodongo, Morpha and Barinade need looser limits, because their rooms are brown or bright. Nearly all that is left for King Dodongo comes later in the game than he does.
+- Queen Gohma, King Dodongo, Barinade, Morpha, Volvagia and Phantom Ganon were seen in one run each.
+- **Dark or pale captures:** nine warps of these runners were played again with a changed picture. The normal picture splits at the same tenth of a second as before.
+
+| Picture | Bosses split, 3.3.0-rc.2 | 3.3.0-rc.3 |
+|---|---|---|
+| normal | 9 of 9 | 9 of 9 |
+| 10 % darker | 2 of 9 | 9 of 9 |
+| 20 % darker | 0 of 9 | 9 of 9 |
+| pale black (wrong colour range) | 4 of 9 | 8 of 9, Ganondorf only after one black screen was seen, which every run has long before him |
+| 35 % less colour | 2 of 9 | 6 of 9 |
+
+On a darker picture the split comes up to 0.7 s later, because the white fades in.
+
 ## What this does not show
 - These are videos, not live runs. A capture card at home can have other colours, another picture area or a weaker signal.
 - Splits with one run are less certain than those with seven. Some reference pictures come from one of the measured runs, so its own value is flattering; the lowest value of
   several runs is the honest one.
-- Boss splits (the blue warp) and Ganondorf (light and white screen) work with colours, not with a picture, and are not in the table.
+- Boss splits (the blue warp) and Ganondorf (light and white screen) work with colours, not with a picture, and are not in the table. See below.
 - The other splits of the project were checked on recordings and single scenes only.
 
 Found while measuring and fixed before the release: the limit of the Megaton Hammer was too low, another scene reached 103 % while the hammer was due. Now it is 84 %.

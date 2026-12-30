@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.3.0-rc.2 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.3.0-rc.3 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.3.0-rc.2";   // used for the log and the backup folder
+    string version = "3.3.0-rc.3";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -884,48 +884,66 @@ startup
                 weight[i + 1] += share;
             }
         }
-        double[] sums = new double[37 * 192], weightRow = new double[37], strip = new double[195];
-        byte[] pixels = new byte[part.Width * 3];
+        double[] sums = new double[37 * 192], weightRow = new double[37], strip = new double[195], stripFar = new double[195];
+        int size = part.Width * 3;
+        byte[] pixels = new byte[size];
+        int[] sumOf = new int[size], farOf = new int[size];
         System.Drawing.Imaging.BitmapData data = image.LockBits(part, System.Drawing.Imaging.ImageLockMode.ReadOnly,
             System.Drawing.Imaging.PixelFormat.Format24bppRgb);
         try
         {
-            for (int y = 0; y < part.Height; y++)
+            for (int row = 0; row < 36; row++)
             {
-                System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), pixels, 0, pixels.Length);
-                int row = Math.Min(35, (int)((y + 1e-9) / scaleY));
-                double down = (y - row * scaleY) / scaleY, up = 1 - down;
-                Array.Clear(strip, 0, strip.Length);
-                for (int i = 0; i < 64; i++)
+                int begin = (int)Math.Ceiling(row * scaleY - 1e-9), end = row == 35 ? part.Height : (int)Math.Ceiling((row + 1) * scaleY - 1e-9);
+                for (int y = begin; y < end; y++)
                 {
-                    // "all" is the sum of a part, "far" the sum weighed with the distance, without a multiplication per pixel
-                    int allB = 0, farB = 0, allG = 0, farG = 0, allR = 0, farR = 0;
-                    int begin = first[i] * 3, to = i * 3;
-                    for (int p = first[i + 1] * 3 - 3; p >= begin; p -= 3)
+                    double down = (y - row * scaleY) / scaleY;
+                    weightRow[row] += 1 - down;
+                    weightRow[row + 1] += down;
+                }
+                // First downwards, 22 lines at once as in Shrink.cs, then to the side. "sumOf" is the sum, "farOf" the sum weighed with the
+                // distance, without a multiplication per pixel (counted from the last line)
+                for (int block = begin; block < end; block += 22)
+                {
+                    Array.Clear(sumOf, 0, size);
+                    Array.Clear(farOf, 0, size);
+                    for (int y = Math.Min(end, block + 22) - 1; y >= block; y--)
                     {
-                        farB += allB;
-                        allB += pixels[p];
-                        farG += allG;
-                        allG += pixels[p + 1];
-                        farR += allR;
-                        allR += pixels[p + 2];
+                        System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), pixels, 0, size);
+                        for (int p = 0; p < pixels.Length && p < sumOf.Length && p < farOf.Length; p++)
+                        {
+                            farOf[p] += sumOf[p];
+                            sumOf[p] += pixels[p];
+                        }
                     }
-                    double partB = (farB + offset[i] * allB) / scaleX, partG = (farG + offset[i] * allG) / scaleX, partR = (farR + offset[i] * allR) / scaleX;
-                    strip[to] += allB - partB;
-                    strip[to + 1] += allG - partG;
-                    strip[to + 2] += allR - partR;
-                    strip[to + 3] += partB;
-                    strip[to + 4] += partG;
-                    strip[to + 5] += partR;
+                    for (int which = 0; which < 2; which++)
+                    {
+                        int[] values = which == 0 ? sumOf : farOf;
+                        double[] line = which == 0 ? strip : stripFar;
+                        Array.Clear(line, 0, line.Length);
+                        for (int c = 0; c < 3; c++)
+                            for (int i = 0; i < 64; i++)
+                            {
+                                int all = 0, far = 0;
+                                for (int p = first[i + 1] * 3 - 3 + c; p >= first[i] * 3; p -= 3)
+                                {
+                                    far += all;
+                                    all += values[p];
+                                }
+                                double side = (far + offset[i] * all) / scaleX;
+                                line[i * 3 + c] += all - side;
+                                line[i * 3 + 3 + c] += side;
+                            }
+                    }
+                    int upper = row * 192, lower = upper + 192;
+                    double begins = block - row * scaleY;
+                    for (int i = 0; i < 192; i++)
+                    {
+                        double down = (begins * strip[i] + stripFar[i]) / scaleY;
+                        sums[upper + i] += strip[i] - down;
+                        sums[lower + i] += down;
+                    }
                 }
-                int upper = row * 192, lower = upper + 192;
-                for (int i = 0; i < 192; i++)
-                {
-                    sums[upper + i] += up * strip[i];
-                    sums[lower + i] += down * strip[i];
-                }
-                weightRow[row] += up;
-                weightRow[row + 1] += down;
             }
         }
         finally { image.UnlockBits(data); }
@@ -1278,9 +1296,12 @@ startup
                     int colon = token.IndexOf(':');
                     if (token.StartsWith("warpblue:"))
                     {
-                        // "warpblue:20": own limit of this rule instead of 55, stays in the word (see warpBlueNeeds)
-                        int needs;
-                        if (!int.TryParse(token.Substring(colon + 1), out needs) || needs < 1 || needs > 255)
+                        // "warpblue:20": own limit of this rule instead of 55, "warpblue:45:50": also at most 50 % as bright as a
+                        // white screen. Both stay in the word (see warpBlueNeeds)
+                        int needs, light = 1;
+                        string[] numbers = token.Split(':');
+                        if (numbers.Length > 3 || !int.TryParse(numbers[1], out needs) || needs < 1 || needs > 255
+                            || (numbers.Length == 3 && !int.TryParse(numbers[2], out light)) || light < 1 || light > 100)
                         {
                             log(shortName + " line " + lineNumber + ": warpblue needs a whole number from 1 to 255, using 55");
                             token = "warpblue";
@@ -1301,7 +1322,7 @@ startup
                     alts[m] = token;
                     if (token == "")
                         log(shortName + " line " + lineNumber + ": empty step, this rule cannot finish");
-                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && !token.StartsWith("warpblue") && token != "warm" && token != "death")
+                    else if (token != "black" && token != "fullblack" && token != "white" && token != "blue" && !token.StartsWith("warpblue") && token != "warm" && token != "dark" && token != "death")
                     {
                         if (fileThreshold.ContainsKey(token) && fileThreshold[token] != threshold)
                             log(shortName + " line " + lineNumber + ": " + token + " has two thresholds, the last one counts");
@@ -2066,6 +2087,11 @@ startup
     vars.blackBest = 255.0;   // darkest black screen seen so far
     vars.blackCount = 0;      // black screens measured
     vars.blackWarned = false;
+    vars.whiteSince = DateTime.MinValue;   // white level check: since when the picture is evenly white and steady
+    vars.whiteFirst = 0.0;    // its brightness then
+    vars.whiteBest = 0.0;     // brightest white screen so far
+    vars.whiteCard = false;   // it was measured with a capture card
+    vars.bossBefore = false;  // the split before the current one is a boss
     // Death protection: the "GAME OVER" lettering, area measured in a 1669x933 game picture
     vars.deathRef = null;
     // Pictures with text: oot26_images\en first, then de, the old place (next to the .asl data) last
@@ -2625,6 +2651,7 @@ update
                             string[][] steps = ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[rulesNow[number]];
                             return steps.Length > 1 && Array.Exists(steps[0], word => word.StartsWith("warpblue")) && Array.IndexOf(steps[steps.Length - 1], "white") >= 0;
                         };
+                        vars.bossBefore = isWarp(index - 1);
                         bool inScene = (bool)vars.fired && last >= 0 && index == last + 1 && index < timer.Run.Count && isWarp(last) && isWarp(index);
                         if (inScene) vars.cooldownUntil = ((DateTime)vars.cooldownUntil).AddSeconds(37);
                         else if ((bool)vars.inScene) vars.cooldownUntil = DateTime.MinValue;
@@ -2924,6 +2951,62 @@ update
                             vars.blackChecks = 0;
                             vars.blackLow = 255.0;
                         }
+
+                        // White level check: how bright does a white screen get on this capture? 205 fits a white of 226 (measured
+                        // on three captures, a fourth had 209); on a darker one no boss would ever split. Measured the first time in
+                        // the intro of the game; "white" then counts from the same share of it, at most from 205.
+                        // White: one brightness in the upper right part (95 % of the pixels and more, in other bright pictures
+                        // 57 % at most), no colour, and steady for 0.15 s
+                        bool evenlyWhite = false;
+                        if (!startOnly && (running || waits) && level >= 165.0)
+                        {
+                            double partRed = 0, partGreen = 0, partBlue = 0;
+                            for (int y = 0; y < 30; y++)
+                                for (int x = 18; x < 64; x++)
+                                {
+                                    int p = (y * 64 + x) * 4;
+                                    partRed += live[p];
+                                    partGreen += live[p + 1];
+                                    partBlue += live[p + 2];
+                                }
+                            double part = (partRed + partGreen + partBlue) / (30 * 46 * 3);
+                            if (part >= 140.0 && Math.Abs(partBlue - partRed) <= 12.0 * 30 * 46 && Math.Abs(partBlue - partGreen) <= 12.0 * 30 * 46)
+                            {
+                                int alike = 0;
+                                for (int y = 0; y < 30; y++)
+                                    for (int x = 18; x < 64; x++)
+                                    {
+                                        int p = (y * 64 + x) * 4;
+                                        if (Math.Abs((live[p] + live[p + 1] + live[p + 2]) / 3.0 - part) <= 8.0) alike++;
+                                    }
+                                evenlyWhite = alike >= 30 * 46 * 85 / 100;
+                            }
+                        }
+                        // The picture comes from somewhere else now: its white is another one
+                        if ((bool)vars.whiteCard != (bool)vars.FromCard())
+                        {
+                            vars.whiteCard = !(bool)vars.whiteCard;
+                            vars.whiteBest = 0.0;
+                            vars.whiteSince = DateTime.MinValue;
+                        }
+                        if (startOnly) { }
+                        else if (!evenlyWhite) vars.whiteSince = DateTime.MinValue;
+                        else
+                        {
+                            if ((DateTime)vars.whiteSince == DateTime.MinValue || Math.Abs(level - (double)vars.whiteFirst) > 1.5)
+                            {
+                                vars.whiteSince = seenAt;
+                                vars.whiteFirst = level;
+                            }
+                            double known = vars.whiteBest;
+                            if ((seenAt - (DateTime)vars.whiteSince).TotalMilliseconds >= 150 && level > known)
+                            {
+                                vars.whiteBest = level;
+                                if (level >= known + 3) vars.Log(string.Format("White level: white screen measured {0:0}, \"white\" counts from {1:0}",
+                                    level, Math.Min(205.0, level * 205.0 / 226.0)));
+                            }
+                        }
+                        double whiteNeeds = (double)vars.whiteBest == 0 ? 205.0 : Math.Min(205.0, (double)vars.whiteBest * 205.0 / 226.0);
 
                         // Start button of the menu "Previous autosave data will be overwritten". Measured at 60 pictures per
                         // second: the highlight is a white frame that moves between Start and Cancel in about 0.08 s. A press
@@ -3467,7 +3550,16 @@ update
                             // Limit of a warp blue word: 55, or the number of the rule ("warpblue:20"), 0 = another word.
                             // King Dodongo needs less: over his brown room the beam only reaches 28 (issue #15)
                             Func<string, double> warpBlueNeeds = word =>
-                                word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Substring(9)) : 0.0;
+                                word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Split(':')[1]) : 0.0;
+                            // "warpblue:45:50": the picture is at most 50 % as bright as a white screen, 0 = any brightness. The room of a
+                            // boss is dark; the flight of a warp song, the ice cavern and the sky are as blue in front of their white
+                            // screens, but bright. A dark capture shows less blue
+                            Func<string, double> warpBlueLight = word => word.Split(':').Length > 2 ? int.Parse(word.Split(':')[2]) : 0.0;
+                            double whiteFull = (double)vars.whiteBest == 0 ? 226.0 : (double)vars.whiteBest;
+                            Func<string, bool> isWarpBlue = word => warpBlueLight(word) == 0 ? warpBlueValue() >= warpBlueNeeds(word)
+                                : warpBlueValue() >= warpBlueNeeds(word) * Math.Min(1.0, whiteFull / 226.0) && level <= whiteFull * warpBlueLight(word) / 100.0;
+                            // Almost black, something may still be seen: the moment before Ganondorf's white screen
+                            Func<bool> isDark = () => level < ((int)vars.blackCount >= 1 ? Math.Max(12.0, (double)vars.blackBest + 12.0) : 12.0);
 
                             // Warm picture (fire, orange light): red minus blue of the whole picture. The explosion fading into
                             // the white screen after Ganondorf is up to 62; the cool castle before the white screen of Farore's Wind
@@ -3490,8 +3582,9 @@ update
                                 foreach (string before in rule[step - 1])
                                 {
                                     if (refs.ContainsKey(before) && imageScore(before) >= thresholds[before]) vars.stepStarted = DateTime.UtcNow;
-                                    if (warpBlueNeeds(before) > 0 && warpBlueValue() >= warpBlueNeeds(before)) vars.stepStarted = DateTime.UtcNow;
+                                    if (warpBlueNeeds(before) > 0 && isWarpBlue(before)) vars.stepStarted = DateTime.UtcNow;
                                     if (before == "warm" && warmValue() >= 25.0) vars.stepStarted = DateTime.UtcNow;
+                                    if (before == "dark" && isDark()) vars.stepStarted = DateTime.UtcNow;
                                 }
                                 if (DateTime.UtcNow - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
                                 {
@@ -3581,8 +3674,9 @@ update
                                     // Blue light beam of the boss warp, in front of its white screen (see warpBlueValue above)
                                     isBlue = true;
                                     best = warpBlueValue();
-                                    if (best >= warpBlueNeeds(alt)) matched = true;
-                                    blueDetail = string.Format(" (needs {0:0})", warpBlueNeeds(alt));
+                                    if (isWarpBlue(alt)) matched = true;
+                                    blueDetail = string.Format(warpBlueLight(alt) == 0 ? " (needs {0:0})" : " (needs {0:0}, brightness {1:0} of at most {2:0} %)",
+                                        warpBlueNeeds(alt), level * 100 / whiteFull, warpBlueLight(alt));
                                 }
                                 else if (alt == "warm")
                                 {
@@ -3590,7 +3684,7 @@ update
                                     best = warmValue();
                                     if (best >= 25.0) matched = true;
                                 }
-                                else if (alt == "black" || alt == "fullblack" || alt == "white")
+                                else if (alt == "black" || alt == "fullblack" || alt == "dark" || alt == "white")
                                 {
                                     // Black screen: average brightness almost 0. White screen: average brightness very high.
                                     isBrightness = true;
@@ -3607,9 +3701,9 @@ update
                                     if (alt == "black" && (mean < 6.0 || (raised && mean < (double)vars.blackBest + 6.0))) matched = true;
                                     // the fade to black is over
                                     if (alt == "fullblack" && (mean < 1.0 || (everyPicture && evenlyDark && mean < 2.0) || (raised && mean < (double)vars.blackBest + 1.5))) matched = true;
-                                    // 205: the white of the blue warp measured 211 for five seconds through OBS on a
-                                    // tester's capture (below the 215 used before), the brightest picture below it 134
-                                    if (alt == "white" && mean >= 205.0) matched = true;
+                                    if (alt == "dark" && isDark()) matched = true;
+                                    // 205, or less on a dark capture (see the white level check above)
+                                    if (alt == "white" && mean >= whiteNeeds) matched = true;
                                 }
                                 else if (alt == "death")
                                 {
@@ -3634,6 +3728,10 @@ update
                             // With every picture: gone for 45 ms before it can count again, single pictures in between do not matter
                             if (matched) vars.missSince = DateTime.MinValue;
                             else if ((DateTime)vars.missSince == DateTime.MinValue) vars.missSince = seenAt;
+                            // The colour of a boss (before a white screen) may already be there when the split becomes due, because
+                            // the one before was done late by hand: it counts. After another boss it can be the light of that one
+                            if (matched && !(bool)vars.armed && step == 0 && !(bool)vars.bossBefore && rule.Length > 1 && ((System.Collections.Generic.List<int[]>)vars.RuleLimits)[ruleIndex][1] > 0 && Array.Exists(rule[1], word => word == "white" || word == "dark")
+                                && Array.TrueForAll(rule[0], word => word == "warm" || warpBlueNeeds(word) > 0) && level < 150.0) vars.armed = true;
                             if (matched)
                             {
                                 if ((bool)vars.armed)

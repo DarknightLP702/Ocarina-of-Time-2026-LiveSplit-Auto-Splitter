@@ -4,4 +4,4 @@
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 silvergauntlets | silvergauntlet | silbergauntlets | silber | gauntlets | -gold | -scale | -schuppe = SilverGauntletsOwn:0.85 / SilverGauntletsChild:0.55~0.62 / SilverGauntletsChildDusk:0.79~0.60 / SilverGauntletsChildNight:0.82~0.60
 mirrorshield | spiegelschild = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.80~0.52 / MirrorShieldDay:0.80~0.52 / MirrorShieldAlmostNight:0.80~0.52 / MirrorShieldDusk:0.80~0.52
-twinrova | nova | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | adultspirit | spirit | end | ende | finish | warp | -enter | -child | -requiem | -trial | -compass = warpblue, white<3
+twinrova | nova | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | adultspirit | spirit | end | ende | finish | warp | -enter | -child | -requiem | -trial | -compass = warpblue:45:50>0.5, white<3

@@ -3,6 +3,22 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0-rc.3 – Bosses
+
+State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Teleports no longer pass for a boss.** Warp songs, Sheik's Deku Nut, the ice cavern and some other scenes are blue and then white too, like the warp after a boss. In eight whole runs
+  20 such white screens would have split most bosses if they had been due, now 2, both in Ganon's Castle. Ganondorf: 37, now none. King Dodongo, Morpha and Barinade got better too, but less, see [Bosses](docs/accuracy.md#bosses). The boss warp itself splits at the same time as before.
+  Mostly lists with bosses only were at risk.
+- **Bosses on darker captures:** the limit for "white" was fixed, one tester's card was only 2 % above it. Now the brightness of a white screen is measured, the first time in the intro of the
+  game. A normal capture keeps the old limit. New line in the log: `White level`.
+- **A boss splits too when its light is already there as the split becomes due,** for example when you did the split before it late by hand.
+- **Less work for the PC:** one picture of the capture card takes less than half the time (1920x1080: 0.9 instead of 2.5 ms in the test), also in the script (capture helper 2.8). In a run
+  the whole picture is copied every 5 seconds only, not every second.
+- **Fixed:** when a capture card gave no picture in its very first second, the component stayed with 10 to 20 pictures a second until LiveSplit was restarted. Now it tries again
+  while the timer stands still, and says so in the log.
+- Rules: new word `dark`, and `warpblue:45:50` for "at most half as bright as a white screen", see [Split rules](docs/rules.md). Own rules work as before.
+
 ## v3.3.0-rc.2 – Updates you can see
 
 State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0. Component only, the script and all pictures and rules are as in rc.1.

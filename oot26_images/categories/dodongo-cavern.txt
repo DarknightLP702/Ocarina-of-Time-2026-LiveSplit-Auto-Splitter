@@ -4,4 +4,4 @@
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterDodongoOwn:0.70~0.55<10
 bomb | bombbag | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
-kingdodongo | dodongo | dc | kd | ruby | rubin | end | ende | finish | warp | -enter | -bomb | -skip | -boss | -door = warpblue:20, white<3
+kingdodongo | dodongo | dc | kd | ruby | rubin | end | ende | finish | warp | -enter | -bomb | -skip | -boss | -door = warpblue:20:52>0.5, white<3

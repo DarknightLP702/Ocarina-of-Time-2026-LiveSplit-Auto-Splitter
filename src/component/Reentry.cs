@@ -26,10 +26,10 @@ namespace OoT26
         private bool seesInside, coloursOnly;
         private DateTime entered, loadingBegan, loadingSeen, notBefore;
 
-        public Reentry(PictureStore pictures, BlackLevel black, DeathGuard death)
+        public Reentry(PictureStore pictures, BlackLevel black, WhiteLevel white, DeathGuard death)
         {
             this.pictures = pictures;
-            runner = new RuleRunner(pictures, black, death, new CountingLog(null));   // quiet
+            runner = new RuleRunner(pictures, black, white, death, new CountingLog(null));   // quiet
         }
 
         public DateTime Moment { get; private set; }   // when it was entered again

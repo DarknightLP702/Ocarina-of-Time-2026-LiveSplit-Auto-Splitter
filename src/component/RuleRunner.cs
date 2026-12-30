@@ -10,9 +10,12 @@ namespace OoT26
     public sealed class RuleRunner
     {
         // Limits of the colour words, 0..255. Measured on own recordings and captures of testers, see the script
-        private const double WhiteNeeds = 205.0, WarmNeeds = 25.0;
+        private const double WarmNeeds = 25.0;
         private const double BlueNeeds = 25.0, BlueOverRed = 15.0, BlueOverGreen = 5.0;
         private const double TurnedAwayBrightness = 45.0;
+        // The colour of a boss may already be there when the split becomes due (the one before was done late by hand): it counts, but
+        // not in a white screen and not after another boss, whose light it can be
+        private const double NotYetWhite = 150.0;
 
         // With every frame of the card the time counts instead of the number of checks: so long something must be seen (in
         // milliseconds, at least two frames), and so long it must be gone until it can count again. Single frames in between do not matter.
@@ -34,6 +37,7 @@ namespace OoT26
 
         private readonly PictureStore pictures;
         private readonly BlackLevel black;
+        private readonly WhiteLevel white;
         private readonly DeathGuard death;
         private readonly ILog log;
 
@@ -41,6 +45,7 @@ namespace OoT26
         private Rule rule;                               // null = split manually
         private IDictionary<string, double> thresholds, edges;
         private int step;
+        private bool beforeWhite;                        // the rule is a colour and then the white screen (bosses)
         private bool armed;                              // the step was not visible once, so now it counts
         private int hits;                                // matching checks in a row
         private DateTime matchSince;                     // first check of the current unbroken match
@@ -54,10 +59,11 @@ namespace OoT26
         private double otherHigh;
         private readonly SeenTime seen;
 
-        public RuleRunner(PictureStore pictures, BlackLevel black, DeathGuard death, ILog log)
+        public RuleRunner(PictureStore pictures, BlackLevel black, WhiteLevel white, DeathGuard death, ILog log)
         {
             this.pictures = pictures;
             this.black = black;
+            this.white = white;
             this.death = death;
             this.log = log;
             seen = new SeenTime(pictures, log);
@@ -121,6 +127,9 @@ namespace OoT26
         private string Name { get { return split < 0 ? "Start" : "Split " + (split + 1); } }
         private string Done { get { return split < 0 ? " -> TIMER START" : " -> SPLIT"; } }
 
+        // The split before is a boss too. Set before Begin
+        public bool AfterBoss { get; set; }
+
         // Another split or another rule: begin at its first step
         public void Begin(int splitIndex, Rule newRule, IDictionary<string, double> newThresholds,
             IDictionary<string, double> newEdges = null)
@@ -131,9 +140,12 @@ namespace OoT26
             thresholds = newThresholds;
             edges = newEdges;
             ExpectsDeath = false;
+            beforeWhite = false;
             if (rule == null) return;
             foreach (Step one in rule.Steps)
                 if (Array.IndexOf(one.Alternatives, "death") >= 0) ExpectsDeath = true;
+            beforeWhite = rule.Steps.Length > 1 && rule.Steps[1].LimitSeconds > 0 && Array.Exists(rule.Steps[1].Alternatives, word => word == "white" || word == "dark")
+                && Array.TrueForAll(rule.Steps[0].Alternatives, word => word == "warm" || RuleSet.WarpBlueNeeds(word) > 0);
         }
 
         private void Clear()
@@ -183,6 +195,7 @@ namespace OoT26
 
             int current = step;
             Reading reading = Read(rule.Steps[current], frame);
+            if (!armed && reading.Matched && step == 0 && beforeWhite && !AfterBoss && frame.Colours.Brightness < NotYetWhite) armed = true;
             Count(reading, now);
             Note(reading, current, now);
 
@@ -317,9 +330,9 @@ namespace OoT26
             if (limit <= 0) return;
             foreach (string before in rule.Steps[step - 1].Alternatives)
             {
-                double blueNeeds = RuleSet.WarpBlueNeeds(before);
-                if (Seen(before, frame) || (blueNeeds > 0 && frame.Colours.WarpBlue >= blueNeeds)
-                    || (before == "warm" && frame.Colours.Warm >= WarmNeeds)) stepStarted = now;
+                if (Seen(before, frame) || (RuleSet.WarpBlueNeeds(before) > 0 && white.IsWarpBlue(before, frame.Colours))
+                    || (before == "warm" && frame.Colours.Warm >= WarmNeeds)
+                    || (before == "dark" && black.IsDark(frame.Colours))) stepStarted = now;
             }
             if (now - stepStarted <= TimeSpan.FromSeconds(limit)) return;
             log.Write(string.Format("{0}: step {1} not seen within {2} s, back to step 1", Name, step + 1, limit));
@@ -418,8 +431,10 @@ namespace OoT26
                 {
                     reading.Kind = Kind.Blue;
                     reading.Value = colours.WarpBlue;
-                    if (reading.Value >= blueNeeds) reading.Matched = true;
-                    reading.Detail = string.Format(" (needs {0:0})", blueNeeds);
+                    if (white.IsWarpBlue(name, colours)) reading.Matched = true;
+                    double light = RuleSet.WarpBlueLight(name);
+                    reading.Detail = string.Format(light == 0 ? " (needs {0:0})" : " (needs {0:0}, brightness {1:0} of at most {2:0} %)",
+                        blueNeeds, colours.Brightness * 100 / (white.Best == 0 ? 226.0 : white.Best), light);
                     continue;
                 }
                 switch (name)
@@ -438,11 +453,13 @@ namespace OoT26
                         break;
                     case "black":
                     case "fullblack":
+                    case "dark":
                     case "white":
                         reading.Kind = reading.Kind == Kind.Blue ? Kind.Blue : Kind.Brightness;
                         reading.Value = colours.Brightness;
                         if (name == "black" ? black.IsBlack(colours) : name == "fullblack" ? black.IsFullBlack(colours)
-                            : colours.Brightness >= WhiteNeeds) reading.Matched = true;
+                            : name == "dark" ? black.IsDark(colours)
+                            : white.IsWhite(colours)) reading.Matched = true;
                         break;
                     case "death":
                         if (!death.IsGameOver) break;

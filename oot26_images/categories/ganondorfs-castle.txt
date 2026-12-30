@@ -12,4 +12,4 @@ entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entr
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
 tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
 enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30
-ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
+ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2

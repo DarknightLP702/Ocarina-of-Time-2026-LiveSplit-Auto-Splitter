@@ -63,6 +63,9 @@ namespace OoT26
         private DateTime splitSince = DateTime.MinValue;   // frames from before the current split do not count for it
         private DateTime nextFrameLog = DateTime.MinValue;
         private CaptureDevice withoutFrames;     // a card that gives pictures but no single frames
+        private DateTime framesAgain;            // then it is tried again, the first second of a card can be a hiccup
+        private DateTime nextLook = DateTime.MinValue;
+        private string source = "";              // where the picture came from
         private volatile Status status = new Status();
         private Bitmap small;                    // for the settings page
         private Bitmap full;                     // for a problem report
@@ -335,7 +338,13 @@ namespace OoT26
 
                 int expected = split;
                 // From now on every frame of the card, if it is one
+                if (withoutFrames != null && !running && now >= framesAgain) withoutFrames = null;
                 if (!ReferenceEquals(capture.Live, withoutFrames)) live.Attach(capture.Live);
+                if (capture.Source != source)
+                {
+                    source = capture.Source;
+                    detection.SourceChanged();
+                }
                 detection.Runner.EveryFrame = false;
                 detection.Runner.Interval = interval;
                 TimerActions actions = detection.Check(shot, now, running, phase != TimerPhase.NotRunning, Time);
@@ -361,7 +370,12 @@ namespace OoT26
             bool running = phase == TimerPhase.Running, active = phase != TimerPhase.NotRunning;
             if (now >= nextReport && !LookAtCard(now, running) || live.Silent > FramesMissing)
             {
-                if (!live.Any && live.Silent > FramesMissing) withoutFrames = live.Device;
+                if (!live.Any && live.Silent > FramesMissing)
+                {
+                    withoutFrames = live.Device;
+                    framesAgain = now.AddSeconds(30);
+                    if (withoutFrames != null) log.Write("The capture card gives no single frames, it is looked at 10 to 20 times a second. Tried again when the timer does not run");
+                }
                 live.Detach();
                 nextCheck = DateTime.MinValue;
                 return false;
@@ -449,6 +463,9 @@ namespace OoT26
         private bool LookAtCard(DateTime now, bool running)
         {
             nextReport = now.AddSeconds(1);
+            // During a run nobody needs it, only a changed region.txt is noticed with it: less often
+            if (running && now < nextLook && !options.Preview && Environment.TickCount - pictureWanted >= 3000) return true;
+            nextLook = now.AddSeconds(5);
             setup.Configure(run.Names.Length, CountRules(), pictures.MissingCount, options.Start, options.Split);
             using (Bitmap shot = capture.Grab())
             {

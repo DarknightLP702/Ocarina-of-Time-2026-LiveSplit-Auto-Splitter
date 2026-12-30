@@ -17,6 +17,7 @@ project. Not yet played in a whole run.
 - `PictureStore.cs`: reference pictures of all languages, how well they fit a frame, recognised game language
 - `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
 - `BlackLevel.cs`: how dark a black screen gets on this capture
+- `WhiteLevel.cs`: how bright a white screen gets, and the blue light of a boss warp compared with it
 - `Reentry.cs`: entrances (`@entrance` in the rule): entered again before the next split, the last entry counts
 - `DeathGuard.cs`: Game Over protection
 - `FinalHit.cs`: the last hit of the run (`@end`) counts whatever split is due

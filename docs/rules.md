@@ -104,9 +104,10 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 - a picture from `oot26_images` (file name without `.png`),
 - `black` (black screen), `fullblack` (completely black, the end of a fade), `white` (white screen, for example the
   blue warp after a boss), `blue` (blue picture, the view into the shaft at the forest escape),
-- `warpblue` (the blue light beam of the warp after a boss; `warpblue, white<3` tells it from Farore's Wind, which has
-  the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
+- `warpblue` (the blue light beam of the warp after a boss; `warpblue:45:50>0.5, white<3` tells it from Farore's Wind,
+  warp songs and Sheik, which have the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
   later, because the medallion scene behind the warp looks alike), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
+- `dark` (almost black, something may still be seen: the moment before Ganondorf's white screen),
 - `death` (the Game Over screen).
 
 **Options** of a step:
@@ -117,6 +118,7 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 | `image:0.85` | own threshold (default 0.80) |
 | `image:0.85~0.6` | the edges in the picture must fit too, here 0.6 or better. Edges do not care about brightness and colours: scenes that look alike stay apart, and one picture can fit day and night |
 | `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
+| `warpblue:45:50` | the same, and the picture is at most 50 % as bright as a white screen: a boss room is dark, the flight of a warp song, the ice cavern and the sky are not |
 | `image*1`, `image*3` | one or three matching checks in a row instead of two. With a capture card: two frames, or 0.145 s, instead of 0.045 s |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
 | `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |

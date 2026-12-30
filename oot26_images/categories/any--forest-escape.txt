@@ -10,7 +10,7 @@ kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.76~0.6
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
 # Deku Tree entered: the first view after the loading screen
 enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
-gohma | ghoma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
+gohma | ghoma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue:45:50>0.5, white<3
 # Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
 # After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
 forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
@@ -47,7 +47,7 @@ boots | hover | -iron | -fortress | -boob = HoverBoots:0.70~0.58 / HoverBootsAdu
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
 # "Shadow Medallion" is the same moment as Bongo Bongo: the white screen after the fight
-bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue, white<3
+bongo | shadowmedallion | shadowmeda | schattenamulett | -key | -dodongo | -king | -song = warpblue:45:50>0.5, white<3
 # Hookshot item, then Fire Temple = 5th loading zone after the Hookshot. Loading zones are black for 3 s and more;
 # the Death Mountain Crater intro has a short fade (under 1 s) that must not count (live run 2026-12-10)
 hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.80~0.49 / HookshotOwn:0.80~0.65
@@ -78,7 +78,7 @@ bow | bogen | fairy | arco | -ocarina | -sling | -great = FairyBow:0.86~0.70
 # Bosses: the strong blue of the warp, then its white screen within 3 seconds. The blue keeps the white flash of Farore's Wind
 # (the same white as the warp) from splitting. The boss warps below work the same way.
 # Forest Medallion (Phantom Ganon): the white screen of the blue warp after the boss
-forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = warpblue, white<3
+forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = warpblue:45:50>0.5, white<3
 # Gerudo Card, the same picture as in Glitchless Any%
 gerudocard | gerudotrainingcard | gerudopass | gerudotoken | gerudomembership | -enter | -skip | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.85~0.72
 # Gerudo Fortress entered: the first view after the loading screen (0.83 in another run by day), or the view with the name
@@ -93,7 +93,7 @@ schild | shield | -deku | -hylia = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight
 entertwinrova | enterrova | entertwin = TwinrovaOwn:0.80~0.50*1
 # "Spirit Medallion" is the same moment as Twinrova
 # "Spirit Temple" is Twinrova on every leaderboard run that has it
-twinrova | nova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue, white<3
+twinrova | nova | twin | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | -enter | -child = warpblue:45:50>0.5, white<3
 # Light Arrows: 0.94 and 0.95 in two other runs, other chests 0.88 with edges of 0.41
 lightarrow | lightarroe | lichtpfeil | licht | -med | -prufung | -amulett | -tempel | -temple | -trial = LightArrowsOwn:0.88~0.58
 # Ganon's Castle entered (since 3.1.0; 0.91 to 0.96 on four leaderboard runs, 0.55 at most before it)
@@ -114,7 +114,7 @@ tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -co
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
 enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle | @entrance = GanonDoor:0.75, black<30
-ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
+ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2
 # "escape" is also a word of the forest escape rule: the place of the split in your list decides which one is meant
 flucht | collapse | escape | -forest | -enter = Collapse:0.62, black
 # End: the last hit is only visible for 0.3 s, two pictures cover it and one matching check is enough. After ";" the calm view
