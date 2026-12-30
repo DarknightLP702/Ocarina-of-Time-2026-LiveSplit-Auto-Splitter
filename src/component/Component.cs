@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.2.0-rc.3";
+        public const string Version = "3.2.0";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -321,7 +321,12 @@ namespace OoT26
             if (otherFolder)
             {
                 StopChecker();   // everything is read again with the next look
-                if (log != null) log.Flush(500);
+                if (log != null)
+                {
+                    // This file stays where it is. Without the line it looks like the log of a component that does not work
+                    if (Directory.Exists(DataFolder)) log.Write("Another data folder was chosen. The log goes on in the folder oot26_logs next to it (settings: Open the log)");
+                    log.Flush(500);
+                }
                 log = null;
                 splitsSaved = "";
                 second = false;

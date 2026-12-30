@@ -47,7 +47,7 @@ bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | 
 hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.85 / HookshotOwn:0.85
 # Ice Cavern entered: the first view, on the first visit. 0.97 with edges of 0.96 in another run, other scenes 0.73 with edges of 0.23
 entericecavern | icecavernenter | entereishohle | entereishoehle | -arrow | -trial | -key | -skip = IceCavernOwn:0.85~0.70
-ironboots | iron | -knuckle = IronBootsOwn:0.85
+ironboots | iron | -knuckle = IronBootsOwn:0.78
 # The entrance: only the area name (English and German)
 enterfiretemple | enterfire | fireenter | feuerenter | firetempleenter | -forest | -ice | -water | -ganon | @entrance = FireTempleBannerBig:0.75 / FireStairsOwn:0.85~0.60
 hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85

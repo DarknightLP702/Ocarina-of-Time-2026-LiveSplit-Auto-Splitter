@@ -97,10 +97,16 @@ namespace OoT26
             return names.ToArray();
         }
 
-        // Names of capture cards. Webcams must never be opened on their own, so only known names count
-        private static readonly Regex cardName = new Regex(@"game ?capture|capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|"
-            + @"4k ?60|4k ?pro|4k ?[sx]\b|hd ?60|signal (4k|hd)|^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
-        private static readonly Regex notACard = new Regex(@"webcam|face ?cam|kiyo|brio|\bcamera\b|virtual", RegexOptions.IgnoreCase);
+        // Names of capture cards. Webcams must never be opened on their own, so only known names count: words that only
+        // capture cards have, then Elgato, AVerMedia ("LGP Stream Engine", numbers like GC573), EVGA, Genki, Blackmagic,
+        // Hauppauge, NZXT and makers of HDMI sticks. Makers with webcams of their own stand here only with a model.
+        // tools/component-test/cards.ps1 checks the list
+        private static readonly Regex cardName = new Regex(@"capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|elgato|"
+            + @"4k ?60|4k ?pro|4k ?[sx]\b|hd ?60|signal (4k|hd)|\blgp|\bgc ?[35]\d\d|live streamer cap\b|evga x[rl]1|shadow ?cast|"
+            + @"deck ?link|intensity (pro|shuttle)|hauppauge|hd ?pvr|colossus|ezcap|mirabox|guermok|acasis|hagibis|\bav\.io\b|"
+            + @"^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
+        private static readonly Regex notACard = new Regex(@"web ?cam|face ?cam|epoc ?cam|kiyo|brio|\bcamera\b|virtual|"
+            + @"\blogi|screen[ -]?(link|capture)", RegexOptions.IgnoreCase);
 
         /// <summary>The capture cards among these names, the ones OBS uses first. The OBS Virtual Camera is added
         /// last, only on request and not while it is known to be off (it then shows its logo, not the game).</summary>

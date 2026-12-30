@@ -24,8 +24,9 @@ The component is the `LiveSplit.OoT26.dll` you added to LiveSplit, the script is
 is built into the component. The script needs `oot26_capture.dll` from the ZIP next to the `.asl` (that file is not a
 LiveSplit component, do not put it into `Components`).
 
-- Only devices whose name shows that they are capture cards are opened (Game Capture, Cam Link, Live Gamer, Ripsaw,
-  Magewell, "USB Video" HDMI sticks, ...), **never webcams**. Cards that OBS uses on this PC come first.
+- Only devices whose name shows that they are capture cards are opened (Elgato, AVerMedia Live Gamer, Razer Ripsaw, EVGA,
+  Genki ShadowCast, Blackmagic, Magewell, NZXT Signal, "USB Video" HDMI sticks, ...), **never webcams**. Cards that OBS uses on
+  this PC come first.
 - To pick a card, or if yours is not found: `device: part of its name`, for example `device: Game Capture 4K60`.
   Several `device:` lines are tried in order. The log lists all video devices when nothing fits.
 - **With OBS:** while OBS has the card open, most cards cannot be read by a second program (see below). Start the

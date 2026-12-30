@@ -171,7 +171,9 @@ namespace OoT26
             status = new Status { Kind = StatusKind.Attention, Title = "Almost done", NoData = true, Points = new[] {
                 "Choose the folder oot26_images from the ZIP you downloaded." } };
             log.Write("Data folder not found: copy oot26_images next to the DLL or choose it in the settings of the component");
-            while (!Directory.Exists(folder) && !stop.WaitOne(1000)) { }
+            while (!Directory.Exists(folder))
+                if (stop.WaitOne(1000)) return;
+            log.Write("Data folder found");
         }
 
         private void Load()

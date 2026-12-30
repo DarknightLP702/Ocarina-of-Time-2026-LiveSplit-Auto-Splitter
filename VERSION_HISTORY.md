@@ -3,6 +3,18 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.2.0 – Accuracy Update
+
+State of 2026-12-30. Everything of the three test versions below (more automatic splits, more exact times, the last entry counts, "Report a problem" and more),
+and since rc.3:
+
+- **Iron Boots** are split from a similarity of 0.78 instead of 0.85. In a tester's run with a slightly shifted screen area the item reached 0.82 and was missed; other scenes reach 0.67 at most (23,400 stills).
+- **More capture cards** are found by `device: auto`: every Elgato card, more AVerMedia cards ("LGP Stream Engine", names with a number like GC573),
+  Genki ShadowCast, EVGA XL1, Blackmagic DeckLink and Intensity, Hauppauge, ezcap, MiraBox, Guermok, Acasis, Hagibis and AV.io. Most of these names come from
+  the product, not from a real card. "Logitech Capture" and screen recorders, which are no capture cards, are skipped now. Script and component.
+- **Log after choosing the data folder:** the component starts a new log next to the chosen folder. The old one ended with "Data folder not found" and looked like
+  an error; now it says where the log goes on. Component only.
+
 ## v3.2.0-rc.3 – Accuracy Update, third test version
 
 State of 2026-12-30, a pre-release for testers. The latest full version is v3.1.0. Everything of rc.2, and:

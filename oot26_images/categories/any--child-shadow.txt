@@ -48,7 +48,7 @@ hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild
 volvagia | firemedallion | firemeda | feueramulett | -enter = warpblue:48, white<3
 # Ice Cavern entered: the first view, on the first visit. 0.97 with edges of 0.96 in another run, other scenes 0.73 with edges of 0.23
 entericecavern | icecavernenter | entereishohle | entereishoehle | -arrow | -trial | -key | -skip = IceCavernOwn:0.85~0.70
-ironboots | iron | -knuckle = IronBootsOwn:0.85
+ironboots | iron | -knuckle = IronBootsOwn:0.78
 # Water Temple entered: the first view with the name of the temple. 0.98 and 0.99 in two other runs, other scenes 0.69
 enterwater | enterwatertemple | watertempleenter | -waste | -desert | -trial | -medal | -boss = WaterTempleOwn:0.85~0.70
 longshot | -hookshot | -skip = LongshotOwn:0.88~0.72
