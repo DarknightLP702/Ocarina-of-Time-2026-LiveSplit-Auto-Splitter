@@ -39,12 +39,12 @@ namespace OoT26
             Link.Text = "What's new";
             Link.LinkColor = Link.ActiveLinkColor = Link.VisitedLinkColor = Color.FromArgb(240, 196, 90);
             Put(Link, 18, 72, 200, 22);
-            Link.Visible = view == Updater.View.Offer || view == Updater.View.Required;
+            Link.Visible = view == Updater.View.Offer || view == Updater.View.Required || view == Updater.View.Done;
             Put(Bar, 18, 74, 384, 16);
             Bar.Visible = view == Updater.View.Loading;
 
             string first = view == Updater.View.Offer || view == Updater.View.Required ? "Update now" : view == Updater.View.Retry ? "Try again" : view == Updater.View.Back ? "Go back" : view == Updater.View.Restart ? "Restart LiveSplit now" : "";
-            string second = view == Updater.View.Loading || view == Updater.View.Back ? "Cancel" : view == Updater.View.Failed || view == Updater.View.Retry ? "Close" : "Later";
+            string second = view == Updater.View.Loading || view == Updater.View.Back ? "Cancel" : view == Updater.View.Failed || view == Updater.View.Retry ? "Close" : view == Updater.View.Done ? "OK" : "Later";
             Button(Secondary, second, 292, 110);
             Button(Primary, first, 112, 170);
             Primary.Visible = first != "";

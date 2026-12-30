@@ -35,8 +35,8 @@ project. Not yet played in a whole run.
 - `Backup.cs`: copies pictures, rules, `region.txt` and the own folder to `oot26_backup` next to the data folder at every start
 - `SelfUpdate.cs`: installs a newer DLL that lies next to the data folder. Only a higher version or a later build of the
   same version, only from that place, never during a run
-- `Updater.cs`, `Update.cs`, `UpdatePackage.cs`, `UpdateInstall.cs`, `UpdateWindow.cs`: asks GitHub once at the start of LiveSplit for the list of
-  releases, shows a window, and after a click downloads the ZIP, checks its SHA-256 and exchanges the files (all or none, own files stay)
+- `Updater.cs`, `Update.cs`, `UpdatePackage.cs`, `UpdateInstall.cs`, `UpdateWindow.cs`: asks GitHub at the start of LiveSplit, and after a reset at most
+  every 30 minutes, for the list of releases, shows a window, and after a click downloads the ZIP, checks its SHA-256 and exchanges the files (all or none, own files stay)
 - `SemVer.cs`: compares versions (dev < alpha < beta < rc < full); `Restart.cs`: closes LiveSplit the normal way and starts it again
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself
 - `Options.cs`, `SettingsPage.cs`, `Status.cs`: settings and their page in the layout settings, with the live game picture

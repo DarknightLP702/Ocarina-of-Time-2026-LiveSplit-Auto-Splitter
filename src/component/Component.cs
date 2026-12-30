@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.3.0-rc.1";
+        public const string Version = "3.3.0-rc.2";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -38,6 +38,7 @@ namespace OoT26
         private string lastError = "";
         private volatile bool disposed;
         private bool markSeen;   // looked for the note about going back
+        private bool cleaned;    // the rest of the last update is gone
         private bool second;   // second: another OoT26 autosplitter is in the layout
 
         // LiveSplit makes components in the thread of its window
@@ -142,7 +143,11 @@ namespace OoT26
         private void LookForUpdate()
         {
             if (state.CurrentPhase != TimerPhase.NotRunning || DateTime.UtcNow < nextUpdate) return;
-            if (nextUpdate == DateTime.MinValue && !SelfUpdate.Installed) SelfUpdate.Clean(OwnFile);
+            if (!cleaned && !SelfUpdate.Installed)
+            {
+                cleaned = SelfUpdate.Clean(OwnFile);
+                if (cleaned) Updater.Updated(SelfUpdate.Previous, log);
+            }
             nextUpdate = DateTime.UtcNow.AddSeconds(5);
             splitsSaved = Backup.Splits(DataFolder, Version, splitsSaved, log);
             SelfUpdate.Look(OwnFile, DataFolder, log);

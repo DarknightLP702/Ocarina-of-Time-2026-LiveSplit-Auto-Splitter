@@ -28,10 +28,12 @@ namespace OoT26
         private readonly List<Control> overview = new List<Control>(), more = new List<Control>();
         private readonly Dictionary<Control, Rectangle> places = new Dictionary<Control, Rectangle>();
         private int left;                // of the page in a window that is wider than the page can grow
-        private readonly SwitchCard start, split, reset, autoReset, wide, debug, preview, wooden, woodenTimer;
-        private readonly CardButton overviewTab, moreTab, choose, update, updates, older;
-        private UpdateCheck check = UpdateCheck.Full;
+        private readonly SwitchCard start, split, reset, autoReset, wide, debug, preview, wooden, woodenTimer, updates, testVersions;
+        private readonly CardButton overviewTab, moreTab, choose, update, older;
+        private readonly bool early = Updater.RunningEarly;   // a test version is running
         private string notice = "";      // about a newer version
+        private Updater.Age age = Updater.Age.Unknown;
+        private UpdateCheck check = UpdateCheck.Full;
         private readonly TextBox folder = new TextBox();
         private readonly PictureBox game = new PictureBox();
         private Bitmap back;             // everything that does not change, painted once
@@ -101,11 +103,10 @@ namespace OoT26
             Button(more, 298, 459, 172, 44, "Report a problem", MakeReport, "Puts the log and your settings files into one ZIP. Nothing is sent");
             wooden = Switch(more, 266, "All of LiveSplit in this look", "wood for the windows and menus", "Only the look, nothing is saved in your layout");
             woodenTimer = Switch(more, 316, "Timer in this look too", "leave it off if your stream makes the timer transparent", "Wood behind the splits. Your layout is not changed. A layout with an own picture, video or green screen keeps it");
-            updates = Button(more, 320, 372, 142, 44, Caption(check), () =>
-            {
-                Choose((UpdateCheck)(((int)check + 1) % 3));
-                Changed();
-            }, "Click to change. A running test version always looks for its full version, also with Off. Nothing about you is sent");
+            updates = Switch(more, 366, "Look for updates", "never during a run", "Asks GitHub at the start, and after a reset at most every 30 minutes. Nothing about you is sent. A test version finds its full version also when this is off", () => Pick(false));
+            testVersions = Switch(more, 366, "Test versions too", early ? "on: you have one" : "for people who help testing", early ? "You have a test version: newer ones are offered too. The way out is the button \"Back to ...\"" : "Also versions like 3.4.0-rc.1. You can go back to the full version on this page", () => Pick(true));
+            places[updates] = new Rectangle(6, 366, 232, 56);
+            places[testVersions] = new Rectangle(232, 366, 232, 56);
             // Only with a test version, between the two buttons at the bottom of "More"
             older = Button(null, 182, 459, 112, 44, "", () => Updater.PressBack(FindForm()), "The last full version again. It asks first");
             older.Visible = false;
@@ -133,10 +134,10 @@ namespace OoT26
             Controls.Add(control);
         }
 
-        private SwitchCard Switch(List<Control> page, int y, string caption, string words, string tip)
+        private SwitchCard Switch(List<Control> page, int y, string caption, string words, string tip, Action action = null)
         {
             var card = new SwitchCard(look, caption, words);
-            card.CheckedChanged += (sender, e) => Changed();
+            card.CheckedChanged += (sender, e) => (action ?? Changed)();
             tips.SetToolTip(card, tip);
             Add(page, card, 6, y, PageWidth - 12, 56);
             return card;
@@ -228,7 +229,13 @@ namespace OoT26
                 g.DrawImage(page, new RectangleF(0, head, Width, Height - head), new RectangleF((page.Width - Width / boards) / 2, edge, Width / boards, (Height - head) / boards), GraphicsUnit.Pixel);
                 look.Draw(g, Part.Title, Area(10, 6, 300, 48));
                 look.Draw(g, Part.Watch, Area(PageWidth - 88, 3, 78, 78));
-                Look.Write(g, "Version " + Component.Version + (notice == "" ? "" : "  -  " + notice), look.Small, Area(20, 52, 360, 16), Look.Cream, TextFormatFlags.Default);
+                // The gem of the version: green = newest, gold = newest test version, orange = there is a newer one
+                Rectangle gem = Area(19, 51, 11, 18);
+                if (age == Updater.Age.Newest) look.Draw(g, Part.GemGreen, gem);
+                else if (age == Updater.Age.Unknown) look.Draw(g, Part.GemGrey, gem);
+                else look.Gem(g, age == Updater.Age.Test ? Color.FromArgb(255, 214, 60) : Color.FromArgb(255, 120, 30), gem);
+                string words = notice != "" ? notice : age == Updater.Age.Newest ? "up to date" : age == Updater.Age.Test ? "test version, up to date" : "";
+                Look.Write(g, "Version " + Component.Version + (words == "" ? "" : "  -  " + words), look.Small, Area(34, 52, 346, 16), Look.Cream, TextFormatFlags.Default);
                 // A quiet echo of the banner ornament, where the green head ends
                 int ornamentY = (int)Math.Round(head), middle = left + P(PageWidth / 2);
                 using (var line = new Pen(Look.Brass, Math.Max(1f, look.Scale)))
@@ -243,10 +250,6 @@ namespace OoT26
                 if (!showMore) look.Draw(g, Part.Card, Area(6, 116, PageWidth - 12, 136));
                 else
                 {
-                    look.Plate(g, Part.RowOff, Area(6, 366, PageWidth - 12, 56));
-                    Look.Write(g, "Look for updates", look.Bold, Area(24, 376, 290, 19), Look.Cream, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-                    SemVer running = SemVer.Parse(Component.Version);
-                    Look.Write(g, running != null && running.Early ? "a test version always looks for its full version" : "when LiveSplit starts", look.Small, Area(24, 395, 290, 16), Look.Soft, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                     look.Plate(g, Part.RowOff, Area(6, 424, PageWidth - 12, 34));
                     Look.Write(g, "oot26_images:", look.Bold, Area(24, 431, 112, 20), Look.Cream, TextFormatFlags.Default);
                 }
@@ -318,8 +321,10 @@ namespace OoT26
         private void ShowUpdate()
         {
             string words = Updater.Notice, button = Updater.ButtonText, back = Updater.BackText;
-            if (words == notice && button == update.Text && back == older.Text) return;
+            Updater.Age now = Updater.State;
+            if (words == notice && button == update.Text && back == older.Text && now == age) return;
             notice = words;
+            age = now;
             update.Text = button;
             update.Visible = button != "";
             older.Text = back;
@@ -330,13 +335,21 @@ namespace OoT26
         private void Choose(UpdateCheck value)
         {
             check = value;
-            updates.Text = Caption(value);
-            updates.Invalidate();
+            bool before = filling;
+            filling = true;   // the two switches are one setting
+            updates.Checked = value != UpdateCheck.Off;
+            testVersions.Checked = value == UpdateCheck.Test || early && value == UpdateCheck.Full;
+            filling = before;
         }
 
-        private static string Caption(UpdateCheck value)
+        // With a test version the second switch goes with the first: it is told about the next test version in any case
+        private void Pick(bool second)
         {
-            return value == UpdateCheck.Off ? "Off" : value == UpdateCheck.Test ? "Test versions too" : "Full versions";
+            if (filling) return;
+            UpdateCheck value = second ? testVersions.Checked || early ? UpdateCheck.Test : UpdateCheck.Full
+                : updates.Checked ? UpdateCheck.Full : UpdateCheck.Off;
+            Choose(value);
+            changed();
         }
 
         // One or two sentences everybody understands

@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.1
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.2
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -147,8 +147,8 @@ ready for Any%. The language is recognised by itself; see [Game language](docs/s
 
 ## Privacy
 - Only what `region.txt` names is read: a capture card (never a webcam), an area of the screen or one window.
-- Nothing about you, your PC or your runs is sent. The component asks GitHub once at the start of LiveSplit whether there is a new version
-  (can be switched off); the script uses no network at all. The log contains no file paths.
+- Nothing about you, your PC or your runs is sent. The component asks GitHub whether there is a new version, at the start of LiveSplit and after a reset
+  at most every 30 minutes (can be switched off); the script uses no network at all. The log contains no file paths.
 - `_current.png` is only saved while the preview is on and is deleted when you turn it off.
 - Look at files from `oot26_images` before you share them.
 

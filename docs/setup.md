@@ -121,14 +121,16 @@ releases to it do not reach you. The log line `Own folder` lists what is used. L
 new ZIP replaces it. Right-click LiveSplit > **Save Splits As...** and keep your splits in a folder of your own. You only do this once.
 
 ### Component (`LiveSplit.OoT26.dll`), from 3.3.0 on
-When LiveSplit starts, the component looks once on GitHub for a newer version. If there is one, a small window says so: click **Update now**. It downloads the
-release, checks it, installs it and starts LiveSplit again. LiveSplit asks about unsaved splits as always. **Later** asks again at the next start; until then the button is on the settings page.
+When LiveSplit starts, and after a reset at most every 30 minutes, the component looks on GitHub for a newer version. If there is one, a small window says so: click **Update now**. It downloads the
+release, checks it, installs it and starts LiveSplit again. LiveSplit asks about unsaved splits as always. After that a window says that the update worked.
+**Later** holds until the next start of LiveSplit or the next version; until then the button is on the settings page.
 
-- Never during a run: only while the timer stands at zero, and nothing is installed without your click.
+- Never during a run: only while the timer stands at zero, and nothing is installed without your click. LiveSplit never waits for the answer.
 - The download comes only from the release page of this project and must have the SHA-256 checksum GitHub gives. If anything goes wrong, all files stay as they were.
 - `region.txt`, your split files, `oot26_own` and the logs are not touched. Every replaced file is kept in `oot26_backup/replaced-by-<version>`.
 - Nothing about you or your PC is sent. The autosplitter needs no internet: without it, it asks again after 1 and 10 minutes and says so in the log, nothing else.
-- Settings page > **More** > **Look for updates**: **Full versions**, **Test versions too** or **Off**.
+- Settings page > **More**: the switches **Look for updates** and **Test versions too**.
+- The gem next to the version number on the settings page: green = newest version, gold = newest test version, orange = there is a newer one, clear = no answer or switched off.
 
 **Test versions** (3.4.0-rc.1 and the like) are for people who want to help testing. Whoever uses one is also told about the next one, and can go back with **Back to ...** on the page
 **More**: it installs the latest full version. As soon as the full version is out, the test version has ended: then the update is required and the window has no **Later**. A run is never

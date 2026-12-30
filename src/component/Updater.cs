@@ -18,16 +18,23 @@ namespace OoT26
     // timer is not at zero
     public static class Updater
     {
-        // Required: a full version newer than the running test version is out. Retry: that update did not work
-        internal enum View { None, Offer, Required, Back, Loading, Failed, Retry, Restart }
+        // Required: a full version newer than the running test version is out. Retry: that update did not work.
+        // Done: the first start after an update
+        internal enum View { None, Offer, Required, Back, Loading, Failed, Retry, Restart, Done }
 
         private static bool later, restartLater, installed, auto, restartWanted, waiting, refused, busy;
         private static bool askBack, wentBack;
         private static volatile bool asking;
         private static int tries;          // of the question to GitHub
         private static long nextTry;       // ticks
+        private static bool ran;           // a run since the last tick at zero
+        private static volatile bool fresh;   // a later question found another version
+        private static DateTime lastAsk;
+        private static readonly TimeSpan pause = TimeSpan.FromMinutes(30);   // at least, between two questions
         private static DateTime comeBack;  // of the window of a required update, after it was closed
         private static string wentTo = "";   // the older version that was installed
+        private static string before = "";   // the version before the update, until its window was seen
+        private static bool told;            // about the update, once per LiveSplit
         private static volatile UpdateCheck on = UpdateCheck.Full;
         private static volatile List<Release> found;
         private static UpdateJob job;
@@ -42,7 +49,7 @@ namespace OoT26
         internal static string Running = Component.Version;
         internal static Func<DateTime> Now = () => DateTime.UtcNow;
 
-        private static bool RunningEarly
+        internal static bool RunningEarly
         {
             get
             {
@@ -64,6 +71,8 @@ namespace OoT26
             if (!idle)
             {
                 auto = restartWanted = askBack = false;   // after a run nothing restarts by itself
+                before = "";
+                ran = true;
                 Hide();
                 return;
             }
@@ -72,7 +81,15 @@ namespace OoT26
             {
                 // A test version looks for its full one also with "Off". No answer: again after 1 and 10 minutes, then not any more
                 if ((check != UpdateCheck.Off || RunningEarly) && found == null && !asking && tries < 3
-                    && Now().Ticks >= Interlocked.Read(ref nextTry)) Ask(to);
+                    && Now().Ticks >= Interlocked.Read(ref nextTry)) Ask(to, false);
+                // Quietly again after a reset: a new version may have come out while somebody plays for hours
+                else if (ran && (check != UpdateCheck.Off || RunningEarly) && (found != null || tries >= 3) && !asking && job == null
+                    && !installed && !SelfUpdate.Installed && Now() - lastAsk >= pause) Ask(to, true);
+                ran = false;
+                if (fresh)
+                {
+                    fresh = later = false;   // "Later" was said to another version
+                }
                 if (job != null && job.Done) Finish(dataFolder, toFull);
                 // A modal window (the settings, for example) must be closed first
                 waiting = restartWanted && !IsWindowEnabled(main.Handle);
@@ -92,6 +109,16 @@ namespace OoT26
             finally { busy = false; }
         }
 
+        // The first start after an update: says so, once. previous: the version before, null = there was no update
+        internal static void Updated(SemVer previous, ILog to)
+        {
+            SemVer running = SemVer.Parse(Running);
+            if (told || previous == null || running == null || previous.CompareTo(running) == 0) return;
+            told = true;
+            before = previous.ToString();
+            to.Write("Update: done, version " + Running + " is running now (before: " + before + ")");
+        }
+
         // The component is gone
         public static void Hide()
         {
@@ -102,16 +129,19 @@ namespace OoT26
         }
 
         // On a thread of its own: nothing ever waits for it
-        private static void Ask(ILog to)
+        private static void Ask(ILog to, bool again)
         {
             asking = true;
-            int number = ++tries;
+            lastAsk = Now();
+            int number = again ? 3 : ++tries;
             new Thread(() =>
             {
                 try
                 {
+                    Release known = Offer();
                     found = Release.Ask();
                     Release newest = Offer();
+                    if (again && newest != null && (known == null || known.Version != newest.Version)) fresh = true;
                     to.Write(newest != null ? "Update check: version " + newest.Version + " is available" : "Update check: no newer version");
                 }
                 catch (Exception e)
@@ -249,7 +279,8 @@ namespace OoT26
             if (askBack && Older() != null) return View.Back;
             // Also after an extraction by hand, if the release is newer than what was extracted
             if (!installed && !later && Offer() != null) return View.Offer;
-            return (installed || SelfUpdate.Installed) && !restartLater ? View.Restart : View.None;
+            if ((installed || SelfUpdate.Installed) && !restartLater) return View.Restart;
+            return before != "" ? View.Done : View.None;
         }
 
         private static void Show(Form main)
@@ -257,6 +288,7 @@ namespace OoT26
             View view = Wanted();
             if (window != null && (window.IsDisposed || window.View != view)) Hide();
             if (view == View.None) return;
+            if (view != View.Done) before = "";   // something else to say: that is enough
             if (window == null)
             {
                 window = new UpdateWindow(view, Words(view));
@@ -296,6 +328,7 @@ namespace OoT26
             }
             if (view == View.Loading) return job.Back ? "Downloading version " + job.Version + "..." : "Downloading the new version...";
             if (view == View.Failed) return problem;
+            if (view == View.Done) return "The update worked. OoT26 Autosplitter " + Running + " is running now (before: " + before + ").";
             if (wentBack)
                 return "Version " + wentTo + " is installed. " + (waiting ? "LiveSplit restarts when you close the settings." : "Restart LiveSplit to use it.");
             return waiting ? "The new version is installed. LiveSplit restarts when you close the settings."
@@ -339,6 +372,7 @@ namespace OoT26
                 restartLater = true;
                 restartWanted = false;
             }
+            else if (view == View.Done) before = "";
             else problem = "";
             Hide();
         }
@@ -356,12 +390,26 @@ namespace OoT26
         internal static void OpenPage()
         {
             Release offer = Offer();
-            if (offer == null || Release.Allowed(offer.Page, Release.PageStart) == "") return;
-            try { Browse(offer.Page); }
+            string page = Wanted() == View.Done ? Release.PageOf(Running) : offer == null ? "" : offer.Page;
+            if (Release.Allowed(page, Release.PageStart) == "") return;
+            try { Browse(page); }
             catch (Exception) { }   // no program for it
         }
 
         // --- For the settings page: it shows the same, also after "Later" ---
+
+        // Unknown: not asked, or no answer. Test: a test version, and there is nothing newer
+        internal enum Age { Unknown, Newest, Test, Old }
+
+        internal static Age State
+        {
+            get
+            {
+                if (Notice != "") return Age.Old;
+                if (found == null || on == UpdateCheck.Off) return Age.Unknown;
+                return RunningEarly ? Age.Test : Age.Newest;
+            }
+        }
 
         // Something is installed and there is nothing newer to get
         private static bool Pending { get { return installed || SelfUpdate.Installed && Offer() == null; } }

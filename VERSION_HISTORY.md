@@ -3,6 +3,16 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0-rc.2 – Updates you can see
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0. Component only, the script and all pictures and rules are as in rc.1.
+
+- **After an update LiveSplit says that it worked:** which version runs now and which one was there before, with a link to what is new. Once; it is in the log too.
+- **New versions are also found while you play for hours:** after a reset the component looks again, at most every 30 minutes, in the background. Never during a run. A window
+  comes only when there is something new, and **Later** holds until the next version or the next start.
+- **A gem next to the version number** on the settings page: green = newest version, gold = newest test version, orange = there is a newer one, clear = no answer or switched off.
+- **Two switches instead of one button** on the page **More**: **Look for updates** and **Test versions too**. The settings you have stay.
+
 ## v3.3.0-rc.1 – One-Click Update, first test version
 
 State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0.

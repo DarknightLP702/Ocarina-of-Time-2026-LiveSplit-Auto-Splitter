@@ -124,6 +124,23 @@ namespace OoT26
             if (to.Width > 0 && to.Height > 0) g.DrawImageUnscaled(Sized(part, to.Size, 0), to.Location);
         }
 
+        // The colourless gem in another colour. Light stays light
+        public void Gem(Graphics g, Color colour, Rectangle to)
+        {
+            if (to.Width <= 0 || to.Height <= 0) return;
+            float[] light = { .30f, .59f, .11f };
+            var rows = new float[5][];
+            for (int i = 0; i < 3; i++) rows[i] = new[] { light[i] * colour.R / 180f, light[i] * colour.G / 180f, light[i] * colour.B / 180f, 0, 0 };
+            rows[3] = new float[] { 0, 0, 0, 1, 0 };
+            rows[4] = new float[] { 0, 0, 0, 0, 1 };
+            Bitmap gem = Sized(Part.GemGrey, to.Size, 0);
+            using (var tint = new ImageAttributes())
+            {
+                tint.SetColorMatrix(new ColorMatrix(rows));
+                g.DrawImage(gem, to, 0, 0, gem.Width, gem.Height, GraphicsUnit.Pixel, tint);
+            }
+        }
+
         // A part whose edge keeps its thickness, for plates of any size
         public void Plate(Graphics g, Rectangle part, Rectangle to)
         {

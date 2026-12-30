@@ -18,6 +18,7 @@ namespace OoT26
         public const string ListAddress = "https://api.github.com/repos/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/releases?per_page=30";
         public const string DownloadStart = Project + "/releases/download/";
         public const string PageStart = "https://github.com/DarknightLP702/";
+        internal static string PageOf(string version) { return Project + "/releases/tag/v" + version; }
         private const int LongestAnswer = 4 * 1024 * 1024;
 
         public string Version;   // "3.4.0", "3.4.0-rc.1"

@@ -23,10 +23,24 @@ namespace OoT26
         // Its version
         internal static SemVer InstalledVersion { get; private set; }
 
-        // The rest of the last update, at the start
-        public static void Clean(string own)
+        // The version before the last update, known when its rest is removed. null = there was no update
+        internal static SemVer Previous { get; private set; }
+
+        // The rest of the last update, at the start. False: still in use, the LiveSplit before may not be closed completely
+        public static bool Clean(string own)
         {
-            for (int i = 1; i <= 9; i++) Remove(OldName(own, i));
+            bool all = true;
+            for (int i = 1; i <= 9; i++)
+            {
+                string old = OldName(own, i);
+                if (!File.Exists(old)) continue;
+                SemVer version = null;
+                try { version = SemVer.OfDll(old); }
+                catch (Exception) { }   // damaged: only removed
+                if (!Remove(old)) all = false;
+                else if (Previous == null) Previous = version;   // the first one was the loaded one
+            }
+            return all;
         }
 
         private static string OldName(string own, int number) { return own + ".old" + (number == 1 ? "" : number.ToString()); }
