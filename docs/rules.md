@@ -9,7 +9,7 @@ The same split name means different moments in different categories, so one file
 | Split name | Any% | All Dungeons / 100% / Glitchless |
 |---|---|---|
 | Shadow Temple | entering the temple (area name, then the fade) | end of the temple (white screen after Bongo Bongo) |
-| Fire Temple | Bolero of Fire learned (Fairy Ocarina or blue Ocarina of Time), then the loading screen with the small triforce; or the area name "Fire Temple" (English and German) | end of the temple (white screen after Volvagia) |
+| Fire Temple | Bolero of Fire learned (Fairy Ocarina or blue Ocarina of Time), then the loading screen with the small triforce; or the first still view of the temple (every language) | end of the temple (white screen after Volvagia) |
 
 The files also differ in the order of the route, which decides names like "Escape" (forest escape early, tower
 collapse late). Splits without a rule are split by hand; they do not move the other rules.
@@ -29,10 +29,11 @@ rules, so an All Dungeons list gets the All Dungeons file and not the bigger Gli
 ## Single dungeons
 For runs of one dungeon (the levels on speedrun.com) load the split file from `splits/dungeons/`. The **Run Category** must be the
 name of the dungeon as on speedrun.com, without "Any%" or "100%": `Great Deku Tree`, `Dodongo Cavern`, `Lord Jabu-Jabu's Belly`, `Forest Temple`,
-`Fire Temple`, `Water Temple`, `Shadow Temple`, `Spirit Temple`, `Ganondorf's Castle`, `Ice Cavern`. The same file is for Any%, 100% and
+`Fire Temple`, `Water Temple`, `Shadow Temple`, `Spirit Temple`, `Ganondorf's Castle`, `Ice Cavern`,
+`Bottom of the Well`, `Gerudo Proving Grounds`. The same file is for Any%, 100% and
 Glitchless; delete the splits your route does not have (they block the ones after them) and add your own (keys, skulltulas), split by hand.
 
-- **The timer starts by itself** in the Forest Temple, Fire Temple, Shadow Temple and Ganondorf's Castle: walk in from outside, it starts when the first
+- **The timer starts by itself** in the Forest Temple, Fire Temple, Shadow Temple, Dodongo's Cavern and Ganondorf's Castle: walk in from outside, it starts when the first
   view of the dungeon is there. Only while the timer stands at zero; it never restarts a run. For the next try reset the timer, go out and walk
   in again. The start can be a moment before you can move, most of all when the opening scene plays on the first visit: take the time for your
   submission from the video.
@@ -42,7 +43,7 @@ Glitchless; delete the splits your route does not have (they block the ones afte
 - The items and the end are split by themselves. "End", "Finish" or "Blue Warp" as last name works too.
 - **The last split is late in dungeons with a blue warp:** speedrun.com stops the time when you touch the warp, the autosplitter splits at the
   white screen, about 5 to 7 seconds later. Take the time for your submission from the video.
-- Bottom of the Well and Gerudo Proving Grounds have no file yet, the pictures of the Lens of Truth and the Ice Arrows are missing.
+- Ice Cavern, Bottom of the Well and Gerudo Proving Grounds end when Link holds the Iron Boots, the Lens of Truth or the Ice Arrows up.
 
 ## Routes
 A category can have more than one route, each in its own file: the standard route is `<category>.txt`, every other
@@ -55,7 +56,7 @@ The Any% routes come from the community's Any% route sheet:
 | Route | Game version | What is different |
 |---|---|---|
 | `any.txt` = `any--forest-escape.txt` | all | the standard route, with or without the Deku Tree |
-| `any--banc-child-fire.txt` | 1.0.0 | Megaton Hammer as child, before Bongo Bongo. This route enters the Fire Temple twice: "Enter Fire" splits the first time, "Enter Fire 2" the second time (use one of the two) |
+| `any--banc-child-fire.txt` | 1.0.0 | Megaton Hammer as child, before Bongo Bongo. This route enters the Fire Temple twice: "Enter Fire" splits the first time and moves its time to the second one, "Enter Fire 2" waits for the second time (use one of the two) |
 | `any--banc-tunicless.txt` | 1.0.0 | Bongo Bongo first, Fire Temple without the Goron Tunic |
 | `any--banc-botw-tunic.txt` | 1.0.0 | Bomb Bag from the bottom of the well |
 | `any--banc-bracelet.txt` | 1.0.0 | Saria's Song, Goron Bracelet and Bomb Bag as in the standard route |
@@ -96,13 +97,15 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 - `-iron`: the rule does not fit names with this word (`boots | hover | -iron` fits "Hover Boots", not "Iron Boots").
 - `@3`: the rule belongs to the third split of your list, whatever it is called.
 - `@start`: no split, this rule starts the timer. It is followed only while the timer stands at zero (see [Single dungeons](#single-dungeons)).
+- `@entrance`: the last entry counts, see [Entered again](#entered-again).
 
 **Steps** (right of `=`, separated by `,`) must happen in order; after the last one the split fires. A step is:
 - a picture from `oot26_images` (file name without `.png`),
 - `black` (black screen), `fullblack` (completely black, the end of a fade), `white` (white screen, for example the
   blue warp after a boss), `blue` (blue picture, the view into the shaft at the forest escape),
 - `warpblue` (the blue light beam of the warp after a boss; `warpblue, white<3` tells it from Farore's Wind, which has
-  the same white screen), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
+  the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
+  later, because the medallion scene behind the warp looks alike), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
 - `death` (the Game Over screen).
 
 **Options** of a step:
@@ -111,15 +114,45 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 |---|---|
 | `image1 / image2` | either picture |
 | `image:0.85` | own threshold (default 0.80) |
+| `image:0.85~0.6` | the edges in the picture must fit too, here 0.6 or better. Edges do not care about brightness and colours: scenes that look alike stay apart, and one picture can fit day and night |
 | `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
 | `image*1`, `image*3` | one or three matching checks in a row instead of two |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
+| `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
 | `steps ! image` | the picture after `!` starts the rule over (for example the title screen dialog) |
 | `steps ; image` | second way: the picture after `;` splits on its own, at any step |
 
 Every step must be gone once before it counts, so `black, black, black` counts three separate loading zones. Deaths
 pause all rules until the loading screen after them is over, except rules with a `death` step.
+
+## Entered again
+A trick fails, or an entrance split came too early: you go in again. The **last entry counts** then. The split stays where it is, only
+its time moves to the new entry, until the next split is made. The log says `Split 8: entered again, the last entry counts: 0:49:10.20 instead of
+0:48:29.35`, and the run summary says how often you went in.
+
+- It works for the forest escape and for entering the Deku Tree, Dodongo's Cavern, Shadow Temple, Fire Temple, Forest Temple, Ganon's Castle and
+  Ganondorf's room: the rules with the word `@entrance`. Items and bosses are not touched, there only the result counts.
+- Only splits the autosplitter made itself are moved, not those made by hand, skipped or undone.
+- Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds), a fall into a hole
+  behind the entrance, and everything in the first 10 seconds.
+- If the next split waits for the same place ("Enter Fire", then "Enter Fire 2"), the second entry belongs to that split.
+- You want the first entry to stay: delete ` | @entrance` in the rule, best in your [own rule files](#own-rule-files).
+- Script (`.asl`) and component do the same.
+
+## Own rule files
+With the component, put changed or new rule files into `oot26_own/categories/` (or `oot26_own/splits.txt`) so an update does not replace them, see
+[Own folder](setup.md#own-folder).
+
+## Mistakes in a rule file
+The component writes one line per mistake into the log, with the file, the line number and how to fix it, for example:
+
+```
+categories/any.txt line 12: "0,9" has a decimal comma, write 0.9
+categories/any.txt line 20: no picture or word "blak", did you mean "black"?
+```
+
+The other lines still work. The settings page shows how many mistakes there are.
 
 ## Pictures with a limited area
 Some pictures are only compared in a part of the game picture (for example the "Friedhof" / "Graveyard" area name in

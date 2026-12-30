@@ -37,6 +37,27 @@ namespace OoT26
         /// <summary>Name of the device as Windows shows it.</summary>
         public string Name { get; private set; }
 
+#if OOT26_COMPONENT
+        // For the component: every frame as it comes from the card, in the thread of the card. null = not wanted
+        public Action<IntPtr, int> Tap { set { grabber.Tap = value; } }
+
+        public int Width { get { return width; } }
+        public int Height { get { return height; } }
+        public RawFormat Format { get { return yuy2 ? RawFormat.Yuy2 : nv12 ? RawFormat.Nv12 : bottomUp ? RawFormat.Bgr24BottomUp : RawFormat.Bgr24; } }
+
+        /// <summary>Bytes of a whole frame.</summary>
+        public int Needed { get { return Stride * height * (nv12 ? 3 : 2) / 2; } }
+
+        /// <summary>A part of a frame in full size, null = not possible.</summary>
+        public unsafe Bitmap Piece(IntPtr buffer, int length, Rectangle area)
+        {
+            return ToPicture((byte*)buffer, length, area);
+        }
+
+        /// <summary>The DirectShow name of the device with its path, "" = not known. Never for the log.</summary>
+        public string DevicePath { get; private set; }
+#endif
+
         /// <summary>For the log: size and format of the picture.</summary>
         public string Info
         {
@@ -76,10 +97,16 @@ namespace OoT26
             return names.ToArray();
         }
 
-        // Names of capture cards. Webcams must never be opened on their own, so only known names count
-        private static readonly Regex cardName = new Regex(@"game ?capture|capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|"
-            + @"4k ?60|4k ?pro|4k ?x\b|hd ?60|signal (4k|hd)|^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
-        private static readonly Regex notACard = new Regex(@"webcam|face ?cam|kiyo|brio|\bcamera\b|virtual", RegexOptions.IgnoreCase);
+        // Names of capture cards. Webcams must never be opened on their own, so only known names count: words that only
+        // capture cards have, then Elgato, AVerMedia ("LGP Stream Engine", numbers like GC573), EVGA, Genki, Blackmagic,
+        // Hauppauge, NZXT and makers of HDMI sticks. Makers with webcams of their own stand here only with a model.
+        // tools/component-test/cards.ps1 checks the list
+        private static readonly Regex cardName = new Regex(@"capture|cam ?link|live ?gamer|ripsaw|magewell|hdmi|elgato|"
+            + @"4k ?60|4k ?pro|4k ?[sx]\b|hd ?60|signal (4k|hd)|\blgp|\bgc ?[35]\d\d|live streamer cap\b|evga x[rl]1|shadow ?cast|"
+            + @"deck ?link|intensity (pro|shuttle)|hauppauge|hd ?pvr|colossus|ezcap|mirabox|guermok|acasis|hagibis|\bav\.io\b|"
+            + @"^usb ?3?(\.0)? (hd )?video$", RegexOptions.IgnoreCase);
+        private static readonly Regex notACard = new Regex(@"web ?cam|face ?cam|epoc ?cam|kiyo|brio|\bcamera\b|virtual|"
+            + @"\blogi|screen[ -]?(link|capture)", RegexOptions.IgnoreCase);
 
         /// <summary>The capture cards among these names, the ones OBS uses first. The OBS Virtual Camera is added
         /// last, only on request and not while it is known to be off (it then shows its logo, not the game).</summary>
@@ -221,23 +248,45 @@ namespace OoT26
             }
         }
 
+        private int Stride { get { return yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4; } }
+
         private unsafe Bitmap ToPicture(byte[] raw)
         {
-            int stride = yuy2 ? width * 2 : nv12 ? width : (width * 3 + 3) / 4 * 4;
-            if (raw == null || raw.Length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
-            var picture = new Bitmap(width, height, PixelFormat.Format24bppRgb);
-            BitmapData data = picture.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+            if (raw == null) return null;
+            fixed (byte* from = raw) return ToPicture(from, raw.Length, new Rectangle(0, 0, width, height));
+        }
+
+        private unsafe Bitmap ToPicture(byte* from, int length, Rectangle area)
+        {
+            int stride = Stride;
+            if (length < (nv12 ? stride * height * 3 / 2 : stride * height)) return null;
+            if (area.X < 0 || area.Y < 0 || area.Width < 1 || area.Height < 1 || area.Right > width || area.Bottom > height) return null;
+            int odd = area.X & 1;   // two pixels share their colour: a line is read from an even place on
+            if (odd == 1 || ((area.Width & 1) == 1 && area.Right < width))
+            {
+                var even = new Rectangle(area.X - odd, area.Y, area.Width + odd, area.Height);
+                if ((even.Width & 1) == 1 && even.Right < width) even.Width++;
+                using (Bitmap wide = ToPicture(from, length, even))
+                    return wide.Clone(new Rectangle(odd, 0, area.Width, area.Height), PixelFormat.Format24bppRgb);
+            }
+            var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format24bppRgb);
+            BitmapData data = picture.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
             try
             {
                 Colours colours = height >= 720 ? Colours.Hd : Colours.Sd;
-                fixed (byte* from = raw)
-                    for (int y = 0; y < height; y++)
+                var line = new byte[area.Width * 3];
+                for (int i = 0; i < area.Height; i++)
+                {
+                    int y = area.Y + i;
+                    byte* to = (byte*)data.Scan0 + (long)i * data.Stride, row = from + (long)y * stride + area.X * (yuy2 ? 2 : 1);
+                    if (yuy2) ConvertRow(row, 2, row + 1, 2, 4, to, area.Width, colours);
+                    else if (nv12) ConvertRow(row, 1, from + (long)(height + y / 2) * width + area.X, 1, 2, to, area.Width, colours);   // U and V for 2x2 pixels, below the picture
+                    else
                     {
-                        byte* to = (byte*)data.Scan0 + (long)y * data.Stride, row = from + y * stride;
-                        if (yuy2) ConvertRow(row, 2, row + 1, 2, 4, to, width, colours);
-                        else if (nv12) ConvertRow(row, 1, from + (height + y / 2) * width, 1, 2, to, width, colours);   // U and V for 2x2 pixels, below the picture
-                        else Marshal.Copy(raw, (bottomUp ? height - 1 - y : y) * stride, (IntPtr)to, width * 3);
+                        Marshal.Copy((IntPtr)(from + (long)(bottomUp ? height - 1 - y : y) * stride + area.X * 3), line, 0, line.Length);
+                        Marshal.Copy(line, 0, (IntPtr)to, line.Length);
                     }
+                }
             }
             finally { picture.UnlockBits(data); }
             return picture;
@@ -379,6 +428,15 @@ namespace OoT26
                 if (found == null)
                     throw new InvalidOperationException("no video device with this name. Found: " + string.Join(", ", names.ToArray()));
                 Name = foundName;
+#if OOT26_COMPONENT
+                try
+                {
+                    string path;
+                    found.GetDisplayName(null, null, out path);
+                    DevicePath = path;
+                }
+                catch (Exception) { }   // the connection is then looked up by the name
+#endif
                 virtualCamera = IsVirtualCamera(foundName);
                 if (virtualCamera && VirtualCameraState() == 0)
                     throw new InvalidOperationException("the virtual camera is not started in OBS (Start Virtual Camera)");
@@ -666,6 +724,9 @@ namespace OoT26
             public System.Diagnostics.Stopwatch Clock;
             public volatile int Count;   // for Delivery
             public double LastAt, FirstStamp, LastStamp;
+#if OOT26_COMPONENT
+            public volatile Action<IntPtr, int> Tap;
+#endif
 
             public int SampleCB(double time, IntPtr sample) { return 0; }
 
@@ -675,6 +736,10 @@ namespace OoT26
                 LastStamp = time;
                 if (Count == 0) FirstStamp = time;
                 Count++;
+#if OOT26_COMPONENT
+                Action<IntPtr, int> tap = Tap;
+                if (tap != null) tap(buffer, length);
+#endif
                 if (!Wanted || length <= 0) return 0;
                 if (Frame == null || Frame.Length != length) Frame = new byte[length];
                 Marshal.Copy(buffer, Frame, 0, length);

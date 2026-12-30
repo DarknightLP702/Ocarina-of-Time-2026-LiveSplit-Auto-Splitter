@@ -26,6 +26,10 @@ namespace OoT26
 
         public double Best { get; private set; }   // darkest black screen seen so far
 
+        // Every frame of the card is checked: the moment of a black screen counts, so a capture whose black is about 1
+        // must not depend on luck before its level is measured
+        public bool EveryFrame { get; set; }
+
         // Every check, with the timer running
         public void Watch(ColourValues colours)
         {
@@ -67,7 +71,7 @@ namespace OoT26
         // The fade to black is over
         public bool IsFullBlack(ColourValues colours)
         {
-            return Reaches(colours, 1.0, 1.5);
+            return Reaches(colours, 1.0, 1.5) || (EveryFrame && colours.EvenlyDark && colours.Brightness < 2.0);
         }
 
         private bool Reaches(ColourValues colours, double limit, double aboveLevel)

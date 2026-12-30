@@ -11,10 +11,12 @@ namespace OoT26
     // All methods except WindowUpdated belong to the check thread
     public sealed class Performance
     {
+        private const double SlowMilliseconds = 300;   // normally a few
+
         private readonly ILog log;
         private double total, slowest, longestPause;
         private int checks;
-        private DateTime lastCheck = DateTime.MinValue, nextWarning = DateTime.MinValue;
+        private DateTime lastCheck = DateTime.MinValue, nextWarning = DateTime.MinValue, nextSlow = DateTime.MinValue;
         private DateTime since, next;
         private TimeSpan processor;
 
@@ -67,6 +69,11 @@ namespace OoT26
         {
             total += milliseconds;
             slowest = Math.Max(slowest, milliseconds);
+            if (running && milliseconds >= SlowMilliseconds && now >= nextSlow)
+            {
+                log.Write(string.Format("Slow check: {0:0} ms", milliseconds));
+                nextSlow = now.AddSeconds(10);
+            }
             checks++;
             if (now < next) return;
 
@@ -84,7 +91,7 @@ namespace OoT26
                     log.Write(string.Format("Warning: the LiveSplit window stood still for {0:0.0} s, the timer display lagged", standstill));
             }
             if (running && checks < 300)
-                log.Write("Warning: far fewer checks than normal (about 500 per minute), splits can be missed");
+                log.Write("Warning: far fewer checks than normal (550 to 1100 per minute), splits can be missed");
             total = slowest = longestPause = 0;
             checks = 0;
             processor = used;

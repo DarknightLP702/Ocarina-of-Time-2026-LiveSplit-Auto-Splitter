@@ -3,6 +3,119 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.2.0 – Accuracy Update
+
+State of 2026-12-30. Everything of the three test versions below (more automatic splits, more exact times, the last entry counts, "Report a problem" and more),
+and since rc.3:
+
+- **Iron Boots** are split from a similarity of 0.78 instead of 0.85. In a tester's run with a slightly shifted screen area the item reached 0.82 and was missed; other scenes reach 0.67 at most (23,400 stills).
+- **More capture cards** are found by `device: auto`: every Elgato card, more AVerMedia cards ("LGP Stream Engine", names with a number like GC573),
+  Genki ShadowCast, EVGA XL1, Blackmagic DeckLink and Intensity, Hauppauge, ezcap, MiraBox, Guermok, Acasis, Hagibis and AV.io. Most of these names come from
+  the product, not from a real card. "Logitech Capture" and screen recorders, which are no capture cards, are skipped now. Script and component.
+- **Log after choosing the data folder:** the component starts a new log next to the chosen folder. The old one ended with "Data folder not found" and looked like
+  an error; now it says where the log goes on. Component only.
+
+## v3.2.0-rc.3 – Accuracy Update, third test version
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.1.0. Everything of rc.2, and:
+
+- **Lens of Truth** (100%, Glitchless 100%, Bottom of the Well) no longer splits at the compass of the well. Only the area around the item is compared now.
+- **Hover Boots as adult** are now split in Any%, All Dungeons, Any% Child Shadow and Any% Forest Escape too (the picture was only in the other files).
+- **Boss after boss:** if your split list has two bosses directly one after the other (for example "Shadow Medallion" then "Goron Ruby"), the second one could
+  split 20 seconds after the first, in the medallion scene. It is now only looked for 40 seconds after the first; an undo ends that pause. Script and component.
+- **Elgato 4K S** was not recognised as a capture card: `device: auto` skipped it and used the screen area. Found in a tester's log. Script and component.
+- Five whole runs of other players (100% twice, All Dungeons, Glitchless Any%, Any% long route) were played from the video through the rules. Apart from
+  the three split problems above no split came at a wrong place. Runners do not all split at the same moment: ours comes at its own, for example at the white screen
+  of a boss warp and at Ganondorf's door.
+
+## v3.2.0-rc.2 – Accuracy Update, second test version
+
+State of 2026-12-29, a pre-release for testers. The latest full version is v3.1.0.
+
+First whole run with rc.1 (a tester, Glitchless Any%, OBS Virtual Camera): 38 of 38 splits automatic, 60 pictures per second for all of the 4:52 hours, none
+left out. Checked on the video of the run: no split at a wrong place, only Master Sword came late (see below).
+
+Everything of rc.1, and:
+- **Entrances: the last entry counts.** If a trick fails or an entrance split came too early and you go in again before the next split, the time of the split
+  moves to the new entry. For the forest escape and the entrances of temples, Dodongo's Cavern, the Deku Tree, Ganon's Castle and Ganondorf's room. Items and
+  bosses stay as they are. To switch it off delete `@entrance` in the rule, see `docs/rules.md`.
+- **The script keeps up.** Up to 20 checks a second instead of 10 (a check took 21 ms instead of 30 ms in the test, on a slow PC it stays at 10). Start and
+  splits get the moment something came on the screen, not the moment the script was sure: on average 0.03 s late in the test with the real timer (0.06 s at
+  most), before 0.16 s (0.22 s at most). Both need the setting "Check the pictures in an own thread" (on by default). The last entry counts here too.
+- The component looks up to 20 times a second too when it reads a window or the screen. With a capture card nothing changes (60).
+- **Master Sword** splits at the same moment with every shield. With another shield on Link's back the close-up fitted too badly, and the split came with the
+  next picture, up to 2.7 s later. **Ocarina of Time** has more room, its moment stays the same.
+
+**24 more splits are automatic** (new pictures; camera and text are left out of the comparison):
+- In every route that has them: Guards, Zelda's Lullaby, Fairy Ocarina, Enter Jabu-Jabu, Zora's Domain, Enter Water Temple, Enter Twinrova, Light Arrows, Boss Key in
+  Ganon's Castle, Enter Bottom of the Well.
+- Enter Ice Cavern (the split name needs the word "Enter") and the Boat in the Shadow Temple, at the moment it starts.
+- Enter Gerudo Fortress, Enter Spirit Temple, Enter Tower and Tower (all trials and the fights in the tower done, the view of Ganondorf's door).
+- Any%: also Enter Wasteland and the gate skip (the first view of the desert), and Gerudo Pass.
+- **Trials Skip**: the question "Load / Cancel" and then the black loading screen. It does not matter in which room you come out.
+- 100%: also Sun's Song, Lens of Truth, Ice Arrows, Enter Gerudo Proving Grounds, Epona's Song, Biggoron Sword.
+- Any% Child Shadow: also Volvagia, Morpha and the Silver Gauntlets. Glitchless and 100%: also Enter Shadow Temple.
+- Each one was found at the right moment in the video of at least one other run, and at no wrong place in about 65 hours of video (one picture every 10
+  seconds). A whole Glitchless Any% run (33 of 33 splits from split 8 on) and a whole Any% run (20 of 20 from split 2 on) were played again from the video
+  with these rules. Not played live yet.
+- The old picture for "Ganon 1" could fit a wrong scene, now its edges must fit too.
+- Of 3036 split names in 129 lists from the leaderboard 2738 have a rule now.
+- **"Guards" splits earlier now**: at the first view of the castle courtyard. Before it waited for Zelda's Letter, more than a minute later.
+- **Banc Child Fire** checked on the videos of five whole runs. Four runs (1:22:34, 1:24:41, 1:27:11, 1:29:11): 68 of 68 splits. Fifth run (1:51:50, German):
+  12 of 15 splits with a rule; Exit Market and Enter Fire are fixed below, and that runner splits Bongo Bongo at the boss's death, we split at the warp.
+- **Enter Fire Temple works in every language** (new picture without text, before only English and German) and comes up to 2 s earlier.
+- **Exit Market: the last time you leave counts** in every Any% route. The Banc routes leave the town two times or more; before the first one was taken.
+- More split names: "Haken", "Nova", "Licht", "Fire enter", "Schloß out", "Leave Town", "Ganondorf Castle".
+- New single dungeons: Bottom of the Well and Gerudo Proving Grounds (`splits/dungeons/`). Start the timer by hand.
+
+Component only:
+- **Report a problem** (settings page, "More"): puts logs, `region.txt` and the rule file (also your own one from `oot26_own`) into one ZIP, a picture of the game only if you say yes. Paths and
+  your Windows user name are taken out. Nothing is sent.
+- The log and the settings page say how the capture card is connected (PCIe, or USB port and speed), with a hint when a USB 3 card only runs with USB 2.
+- Own folder `oot26_own` next to `oot26_images` for your own pictures and rules. An update never replaces it, see `docs/setup.md`.
+- The log says when the picture has not changed for 60 seconds (console off, game paused, or the picture hangs).
+- Mistakes in rule files are named in the log, with the line and how to fix them.
+
+## v3.2.0-rc.1 – Accuracy Update, test version
+
+State of 2026-12-28, a pre-release for testers. The latest full version is v3.1.0. Tested on recordings, on the video of a whole Any% run, with a simulated
+capture card and for eight minutes with a real one (Elgato 4K60 Pro MK.2: 60 pictures per second, start and Kokiri Sword right). Not tested yet: a whole
+run and other capture cards.
+
+"(card)" = only the OoT26 Autosplitter component with a capture card. The script, and window or screen capture, still look ten times a second.
+
+**Timing**
+- (card) Every picture of the capture card is looked at, 60 per second instead of 10. A picture that is only seen for 0.13 s was found 10 of 10 times,
+  in 3.1.0 2 of 10.
+- (card) Start, splits and the end count from the first picture that fits, also when it takes a moment to be sure or LiveSplit is busy. In the test with the
+  simulated card the time was off by 2 ms at most, in 3.1.0 by about 0.16 s. Splits that wait for a long black screen (Cucco) came more than 1.5 s late before.
+- (card) The start counts from the moment A is pressed. If the light of the press is not seen, the moment is worked out from what follows.
+- The run ends as speedrun.com wants it, with the second blurred picture. 3.1.0 stopped 0.2 to 0.3 s too early.
+
+**Safer against wrong splits**
+- (card) A picture must be seen for about 0.1 s, a white or black screen for about 0.15 s. A short flash does not count any more.
+- Rules can compare edges too (`image:0.85~0.6`), so scenes that look alike stay apart. Used for Cucco, Goron Tunic, Fairy Bow, Longshot and the Silver
+  Gauntlets as a child. The Hover Boots no longer fit the Longshot.
+- "Trials Skip" has no rule in Any% any more: it could only split at a wrong place.
+
+**New splits**
+- Minuet of Forest, Exit Market, Enter Dodongo's Cavern, Enter Deku Tree (new pictures `MinuetStump.png`, `MarketExitOwn.png`, `EnterDodongoOwn.png`,
+  `EnterDekuOwn.png`). Of 715 split names on the leaderboard 593 have a rule now, 574 before.
+- A run of Dodongo's Cavern starts by itself.
+- Rules can split some time after the picture (`image+0.3`, last step only), see `docs/rules.md`.
+
+**Log**
+- (card) Once a minute: how many pictures per second the card delivers and whether all of them were looked at.
+- (card) After a split: by how much the time was put back. At the end of a run: a picture that was seen too briefly is named, with how long it was seen.
+
+- (component) The log is written in the background, so a check never waits for the disk. A check or a disk that takes long is named in the log. In the test
+  with the real card one check took 1.1 s, most likely for this reason; no picture was lost.
+
+**Still open**
+- Whole runs with real capture cards, also of other makers, and with the OBS Virtual Camera.
+- Leaving the graveyard again within 70 s can count as entering the Shadow Temple.
+- Tricks that need several tries, and the pictures that are missing for the new routes (`docs/missing-pictures.md`).
+
 ## v3.1.0 – Routes and Dungeons Update
 
 Tested on recordings and on the video of a whole Any% run (21 of 21 splits at the right moment, none wrong). The new routes and the single

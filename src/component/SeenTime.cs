@@ -16,7 +16,7 @@ namespace OoT26
         private readonly ILog log;
         private string name;                 // "Split 5", for the log
         private string[] watched;            // null = nothing to watch
-        private IDictionary<string, double> thresholds;
+        private IDictionary<string, double> thresholds, edges;
         private DateTime since, last;
         private int checks;
         private double high, needs;
@@ -27,17 +27,27 @@ namespace OoT26
             this.log = log;
         }
 
+        // Every frame of the card is looked at, not ten pictures a second
+        public bool EveryFrame { get; set; }
+
+        // Without that: milliseconds between two checks
+        public double Interval { get; set; }
+
+        // The pictures that are watched, null = none
+        public string[] Names { get { return watched; } }
+
         public void Clear()
         {
             watched = null;
         }
 
         // The split was just triggered. "since", "checks", "high": what was seen of the picture until now
-        public void Begin(string split, string[] names, IDictionary<string, double> limits, DateTime since, DateTime now, int checks,
-            double high, double needs)
+        public void Begin(string split, string[] names, IDictionary<string, double> limits, IDictionary<string, double> edgeLimits, DateTime since,
+            DateTime now, int checks, double high, double needs)
         {
             name = split;
             thresholds = limits;
+            edges = edgeLimits;
             this.since = since;
             last = now;
             this.checks = checks;
@@ -55,7 +65,9 @@ namespace OoT26
             foreach (string picture in watched)
             {
                 if (!pictures.Contains(picture)) continue;
-                double score = pictures.Score(picture, frame, thresholds[picture]);
+                double also = 0;
+                if (edges != null) edges.TryGetValue(picture, out also);
+                double score = pictures.Score(picture, frame, thresholds[picture], also);
                 if (score < thresholds[picture]) continue;
                 seen = true;
                 if (score <= high) continue;
@@ -70,8 +82,9 @@ namespace OoT26
                 return;
             }
             watched = null;
-            log.Write(string.Format("{0}: the picture was seen for {1} ({2} check{3}), highest {4:0.00}, needs {5:0.00}", name,
-                tooLong ? "10 s or longer" : string.Format("about {0:0.0} s", (last - since).TotalSeconds + 0.1), checks, checks == 1 ? "" : "s", high, needs));
+            log.Write(string.Format("{0}: the picture was seen for {1} ({2} {3}), highest {4:0.00}, needs {5:0.00}", name,
+                tooLong ? "10 s or longer" : string.Format(EveryFrame ? "about {0:0.00} s" : "about {0:0.0} s", (last - since).TotalSeconds + (EveryFrame ? 0.017 : Interval / 1000)), checks,
+                (EveryFrame ? "frame" : "check") + (checks == 1 ? "" : "s"), high, needs));
         }
     }
 }

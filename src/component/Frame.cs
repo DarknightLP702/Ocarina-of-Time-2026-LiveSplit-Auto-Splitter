@@ -16,14 +16,25 @@ namespace OoT26
         public const double MeasuredWidth = 1669.0, MeasuredHeight = 933.0;
 
         private readonly Bitmap shot;
-        private readonly Dictionary<Rectangle, SmallPicture> parts = new Dictionary<Rectangle, SmallPicture>();
+        private readonly Dictionary<Rectangle, SmallPicture> parts;
         private ColourValues colours;
 
         public Frame(Bitmap shot)
         {
             this.shot = shot;
-            Whole = SmallPicture.From(shot);
+            parts = new Dictionary<Rectangle, SmallPicture>();
+            Whole = SmallPicture.FromPart(shot, new Rectangle(Point.Empty, shot.Size));
         }
+
+        // A frame of the capture card, already shrunk. Only the parts in "parts" can be asked for
+        public Frame(SmallPicture whole, Dictionary<Rectangle, SmallPicture> parts)
+        {
+            Whole = whole;
+            this.parts = parts;
+        }
+
+        // Whether the part can be asked for: a rule that has just begun may need one that the frame does not have yet
+        public bool Has(Rectangle measured) { return shot != null || parts.ContainsKey(measured); }
 
         public SmallPicture Whole { get; private set; }
 
@@ -36,11 +47,10 @@ namespace OoT26
         public SmallPicture Part(Rectangle measured)
         {
             SmallPicture small;
-            if (parts.TryGetValue(measured, out small)) return small;
+            if (parts.TryGetValue(measured, out small) || shot == null) return small;
             Rectangle area = Scale(measured, shot.Width, shot.Height);
             if (area.Right <= shot.Width && area.Bottom <= shot.Height)
-                using (Bitmap cut = shot.Clone(area, PixelFormat.Format24bppRgb))
-                    small = SmallPicture.From(cut);
+                small = SmallPicture.FromPart(shot, area);
             parts[measured] = small;
             return small;
         }

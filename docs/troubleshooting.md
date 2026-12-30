@@ -10,15 +10,17 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 3.1.0: script starting` / `component starting` | the script or the component was loaded |
+| `Version 3.2.0: script starting` / `component starting` | the script or the component was loaded |
 | `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version, see [Updating](setup.md#updating) |
 | `The new DLL could not be installed (...)` | LiveSplit is in a folder it may not write to: close it and copy `LiveSplit.OoT26.dll` into `Components` by hand |
 | `Updates are only installed from a drive of this PC` | your `oot26_images` folder is on a network drive: after an update copy the DLL into `Components` by hand |
 | `region.txt could not be created` | the folder is write-protected (for example below `Program Files`). A capture card is found all the same; better move the folder, for example into Documents |
 | `Warning: ... is in the layout too` | two autosplitters are in the layout: remove one of them |
 | `Setup check: OK, game picture 1920x1080, 21 of 21 splits with a rule` | ready. Otherwise the lines below it say what to look at |
+| `The picture has not changed for 60 s` (component) | the console is off or asleep, or the game is paused. If you were playing, the picture hangs: restart the capture program or plug the card in again, and please report it |
 | `Rules: categories/any.txt (Run Category "Any%")` | which rule file is used and why |
-| `Split 3 "Letter": rule "wachter"` | which split got which rule (`no rule, split manually` = by hand) |
+| `Split 8: entered again, the last entry counts` | you went into the same place again before the next split: the split has the time of the last entry, see [Entered again](rules.md#entered-again) |
+| `Split 3 "Letter": rule "letter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
 | `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen. Below about 0.3 s it can be missed in another run: please report it |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
@@ -31,6 +33,11 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 | `Warning: LiveSplit did not update the script for 0.7 s` (script) | LiveSplit was busy drawing the layout; the timer display can still be smooth, the picture checks and splits go on |
 | `Capture device opened: ... (card set to 1920x1080 YUY2 30 fps)` | the card is read directly, in this picture |
 | `Tried before it without success: "name of the card": ...` | another card (or the OBS Virtual Camera) is read, because this one could not be opened. If it works, you can leave it like that |
+| `Capture card: 60.0 pictures per second, all looked at, longest gap 21 ms, ...` (component) | once a minute: how many pictures the card delivers. `except 5 (PC too busy)`: so many were left out. Far below 60 in a 60 fps game: look at the settings of the card or of OBS |
+| `Split 4: time put back by 0.250 s, to the moment it happened on the screen` (component) | recognising it took so long, the split has the right time |
+| `Capture card connection: USB, port type C, 5 Gbit/s (USB 3)` (component) | how the card is connected. A USB 3 card that only runs with USB 2 is slow: try another port or cable |
+| `Slow check: 1121 ms` / `The disk needed 1.1 s to write this log` (component) | the PC was busy. With a capture card the pictures wait, so nothing is missed. Please report it when it comes often |
+| `categories/any.txt line 12: ...` (component) | a mistake in a rule file and how to fix it, see [rules](rules.md#mistakes-in-a-rule-file) |
 | `Capture device not available (...)` | the card could not be read, see [below](#the-capture-card-is-not-used-capture-device-not-available) |
 | `Capture device stopped: 412 pictures in 10.3 s, ... Opened again in 10 s` | the card worked and then sent no more pictures, see [below](#the-capture-card-stops-capture-device-stopped) |
 | `Warning: oot26_capture.dll is older than the script` | only the `.asl` was updated: copy `oot26_capture.dll` from the same ZIP |
@@ -109,6 +116,9 @@ stamps.
    (full / limited).
 
 ## Reporting a problem
-Open an [issue](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues) with
-`log.txt` (or `log_previous.txt`), `_current.png` and the run time of the moment. Everything in an issue is public:
-look at the files first.
+Component: in the settings on the page **More** click **Report a problem**. It puts the log and your settings files into one ZIP in `oot26_logs` and shows it
+to you. It asks before a picture of your game goes in. Paths and your Windows user name are taken out, and nothing is sent by itself.
+
+Open an [issue](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues) with that ZIP (script: `log.txt` or
+`log_previous.txt`, and `_current.png`), your capture card, your Run Category and the run time of the moment. Everything in an issue is public: look at
+the files first.

@@ -20,7 +20,8 @@ namespace OoT26
 
         private readonly Action changed;
         private readonly Func<Status> readStatus;
-        private readonly Func<Bitmap> takePicture;
+        private readonly Func<Bitmap> takePicture, takeFullPicture;
+        private readonly Func<string> dataFolder, logFolder;
         private readonly Look look;
         private readonly ToolTip tips = new ToolTip { AutoPopDelay = 20000 };
         private readonly Timer clock = new Timer { Interval = 400 };
@@ -37,11 +38,22 @@ namespace OoT26
         private string headline = "", details = "";
         private bool filling;            // the switches are being set by the program
 
+        // Put aside by the tests, so that they open no window
+        private Func<DialogResult> askPicture;
+        private Action<string> showFile = file => Process.Start("explorer.exe", "/select,\"" + file + "\"");
+        private Action<string> say;
+
         // "changed" is called after every change by the user, "readStatus" and "takePicture" while the page is visible.
         // The page disposes the pictures. The two folders are the ones in use, for the buttons
         public SettingsPage(Action changed, Func<Status> readStatus, Func<Bitmap> takePicture, Func<string> dataFolder,
-            Func<string> logFolder)
+            Func<string> logFolder, Func<Bitmap> takeFullPicture)
         {
+            this.dataFolder = dataFolder;
+            this.logFolder = logFolder;
+            this.takeFullPicture = takeFullPicture;
+            askPicture = () => MessageBox.Show(this, "Add a picture of your game to the report?\nIt can show private things, for example a chat or a name.",
+                Component.Name, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            say = words => MessageBox.Show(this, words, Component.Name);
             this.changed = changed;
             this.readStatus = readStatus;
             this.takePicture = takePicture;
@@ -80,6 +92,7 @@ namespace OoT26
             Add(more, folder, 26, 415, 310, 24);
             Button(more, 344, 405, 116, 44, "Choose...", Browse);
             Button(more, 6, 459, 172, 44, "Open this folder", () => Open(dataFolder()), "Your pictures, rules and region.txt");
+            Button(more, 298, 459, 172, 44, "Report a problem", MakeReport, "Puts the log and your settings files into one ZIP. Nothing is sent");
             wooden = Switch(more, 266, "All of LiveSplit in this look", "wood for the windows and menus", "Only the look, nothing is saved in your layout");
             woodenTimer = Switch(more, 316, "Timer in this look too", "leave it off if your stream makes the timer transparent", "Wood behind the splits. Your layout is not changed. A layout with an own picture, video or green screen keeps it");
             Show(false);
@@ -317,6 +330,27 @@ namespace OoT26
                 else MessageBox.Show(this, "This is not there yet:\n" + path, Component.Name);
             }
             catch (Exception) { }   // no program for it
+        }
+
+        // The user sends the file: nothing leaves the PC by itself
+        private void MakeReport()
+        {
+            try
+            {
+                string logs = logFolder();
+                if (logs == "" || !Directory.Exists(logs))
+                {
+                    say("There is no log yet. Try again in a moment.");
+                    return;
+                }
+                using (Bitmap picture = takeFullPicture())
+                {
+                    DialogResult answer = picture == null ? DialogResult.No : askPicture();
+                    if (answer == DialogResult.Cancel) return;
+                    showFile(Report.Make(logs, dataFolder(), readStatus().RuleFile, answer == DialogResult.Yes ? picture : null, DateTime.Now));
+                }
+            }
+            catch (Exception e) { say("The report could not be made (" + e.GetType().Name + ")."); }
         }
 
         private void Browse()

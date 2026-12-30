@@ -15,5 +15,6 @@ namespace OoT26
         public bool NoData;                      // the data folder has to be chosen first
         public bool StartByRule;                 // the timer starts at the entrance of the dungeon
         public string Picture = "", Rules = "", Language = "", Split = "";   // "" = not known yet
+        public string RuleFile = "";             // the one in use, for a problem report
     }
 }
