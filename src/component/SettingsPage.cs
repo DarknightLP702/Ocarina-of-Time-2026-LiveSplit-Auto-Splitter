@@ -13,7 +13,7 @@ namespace OoT26
     // The page of the component in the layout settings of LiveSplit. "Overview" is all most people need: what the
     // autosplitter sees, whether everything is fine, and what it may do. The rest is on "More". The page fills
     // the window of LiveSplit and grows with it
-    public sealed class SettingsPage : UserControl, IBackground
+    public sealed partial class SettingsPage : UserControl, IBackground
     {
         private const int PageWidth = 476, PageHeight = 510;   // all places on the page are given for this size
         private const string HelpPage = "https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter#readme";
@@ -32,19 +32,22 @@ namespace OoT26
         private readonly CardButton overviewTab, moreTab, choose, update, older;
         private readonly bool early = Updater.RunningEarly;   // a test version is running
         private string notice = "";      // about a newer version
+        private bool byHand;                          // the two switches for updates are off and grey
         private Updater.Age age = Updater.Age.Unknown;
         private UpdateCheck check = UpdateCheck.Full;
         private readonly TextBox folder = new TextBox();
         private readonly PictureBox game = new PictureBox();
         private Bitmap back;             // everything that does not change, painted once
-        private bool showMore;
+        private bool showMore, showSplits;
         private Status status = new Status();
         private string headline = "", details = "";
         private bool filling;            // the switches are being set by the program
 
         // Put aside by the tests, so that they open no window
         private Func<DialogResult> askPicture;
-        private Action<string> showFile = file => Process.Start("explorer.exe", "/select,\"" + file + "\"");
+        private Action<string> showFile;
+        private readonly LogShare share = new LogShare();
+        private bool askLog = true;   // the setting, its box is in the window of the log
         private Action<string> say;
 
         // "changed" is called after every change by the user, "readStatus" and "takePicture" while the page is visible.
@@ -55,8 +58,9 @@ namespace OoT26
             this.dataFolder = dataFolder;
             this.logFolder = logFolder;
             this.takeFullPicture = takeFullPicture;
-            askPicture = () => MessageBox.Show(this, "Add a picture of your game to the report?\nIt can show private things, for example a chat or a name.",
+            askPicture = () => MessageBox.Show(this, "Add a picture of your game to the log? Only needed if something goes wrong.\nIt can show private things, for example a chat or a name.",
                 Component.Name, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            showFile = file => share.Ready(file, FindForm(), askLog, value => { askLog = value; Changed(); });
             say = words => MessageBox.Show(this, words, Component.Name);
             this.changed = changed;
             this.readStatus = readStatus;
@@ -67,8 +71,8 @@ namespace OoT26
             DoubleBuffered = true;
             Size = new Size(P(PageWidth), P(PageHeight));
 
-            overviewTab = Button(null, 102, 70, 132, 40, "Overview", () => Show(false));
-            moreTab = Button(null, 242, 70, 132, 40, "More", () => Show(true));
+            overviewTab = Button(null, 102, 70, 90, 40, "Overview", () => Show(0));
+            moreTab = Button(null, 284, 70, 90, 40, "More", () => Show(1));
 
             // Left of the tabs, on both pages. Only there when there is something to do
             update = Button(null, 4, 70, 96, 40, "", () => Updater.Press(FindForm()));
@@ -86,11 +90,11 @@ namespace OoT26
             autoReset = Switch(overview, 401, "Reset after a finished run", "10 seconds after the last split", "New best times are kept without asking");
             Button(overview, 6, 459, 168, 44, "Set up the picture", () => Open(Path.Combine(dataFolder(), "region.txt")),
                 "Opens region.txt: only needed if the picture above does not show your game");
-            Button(overview, 182, 459, 138, 44, "Open the log", () => Open(logFolder()), "What was detected and why. Send component-log.txt when you report a problem");
+            Button(overview, 182, 459, 138, 44, "Share my log", MakeReport, "Perfect runs are welcome too, not only problems. Makes one ZIP to paste into Discord, nothing is sent by itself");
             Button(overview, 328, 459, 142, 44, "Help", () => Open(HelpPage), "Opens the instructions in the browser");
 
             wide = Switch(more, 116, "Look harder for the Start button", "if the timer does not start by itself", "For captures that crop, shift or shrink the picture. Leave it off when the timer starts");
-            debug = Switch(more, 166, "Write more into the log", "before a run in which you want to report a problem", "Debug mode: Start button, Game Over and brightness every second");
+            debug = Switch(more, 166, "Write more into the log", "before a run in which something could go wrong", "Debug mode: Start button, Game Over and brightness every second");
             preview = Switch(more, 216, "Save a test picture", "to check in full size what the autosplitter sees", "_current.png in the folder of the log, only for the setup. Turn it off again afterwards");
             folder.BorderStyle = BorderStyle.FixedSingle;
             tips.SetToolTip(folder, "Folder oot26_images with the pictures and rules. Empty: next to the DLL");
@@ -100,7 +104,7 @@ namespace OoT26
             Add(more, folder, 140, 429, 196, 24);
             Button(more, 344, 423, 116, 36, "Choose...", Browse);
             Button(more, 6, 459, 172, 44, "Open this folder", () => Open(dataFolder()), "Your pictures, rules and region.txt");
-            Button(more, 298, 459, 172, 44, "Report a problem", MakeReport, "Puts the log and your settings files into one ZIP. Nothing is sent");
+            Button(more, 298, 459, 172, 44, "Open the log", () => Open(logFolder()), "What was detected and why");
             wooden = Switch(more, 266, "All of LiveSplit in this look", "wood for the windows and menus", "Only the look, nothing is saved in your layout");
             woodenTimer = Switch(more, 316, "Timer in this look too", "leave it off if your stream makes the timer transparent", "Wood behind the splits. Your layout is not changed. A layout with an own picture, video or green screen keeps it");
             updates = Switch(more, 366, "Look for updates", "never during a run", "Asks GitHub at the start, and after a reset at most every 30 minutes. Nothing about you is sent. A test version finds its full version also when this is off", () => Pick(false));
@@ -110,6 +114,7 @@ namespace OoT26
             // Only with a test version, between the two buttons at the bottom of "More"
             older = Button(null, 182, 459, 112, 44, "", () => Updater.PressBack(FindForm()), "The last full version again. It asks first");
             older.Visible = false;
+            MakeSplitsTab();
             Show(false);
 
             // Shown: go on. That the window was closed is not reported, the clock finds out
@@ -187,6 +192,9 @@ namespace OoT26
             folder.Font = look.Small;
             folder.BackColor = Look.Input;
             folder.ForeColor = Look.Cream;
+            which.Font = limit.Font = look.Small;
+            which.BackColor = limit.BackColor = Look.Input;
+            which.ForeColor = limit.ForeColor = Look.Cream;
             foreach (KeyValuePair<Control, Rectangle> place in places)
                 place.Key.Bounds = Area(place.Value.X, place.Value.Y, place.Value.Width, place.Value.Height);
             ResumeLayout();
@@ -201,17 +209,26 @@ namespace OoT26
             Invalidate(true);
         }
 
-        private void Show(bool second)
+        private void Show(bool second) { Show(second ? 1 : 0); }
+
+        // 0 = "Overview", 1 = "More", 2 = "My splits"
+        private void Show(int page)
         {
+            bool second = page == 1, first = page == 0;
             showMore = second;
-            overviewTab.Chosen = !second;
+            showSplits = page == 2;
+            overviewTab.Chosen = first;
             moreTab.Chosen = second;
+            splitsTab.Chosen = showSplits;
+            if (!showSplits) Release();
             SuspendLayout();
-            foreach (Control control in overview) control.Visible = !second && (control != choose || status.NoData);
+            foreach (Control control in overview) control.Visible = first && (control != choose || status.NoData);
+            foreach (Control control in mySplits) control.Visible = showSplits;
             foreach (Control control in more) control.Visible = second;
             older.Visible = second && older.Text != "";
             ResumeLayout();
             NewBack();
+            if (showSplits && tools != null) ShowSplits();
         }
 
         private void PaintBack()
@@ -234,7 +251,7 @@ namespace OoT26
                 if (age == Updater.Age.Newest) look.Draw(g, Part.GemGreen, gem);
                 else if (age == Updater.Age.Unknown) look.Draw(g, Part.GemGrey, gem);
                 else look.Gem(g, age == Updater.Age.Test ? Color.FromArgb(255, 214, 60) : Color.FromArgb(255, 120, 30), gem);
-                string words = notice != "" ? notice : age == Updater.Age.Newest ? "up to date" : age == Updater.Age.Test ? "test version, up to date" : "";
+                string words = notice != "" ? notice : age == Updater.Age.Newest ? "up to date" : age == Updater.Age.Test ? "test version, up to date" : byHand ? "updated by hand" : "";
                 Look.Write(g, "Version " + Component.Version + (words == "" ? "" : "  -  " + words), look.Small, Area(34, 52, 346, 16), Look.Cream, TextFormatFlags.Default);
                 // A quiet echo of the banner ornament, where the green head ends
                 int ornamentY = (int)Math.Round(head), middle = left + P(PageWidth / 2);
@@ -247,7 +264,15 @@ namespace OoT26
                         new Point(middle, ornamentY + P(3)), new Point(middle - P(4), ornamentY) };
                     g.FillPolygon(gold, diamond);
                 }
-                if (!showMore) look.Draw(g, Part.Card, Area(6, 116, PageWidth - 12, 136));
+                if (showSplits)
+                {
+                    look.Plate(g, Part.RowOff, Area(6, 112, PageWidth - 12, 198));
+                    look.Plate(g, Part.RowOff, Area(6, 311, PageWidth - 12, 38));
+                    look.Plate(g, Part.RowOff, Area(6, 404, PageWidth - 12, 54));
+                    Look.Write(g, "Split", look.Bold, Area(20, 321, 44, 20), Look.Cream, TextFormatFlags.Default);
+                    Look.Write(g, "Needs %", look.Bold, Area(334, 321, 66, 20), Look.Cream, TextFormatFlags.Default);
+                }
+                else if (!showMore) look.Draw(g, Part.Card, Area(6, 116, PageWidth - 12, 136));
                 else
                 {
                     look.Plate(g, Part.RowOff, Area(6, 424, PageWidth - 12, 34));
@@ -271,7 +296,8 @@ namespace OoT26
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (showMore) return;
+            if (showSplits) PaintSplits(e.Graphics);
+            if (showMore || showSplits) return;
             look.Draw(e.Graphics, status.Kind == StatusKind.Ready ? Part.GemGreen : status.Kind == StatusKind.Attention ? Part.GemAmber : Part.GemGrey, Area(228, 126, 20, 34));
             Look.Write(e.Graphics, status.Title, look.Large, Area(254, 130, 196, 26), Look.Cream, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             // Only whole lines; a long text gets the smaller letters
@@ -306,12 +332,17 @@ namespace OoT26
                 if (now.Language != "") lines.Add("Game language: " + now.Language);
                 if (now.Picture != "") lines.Add("Picture: " + now.Picture);
                 details = string.Join("\n", lines.ToArray());
-                if (other) choose.Visible = !showMore && now.NoData;
+                if (other) choose.Visible = !showMore && !showSplits && now.NoData;
                 if (before != now.Title + now.Kind + headline + details)
                 {
                     tips.SetToolTip(this, headline + "\n\n" + details);
                     Invalidate(Area(224, 126, PageWidth - 236, 116));
                 }
+            }
+            if (showSplits)
+            {
+                if (tools != null) ShowSplits();
+                return;
             }
             Bitmap picture = takePicture();
             if (picture != null) SetPicture(picture);
@@ -322,6 +353,12 @@ namespace OoT26
         {
             string words = Updater.Notice, button = Updater.ButtonText, back = Updater.BackText;
             Updater.Age now = Updater.State;
+            if (byHand != Updater.ByHand)
+            {
+                byHand = !byHand;
+                Choose(check);
+                NewBack();
+            }
             if (words == notice && button == update.Text && back == older.Text && now == age) return;
             notice = words;
             age = now;
@@ -337,8 +374,9 @@ namespace OoT26
             check = value;
             bool before = filling;
             filling = true;   // the two switches are one setting
-            updates.Checked = value != UpdateCheck.Off;
-            testVersions.Checked = value == UpdateCheck.Test || early && value == UpdateCheck.Full;
+            updates.Checked = !byHand && value != UpdateCheck.Off;
+            testVersions.Checked = !byHand && (value == UpdateCheck.Test || early && value == UpdateCheck.Full);
+            updates.Enabled = testVersions.Enabled = !byHand;   // the saved choice stays
             filling = before;
         }
 
@@ -407,7 +445,7 @@ namespace OoT26
                     showFile(Report.Make(logs, dataFolder(), readStatus().RuleFile, answer == DialogResult.Yes ? picture : null, DateTime.Now));
                 }
             }
-            catch (Exception e) { say("The report could not be made (" + e.GetType().Name + ")."); }
+            catch (Exception e) { say("The log could not be packed (" + e.GetType().Name + ")."); }
         }
 
         private void Browse()
@@ -447,6 +485,7 @@ namespace OoT26
             Choose(options.Updates);
             wooden.Checked = options.Wooden;
             woodenTimer.Checked = options.WoodenTimer;
+            askLog = options.AskLog;
             folder.Text = options.DataFolder;
             filling = false;
         }
@@ -457,7 +496,7 @@ namespace OoT26
             {
                 Start = start.Checked, Split = split.Checked, Reset = reset.Checked, AutoReset = autoReset.Checked,
                 WideStart = wide.Checked, Debug = debug.Checked, Preview = preview.Checked, Updates = check, Wooden = wooden.Checked, WoodenTimer = woodenTimer.Checked,
-                DataFolder = folder.Text.Trim()
+                AskLog = askLog, DataFolder = folder.Text.Trim()
             };
         }
 
@@ -466,8 +505,10 @@ namespace OoT26
             if (disposing)
             {
                 clock.Dispose();
+                share.Hide();
                 tips.Dispose();
                 SetPicture(null);
+                Release();
                 if (back != null) back.Dispose();
             }
             base.Dispose(disposing);

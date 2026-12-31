@@ -2,6 +2,9 @@
 
 Thank you for helping! Problem reports, pictures, routes and code are all welcome.
 
+## Share your log
+Logs of finished runs help a lot, **also when everything was perfect**. How: [Sharing your log](../docs/troubleshooting.md#sharing-your-log).
+
 ## Report a problem
 Open an issue with the **Problem report** template. Please add:
 - `oot26_logs/log.txt` (or `log_previous.txt` if you loaded the script again after the run),

@@ -10,7 +10,7 @@ namespace OoT26
     // a short time, a long black screen even 1.5 s), and the window of LiveSplit can be busy: none of that may be in the time
     public static class TimerMoment
     {
-        private static readonly TimeSpan Longest = TimeSpan.FromSeconds(10);   // more than any rule needs: something is wrong then
+        private static readonly TimeSpan Longest = TimeSpan.FromSeconds(20);   // more than any rule needs (a long loading screen and the view behind it): something is wrong then
 
         // "ago": how long the moment is over. Back: by how much the time was put back
         public static TimeSpan Start(LiveSplitState state, TimerModel model, TimeSpan ago)

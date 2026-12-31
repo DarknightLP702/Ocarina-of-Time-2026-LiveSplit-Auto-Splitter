@@ -16,6 +16,7 @@ namespace OoT26
         public int LimitSeconds;     // "<20": seconds after the step before, 0 = no time limit
         public int QuickHits;        // "*3": matching checks in a row, 0 = two
         public double HoldSeconds;   // ">1.5": seconds it must be seen without a break
+        public bool GivesTime;       // "black^": the split gets the moment this black screen began, the steps after it only make sure
         public double DelaySeconds;  // "+0.3", last step only: the split belongs so long after the first moment it was seen
     }
 
@@ -196,6 +197,7 @@ namespace OoT26
                 string keyText = keys[k].Trim();
                 keys[k] = keyText.StartsWith("@") ? keyText
                     : keyText.StartsWith("-") ? "-" + SplitNames.Norm(keyText.Substring(1))
+                    : keyText.StartsWith("?") ? "?" + SplitNames.Norm(keyText.Substring(1))
                     : SplitNames.Norm(keyText);
             }
             rule.Keys = keys;
@@ -307,6 +309,13 @@ namespace OoT26
             {
                 log.Write(place + ": a delay needs seconds after +, for example name+0.3");
                 bad = true;
+            }
+            // "black^": the time of the split is the beginning of this black screen (the way in), also when the view behind it comes seconds later
+            if (stepText.Contains("^"))
+            {
+                stepText = stepText.Replace("^", "");
+                step.GivesTime = !last && stepText.Split('<')[0].Trim().ToLowerInvariant() == "black";
+                if (!step.GivesTime) log.Write(place + ": ^ only works after the word black, and not in the last step, ignored (write for example black^, picture<10)");
             }
             // "step<20": within 20 seconds after the step before it
             int less = stepText.IndexOf('<');

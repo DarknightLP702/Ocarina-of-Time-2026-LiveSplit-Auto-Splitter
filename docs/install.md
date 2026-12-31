@@ -69,7 +69,7 @@ it splits at every split it knows. Splits without a rule you do by hand.
 - You press **Start** in the game and the timer starts.
 - You open the settings page again after restarting LiveSplit, and it is still **Ready**.
 
-Something is wrong? The settings page says what is missing. **Open the log** shows more. See
+Something is wrong? The settings page says what is missing. **Open the log** on the page **More** shows more. See
 [Troubleshooting](troubleshooting.md). If only the start does not work, try **Look harder for the Start button** on the
 page **More**.
 

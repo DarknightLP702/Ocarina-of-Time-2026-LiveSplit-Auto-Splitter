@@ -30,13 +30,13 @@
 # (2026-12-17, English). Since 2.8.0 they are used in every category.
 kokiri | sword | schwert | -master | -emerald | -biggoron = kokirisword:0.76~0.60 / KokiriSwordOwn:0.78~0.56*1
 # Deku Tree entered: the first view after the loading screen
-enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black^, EnterDekuOwn:0.70~0.42<10
 # Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
 # After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
 forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
 wachter | waechter | guard | letter | brief | -ruto = ZeldasLetter:0.75 / ZeldasLetterOwn:0.75
 # Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
-exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black, MarketExitOwn:0.60~0.42<10
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black^, MarketExitOwn:0.60~0.42<10
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
 # nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long)
 chicken | cucco | huhn | huehn | cms | csm | storage = PotionBottle:0.74~0.50, black>1.5<60
@@ -44,7 +44,7 @@ saria = SariasSong:0.76 / SariasSongOwn:0.76
 # Goron Bracelet picture from AutoSplit-rs (Torje Amundsen); only the full name, not "Goron" alone (Goron Tunic)
 goronbracelet | goronsbracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 # Dodongo's Cavern entered: the first view after the loading screen
-enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black, EnterDodongoOwn:0.70~0.55<10
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black^, EnterDodongoOwn:0.70~0.55<10
 bomb | bombbag | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
 dins | dinsfire | dinsfeuer = DinsFireOwn:0.63~0.45 / DinsFireOwn2:0.76
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within

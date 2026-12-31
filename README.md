@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.3
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.4
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -17,6 +17,7 @@ It takes a few minutes to set up: see the [quick start](#quick-start).
 - **Splits by itself** at items, loading zones, blue warps and the end of Ganon. A death does not count.
 - **Reads your capture card directly** or the OBS Virtual Camera. Nothing else has to be installed.
 - **Finds the right rules** from your Run Category and split names, and the game language by itself.
+- **Make your own splits** on the settings page: hold the picture, drag a frame, save, and see live how well it fits. See [My splits](docs/setup.md#my-splits).
 - **Explains itself**: the settings page shows the live picture, what every switch does and what is missing.
 - **Updates itself** and gives LiveSplit a wood and brass [look](docs/setup.md#the-look) (can be switched off).
 
@@ -76,11 +77,11 @@ your log.
 | `Any% Banc BotW Tunic` (only on 1.0.0) | `any-banc-botw-tunic.lss` | 17 of 17 |
 | `Any% Banc Bracelet` (only on 1.0.0) | `any-banc-bracelet.lss` | 19 of 19 |
 | `Any% Child Shadow` (older, long routes) | `any-child-shadow.lss` | 28 of 28 |
-| `Glitchless 100%` | `glitchless-100.lss` | 45 of 47 |
-| `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 9 of 12 |
+| `Glitchless 100%` | `glitchless-100.lss` | 47 of 47 |
+| `Child Dungeons` (BOoB route) | `child-dungeons-boob.lss` | 11 of 12 |
 | `All Dungeons` | `all-dungeons.lss` | 24 of 24 |
-| `100%` (Din's Fire as adult, the route of the fast runs) | `100.lss` | 43 of 46 |
-| `100%` (older route, Din's Fire as child) | `100-child-dins.lss` | 31 of 34 |
+| `100%` (Din's Fire as adult, the route of the fast runs) | `100.lss` | 46 of 46 |
+| `100%` (older route, Din's Fire as child) | `100-child-dins.lss` | 34 of 34 |
 | One dungeon, for example `Fire Temple` ([how](docs/rules.md#single-dungeons)) | 12 files in `splits/dungeons/` | all, the timer starts by itself in 5 of 12 |
 
 A category can have several routes; the autosplitter picks the one that fits your split names (see
@@ -90,8 +91,8 @@ whole run (for example Any% Fire Temple, Volvagia, Silver Gauntlets) were checke
 Banc Child Fire was checked on the videos of five whole runs (1:22:34 to 1:51:50): in four of them all 17 splits came, in the fifth 12 of 15 (see
 [Version history](VERSION_HISTORY.md)). Nobody has played it with the autosplitter yet.
 
-Splits without a rule are split by hand: the Ocarina of Time at the end of Child Dungeons, and
-Mask of Truth and Epona in 100%. Your own split lists work too: see
+Splits without a rule are split by hand, for example the Ocarina of Time at the end of Child Dungeons, bottles, and
+Epona in 100%. Your own split lists work too: see
 [Split names](docs/rules.md#split-names). Want to help? See the list of [missing pictures](docs/missing-pictures.md).
 
 ## Technical details
@@ -113,7 +114,7 @@ Mask of Truth and Epona in 100%. Your own split lists work too: see
 | Pictures looked at | every one, up to 60 a second (component and script) | up to 20 a second |
 | Shortest moment that is found | 4 frames at 60 fps (0.07 s); white and black screens 0.15 s | about 0.15 s |
 | Time of start, splits and end | the first picture that fits: component 0 to 1 ms off, script 4 to 7 ms late | up to one check (0.05 s) late |
-| Work for one picture (1920x1080) | component about 1 ms in the test (a real card took 4 to 6 ms before this got faster, not measured again yet); script 5 to 7 ms; there are 16.7 ms | script 3 ms, plus 15 to 20 ms for Windows to copy the screen |
+| Work for one picture (1920x1080) | component 2.2 to 2.5 ms with a real card; script 5 to 7 ms; there are 16.7 ms | script 3 ms, plus 15 to 20 ms for Windows to copy the screen |
 
 - **How it was measured:** with a simulated 1920x1080 card at 60 fps, pictures of 4, 5 and 7 frames, all found (component 10 of 10 each, script 5 of 5
   each). 3 frames are not found. The delay of a real card and of the game comes on top; it is the same at the start and at the end.
@@ -136,6 +137,11 @@ Mask of Truth and Epona in 100%. Your own split lists work too: see
 English and German are tested in runs. French, Spanish (Spain and Latin America), Italian, Japanese and Portuguese are
 ready for Any%. The language is recognised by itself; see [Game language](docs/setup.md#game-language) to add your own.
 
+## Share your log
+**You had a finished run? Please send the log, also when everything was perfect.** Most of what we know comes from few captures and runners, and a perfect log
+proves what works with yours. Component: settings page > **Share my log**, then **Ctrl+V** in a Discord message to **DarknightLP702**. After a finished run it asks you too (you can switch
+that off). Nothing is sent by itself, and paths and your Windows user name are taken out. [What is in it](docs/troubleshooting.md#sharing-your-log)
+
 ## Help
 - [Installation](docs/install.md): step by step with pictures.
 - [Setup](docs/setup.md): picture, settings, updating, script version, files.
@@ -147,7 +153,7 @@ ready for Any%. The language is recognised by itself; see [Game language](docs/s
 
 ## Privacy
 - Only what `region.txt` names is read: a capture card (never a webcam), an area of the screen or one window.
-- Nothing about you, your PC or your runs is sent. The component asks GitHub whether there is a new version, at the start of LiveSplit and after a reset
+- Nothing about you, your PC or your runs is sent by itself: **Share my log** only makes a file, you send it. The component asks GitHub whether there is a new version, at the start of LiveSplit and after a reset
   at most every 30 minutes (can be switched off); the script uses no network at all. The log contains no file paths.
 - `_current.png` is only saved while the preview is on and is deleted when you turn it off.
 - Look at files from `oot26_images` before you share them.

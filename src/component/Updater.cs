@@ -49,6 +49,30 @@ namespace OoT26
         internal static string Running = Component.Version;
         internal static Func<DateTime> Now = () => DateTime.UtcNow;
 
+        // A file next to the data folder: this folder is kept up to date by hand (the developer's test folder). Then nothing asks,
+        // offers or tells anything about versions. The file is in no release
+        internal const string ByHandFile = "updates-by-hand.txt";
+        private static string byHandFolder;
+        private static long byHandNext;   // ticks
+        internal static bool ByHand { get; private set; }
+
+        // Looked at again every few seconds: the clock of the window ticks often
+        internal static void LookByHand(string dataFolder)
+        {
+            long now = Now().Ticks;
+            if (dataFolder == byHandFolder && now < byHandNext && now > byHandNext - 2 * TimeSpan.TicksPerMinute) return;
+            byHandFolder = dataFolder;
+            byHandNext = now + 5 * TimeSpan.TicksPerSecond;
+            bool found = false;
+            try
+            {
+                string parent = string.IsNullOrEmpty(dataFolder) ? null : Path.GetDirectoryName(dataFolder.TrimEnd('\\', '/'));
+                found = !string.IsNullOrEmpty(parent) && File.Exists(Path.Combine(parent, ByHandFile));
+            }
+            catch (Exception) { }
+            ByHand = found;
+        }
+
         internal static bool RunningEarly
         {
             get
@@ -68,6 +92,14 @@ namespace OoT26
             log = to;
             // Without the window of LiveSplit there is nobody to tell (and the tests ask no server)
             if (busy || main == null || main.IsDisposed || !main.IsHandleCreated || to == null) return;
+            LookByHand(dataFolder);
+            if (ByHand)
+            {
+                auto = restartWanted = askBack = false;
+                before = "";
+                Hide();
+                return;
+            }
             if (!idle)
             {
                 auto = restartWanted = askBack = false;   // after a run nothing restarts by itself
@@ -182,7 +214,7 @@ namespace OoT26
         {
             List<Release> list = found;
             SemVer running = SemVer.Parse(Running), have = Have();
-            if (list == null || wentBack || running == null) return null;
+            if (ByHand || list == null || wentBack || running == null) return null;
             Release required = Required();
             if (required != null) return required;
             if (on == UpdateCheck.Off) return null;
@@ -198,7 +230,7 @@ namespace OoT26
         {
             List<Release> list = found;
             SemVer running = SemVer.Parse(Running);
-            if (list == null || installed || SelfUpdate.Installed || running == null || !running.Early) return null;
+            if (ByHand || list == null || installed || SelfUpdate.Installed || running == null || !running.Early) return null;
             Release best = null;
             foreach (Release release in list)
             {
@@ -406,7 +438,7 @@ namespace OoT26
             get
             {
                 if (Notice != "") return Age.Old;
-                if (found == null || on == UpdateCheck.Off) return Age.Unknown;
+                if (ByHand || found == null || on == UpdateCheck.Off) return Age.Unknown;
                 return RunningEarly ? Age.Test : Age.Newest;
             }
         }

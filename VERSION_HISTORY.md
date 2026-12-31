@@ -3,6 +3,26 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0-rc.4 – Entrances and your own splits
+
+State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Entrances get the time of the loading screen.** The split of an entrance came with the first view inside, 2 to 8 seconds after the runner pressed. It is still recognised by that view, but now gets the time when the
+  screen went black: at most 0.5 s from the runner in 16 entrances of five runs, two runners who press at that moment (Leave Castle Town, Wasteland, Fire Temple, Twinrova, Ganon's Castle). **Your old times for these splits are some seconds longer.** A slow
+  console with a long loading screen no longer misses them. New mark in rules: `black^`, see [Entrances](docs/rules.md#entrances-the-time-of-the-loading-screen). Script and component.
+- **New tab "My splits" on the settings page (component):** make a split from the picture of your game, with a frame around what counts, and see live how well any split fits. No rule file, no
+  other program, an update does not touch it. See [My splits](docs/setup.md#my-splits).
+- **New splits:** the six trials one by one (`Forest Trial`, `Water Trial` ... in any order; Any% with all its routes, Glitchless, All Dungeons, 100% and Ganondorf's Castle), `Enter Goron City`, and in 100% and Glitchless 100%
+  `Mask of Truth`, `Zora Tunic`, `Dampé Race` and `Double Defense`. Every split of our own 100% files has a rule now. Checked on videos of other runs only, nobody has played with them yet, see
+  [Accuracy](docs/accuracy.md#single-splits-since-330-rc3).
+- **`Sword + Shield` and `Silver Scale + Bug` split** (Child Dungeons, BOoB route), at the shield and at the bug. The pictures come from a tester. Only the end of the run is left to split by hand there.
+- **"Ocarina of Time" splits in Glitchless and 100% without another name.** Until now it had to be called "Ocarina of Time - Zelda". New in rules: a word with `?` in front does not count while the
+  rule file is picked, see [Split rules](docs/rules.md#rule-format).
+- **Share my log (component):** the button is on the first page now (before: **Report a problem** on the page **More**). One click makes the ZIP and copies it, **Ctrl+V** in Discord sends it. After a finished
+  run of 10 minutes or more a small window asks once; it can be switched off there. **Perfect runs are welcome too.** Nothing is sent by itself. **Open the log** has moved to the page **More**.
+- **More names:** `Zelda` (the letter), `Barrier` and `End Trials` (the trials) in every category that has these splits.
+- **Fixed:** "Begin Trials" got the rule for the end of the trials, "Enter Forest Trial" and "Enter Fire Trial" the rules of the temples.
+
 ## v3.3.0-rc.3 – Bosses
 
 State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.

@@ -53,6 +53,9 @@ namespace OoT26
         private double matchHigh;                        // highest value of it
         private DateTime due = DateTime.MinValue;        // "+0.3": the split waits for this moment, MinValue = nothing waits
         private DateTime stepStarted;
+        // "black^": when the black screen that gives the time began and was seen last, MinValue = none. Another one after a break is a new one
+        private DateTime loadingSince, loadingSeen;
+        private const double AnotherLoading = 1, LoadingTooOld = 15;   // seconds
         private bool otherArmed;                         // the same for the second way of the rule
         private int otherHits;
         private DateTime otherSince, otherMissSince = DateTime.MinValue;
@@ -168,6 +171,7 @@ namespace OoT26
             hits = 0;
             missSince = DateTime.MinValue;
             due = DateTime.MinValue;
+            loadingSince = loadingSeen = DateTime.MinValue;
         }
 
         // The Game Over screen came or is over
@@ -192,6 +196,7 @@ namespace OoT26
             CheckLimit(frame, now);
             CheckCancel(frame);
             CheckTurnedAway(frame);
+            FollowLoading(frame, now);
 
             int current = step;
             Reading reading = Read(rule.Steps[current], frame);
@@ -211,7 +216,8 @@ namespace OoT26
                 {
                     fire = true;
                     ByOtherWay = false;
-                    MatchedAt = matchSince.AddSeconds(of.DelaySeconds);
+                    bool fromLoading = of.DelaySeconds <= 0 && loadingSince != DateTime.MinValue && (matchSince - loadingSeen).TotalSeconds <= LoadingTooOld;
+                    MatchedAt = fromLoading ? loadingSince : matchSince.AddSeconds(of.DelaySeconds);
                     FiredText = string.Format("{0} {1:0.00}{2}", reading.Kind == Kind.Blue ? "blue"
                         : reading.Kind == Kind.Brightness ? "brightness" : reading.Needs > 0 ? "similarity" : "value",
                         reading.Value, reading.Needs > 0 ? string.Format(", needs {0:0.00}", reading.Needs) : "");
@@ -229,6 +235,11 @@ namespace OoT26
                 }
                 else
                 {
+                    if (of.GivesTime)
+                    {
+                        loadingSince = matchSince;
+                        loadingSeen = now;
+                    }
                     step = current + 1;
                     stepStarted = now;
                     armed = false;
@@ -334,9 +345,18 @@ namespace OoT26
                     || (before == "warm" && frame.Colours.Warm >= WarmNeeds)
                     || (before == "dark" && black.IsDark(frame.Colours))) stepStarted = now;
             }
+            if (rule.Steps[step - 1].GivesTime && black.IsBlack(frame.Colours)) stepStarted = now;   // a slow console loads longer
             if (now - stepStarted <= TimeSpan.FromSeconds(limit)) return;
             log.Write(string.Format("{0}: step {1} not seen within {2} s, back to step 1", Name, step + 1, limit));
             Restart();
+        }
+
+        // The black screen of "black^" goes on, or another one came: the last one before the view counts
+        private void FollowLoading(Frame frame, DateTime now)
+        {
+            if (loadingSince == DateTime.MinValue || !black.IsBlack(frame.Colours)) return;
+            if ((now - loadingSeen).TotalSeconds > AnotherLoading) loadingSince = now;
+            loadingSeen = now;
         }
 
         // A picture after "!" in the rule (for example the way back to the title screen) starts it over

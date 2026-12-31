@@ -3,7 +3,7 @@
 Start with the settings page of the component: double-click **OoT26 Autosplitter** in **Edit Layout**. It shows the live game
 picture and says what is wrong when the gem is not green.
 
-Then look into the log: click **Open the log** there and open `component-log.txt`. It starts fresh every time the
+Then look into the log: click **Open the log** on the page **More** and open `component-log.txt`. It starts fresh every time the
 autosplitter is loaded; the last log with detection data is kept as `component-log_previous.txt`. The script writes the same
 lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 
@@ -121,9 +121,20 @@ stamps.
 4. `Black level` warnings: black screens stay too bright on your capture. Check the colour range of the capture
    (full / limited).
 
+## Sharing your log
+**Logs of perfect runs are as welcome as problems:** they show what works with other captures, consoles and routes.
+
+Component:
+1. Click **Share my log** on the settings page, or in the small window after a finished run.
+2. The ZIP is made and copied. Press **Ctrl+V** in a Discord message to **DarknightLP702** and send it. That is private, only the two of you see it.
+
+In the ZIP: the log of now and the one before, `region.txt`, the rule file of your category, and a picture of your game only if you say yes. Paths and your Windows
+user name are taken out. Nothing is sent by itself. The ZIP lies in `oot26_logs`, look into it if you like. The window after a run comes once, for runs of 10 minutes or more; switch it off with the box in it.
+
+Script: send `oot26_logs/log.txt`, or `log_previous.txt` if you loaded the script again after the run. Look at it first, the names of your splits and window are in it.
+
 ## Reporting a problem
-Component: in the settings on the page **More** click **Report a problem**. It puts the log and your settings files into one ZIP in `oot26_logs` and shows it
-to you. It asks before a picture of your game goes in. Paths and your Windows user name are taken out, and nothing is sent by itself.
+Component: click **Share my log** as above and say what happened.
 
 Open an [issue](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues) with that ZIP (script: `log.txt` or
 `log_previous.txt`, and `_current.png`), your capture card, your Run Category and the run time of the moment. Everything in an issue is public: look at

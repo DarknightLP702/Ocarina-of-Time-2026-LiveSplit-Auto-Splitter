@@ -95,6 +95,8 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 
 **Words** (left of `=`, separated by `|`):
 - `-iron`: the rule does not fit names with this word (`boots | hover | -iron` fits "Hover Boots", not "Iron Boots").
+- `?ocarinaoftime`: a normal word, but it does not count while the rule file is picked by the split names, because another category has a split with this name
+  too (in Child Dungeons "Ocarina of Time" is the end of the run).
 - `@3`: the rule belongs to the third split of your list, whatever it is called.
 - `@start`: no split, this rule starts the timer. It is followed only while the timer stands at zero (see [Single dungeons](#single-dungeons)).
 - `@entrance`: the last entry counts, see [Entered again](#entered-again).
@@ -122,12 +124,18 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 | `image*1`, `image*3` | one or three matching checks in a row instead of two. With a capture card: two frames, or 0.145 s, instead of 0.045 s |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
 | `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |
+| `black^` | the split gets the time when this black screen began; the steps after it only make sure that it was the right one. For entrances: `black^, view<10 ; view`. While the screen stays black the time limit of the next step waits |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
 | `steps ! image` | the picture after `!` starts the rule over (for example the title screen dialog) |
 | `steps ; image` | second way: the picture after `;` splits on its own, at any step |
 
 Every step must be gone once before it counts, so `black, black, black` counts three separate loading zones. Deaths
 pause all rules until the loading screen after them is over, except rules with a `death` step.
+
+## Entrances: the time of the loading screen
+Runners press at an entrance when the screen goes black, but only the first view inside tells which place it is, and that comes 4 to 7 seconds later. So the split shows up when
+the view is seen, with the time of the beginning of the loading screen. If no loading screen was seen, the view itself counts, as before. Until 3.3.0-rc.3 the time of the view
+counted: your old times for these splits are some seconds longer than the new ones.
 
 ## Entered again
 A trick fails, or an entrance split came too early: you go in again. The **last entry counts** then. The split stays where it is, only

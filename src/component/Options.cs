@@ -16,6 +16,7 @@ namespace OoT26
         public bool Start = true, Split = true, Reset = true;
         public bool AutoReset, WideStart, Debug, Preview;
         public UpdateCheck Updates = UpdateCheck.Full;   // ask GitHub for a newer version when LiveSplit starts
+        public bool AskLog = true;   // after a finished run, whether the log may be shared
         public bool Wooden = true, WoodenTimer;   // the look of LiveSplit, nothing for the log. Timer: off, streams may make its background transparent
 
         public Options Copy()
@@ -34,6 +35,7 @@ namespace OoT26
             Add(settings, "Debug", Debug);
             Add(settings, "Preview", Preview);
             Add(settings, "Updates", Updates);
+            Add(settings, "AskLog", AskLog);
             Add(settings, "Wooden", Wooden);
             Add(settings, "WoodenTimer", WoodenTimer);
         }
@@ -53,6 +55,7 @@ namespace OoT26
             options.Debug = Read(settings, "Debug", options.Debug);
             options.Preview = Read(settings, "Preview", options.Preview);
             options.Updates = ReadUpdates(settings);
+            options.AskLog = Read(settings, "AskLog", options.AskLog);
             options.Wooden = Read(settings, "Wooden", options.Wooden);
             options.WoodenTimer = Read(settings, "WoodenTimer", options.WoodenTimer);
             return options;

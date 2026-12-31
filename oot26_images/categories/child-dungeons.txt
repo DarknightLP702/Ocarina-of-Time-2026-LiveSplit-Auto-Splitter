@@ -6,12 +6,14 @@
 # Gohma, King Dodongo and Barinade split at the white screen when you step into the blue warp after the boss (the
 # same moment AutoSplit-rs by Torje Amundsen uses). The Slingshot and Goron Bracelet pictures come from AutoSplit-rs.
 # The Boomerang, Silver Scale and the "Own" pictures (second pictures next to the AutoSplit-rs ones) come from a Child Dungeons run of the project owner (2026-12-17, English).
-# A combined split ends with its last part: "Sword + Shield" stays manual (no picture of the shield),
-# "Goron Bracelet + Bomb Bag" splits at the Bomb Bag
+# A combined split ends with its last part: "Sword + Shield" splits at the shield, "Goron Bracelet + Bomb Bag" at the Bomb Bag,
+# "Silver Scale + Bug" at the bug
 kokiri | sword | schwert | -master | -emerald | -smaragd | -shield | -schild = kokirisword:0.76~0.60 / KokiriSwordOwn:0.78~0.56*1
+# Deku Shield: Link holds it up, only the shield counts. The picture is from a tester (BOoB route). 0.99, best other scene 0.64
+shield | schild | -mirror | -spiegel | -hyl | -shieldsword | -shieldkokiri | -schildschwert | -schildkokiri = DekuShieldOwn:0.80~0.65
 slingshot | schleuder | -seed | -samen | -long = Slingshot:0.85 / SlingshotOwn:0.85
 # Deku Tree entered: the first view after the loading screen
-enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black^, EnterDekuOwn:0.70~0.42<10
 # Deku Tree: a split named after the dungeon means its end (the blue warp after Gohma)
 gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue:45:50>0.5, white<3
 # The remake route has no forest escape (Deku Tree cutscene skip); the rule stays for split lists of older routes.
@@ -20,29 +22,32 @@ forestescape | waldflucht | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.8
 # Fairy Ocarina: Link looks at it in his hands, the view after Saria's scene is skipped. 0.94 in the run of another player, closest other scene 0.59
 fairyocarina | feenokarina | ocarina | okarina | -time | -zeit | -zelda | -skip = FairyOcarinaOwn:0.85~0.65
 # Guards: the courtyard behind the last guard, the first view after the loading screen. Until 3.2.0-rc.1 this split waited for Zelda's Letter, a minute later
-guards | guard | wachter | waechter | wachen | courtyard | schlosshof | -skip | -out = black, CourtyardOwn:0.80~0.60<10
-letter | brief | -ruto = ZeldasLetter:0.75 / ZeldasLetterOwn:0.75
+guards | guard | wachter | waechter | wachen | courtyard | schlosshof | -skip | -out = black^, CourtyardOwn:0.80~0.60<10
+letter | brief | zelda | -ruto | -ocarina | -okarina = ZeldasLetter:0.75 / ZeldasLetterOwn:0.75
 # Zelda's Lullaby: Impa teaches it, before the notes come. 0.98 in two other runs
 lullaby | wiegenlied | zl | -letter | -brief = LullabyOwn:0.80~0.55
 # Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
-exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black, MarketExitOwn:0.60~0.42<10
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black^, MarketExitOwn:0.60~0.42<10
 saria = SariasSong:0.76 / SariasSongOwn:0.76
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron | -bomb = GoronBracelet:0.85
 # Dodongo's Cavern entered: the first view after the loading screen
-enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black, EnterDodongoOwn:0.70~0.55<10
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black^, EnterDodongoOwn:0.70~0.55<10
 # Not "bomb" alone: it also fits "Bombchus"
 bombbag | bombentasche | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
 # Dodongo's Cavern and Jabu-Jabu: the blue warp after the boss, as for Gohma
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
 kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20:52>0.5, white<3
 # The first view with the name of the place, only on the first visit. 0.98 in another run
-zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = ZoraOwn:0.85~0.70
+zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = black^, ZoraOwn:0.85~0.70<10 ; ZoraOwn:0.85~0.70
 # Jabu-Jabu entered: Link gets up inside. 0.92 in another run, other scenes 0.57
-enterjabu | enterlordjabu | jabuenter | insidejabu | -boomerang = JabuOwn:0.80~0.60
+enterjabu | enterlordjabu | jabuenter | insidejabu | -boomerang = black^, JabuOwn:0.80~0.60<10 ; JabuOwn:0.80~0.60
 barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina = warpblue:65:63>0.5, white<3
-# Boomerang and Silver Scale: the moment the item is held up. The Silver Scale is also in "Silver Scale + Bug" (BOoB): the Bug is not detected, so that split stays manual
+# Boomerang and Silver Scale: the moment the item is held up
 boomerang | bumerang = Boomerang:0.84~0.58
 silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85
+# Bug in a bottle: Link holds the bottle, only the bottle counts. The picture is from a tester (BOoB route). 0.94 there, 0.81 in four runs of
+# another player who gets it somewhere else, best other scene 0.57
+bug | kaefer | -bugsilver | -bugscale = BugOwn:0.70~0.55
 # No picture for the Ocarina of Time (end of the run): its first subtitle is thin text on a moving background, too weak for a picture. Press your split key
 # Chest Minigame Storage ("CMS + PSS" of the BOoB route) is the Cucco strat under another name: the same rule as in any.txt (bottle, then a black screen within 60 seconds). Not tested in this category
 cms | csm | storage | chicken | cucco | huhn | huehn = PotionBottle:0.74~0.50, black>1.5<60

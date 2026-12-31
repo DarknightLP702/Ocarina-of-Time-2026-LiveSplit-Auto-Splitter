@@ -29,7 +29,8 @@ project. Not yet played in a whole run.
 - `WindowCapture.cs`, `DeviceCapture.cs`: picture of a window, of a capture card or of the OBS Virtual Camera
 - `Connection.cs`: how the opened capture card is connected (PCIe link, or USB port type and speed), for one line in the log
   and a point on the settings page when a USB 3 card runs only with USB 2. Only asks Windows, in a thread of its own
-- `Report.cs`: the ZIP of "Report a problem" (logs, `region.txt`, rule file, test picture only when asked for). Paths and
+- `LogShare.cs`: "Share my log": the window after a finished run and the one with the ready ZIP (copied, the user sends it)
+- `Report.cs`: the ZIP of "Share my log" (logs, `region.txt`, rule file, test picture only when asked for). Paths and
   the Windows user name are taken out of the texts, nothing is sent
 - `Checker.cs`: the check thread: follows the timer, captures, checks, asks for timer actions
 - `RunSummary.cs`, `SetupCheck.cs`, `Performance.cs`: run summary, setup check, times and lags for the log

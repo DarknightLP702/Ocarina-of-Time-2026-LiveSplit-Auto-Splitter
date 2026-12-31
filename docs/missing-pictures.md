@@ -1,7 +1,7 @@
 # Missing pictures
 
 These splits have to be done by hand because the autosplitter has no picture for them yet. **You can help:** one good
-picture from your own recording is enough. As of 2026-12-29.
+picture from your own recording is enough. As of 2026-12-31.
 
 "Runs" is how many of the 31 Any% runs on the leaderboard have this split.
 
@@ -29,9 +29,7 @@ A short clip of the moment (5 seconds before to 5 seconds after) is even better,
 
 | Split | Picture to take | Runs |
 |---|---|---|
-| Ocarina of Time (name it "Ocarina of Time - Zelda", then it is automatic) | nothing, the picture exists | 3 |
-| The six trials one by one | the moment the barrier of a trial is gone | 1 |
-| Goron City | first view inside | 2 |
+| Enter Ice Cavern | first view inside | 1 |
 
 ## 100%
 
@@ -39,21 +37,18 @@ A short clip of the moment (5 seconds before to 5 seconds after) is even better,
 
 | Split | Picture to take | Runs |
 |---|---|---|
-| **Hover Boots as adult** (as in Glitchless Any%) | adult Link holds them up | 3 |
-| Mask of Truth, Bunny Hood, mask trade | Link gets the mask | 2 |
-| Zora Tunic | Link holds it up | 2 |
-| Epona | the moment Epona is yours | 3 |
+| **Epona** | the moment Epona is yours | 3 |
+| Bunny Hood, mask trade | Link gets the mask | 2 |
 | Cucco Bottle, Poe Bottle | Link holds the bottle up (say which one) | 2 |
 | Fishing as child, Gold Scale (fishing as adult) | Link holds the heart piece or the scale up | 2 |
-| Frogs, Dampé | Link holds the heart piece up | 3 |
-| Double Defense | Link gets it | 1 |
+| Frogs, Dampé's grave digging (the race works) | Link holds the heart piece up. The heart alone is always the same, so the place around it must be seen well | 3 |
 
 ## Child Dungeons
 
 | Split | Picture to take |
 |---|---|
 | Ocarina of Time (end of the run) | a clip of the ending; the subtitle alone is too weak for a picture |
-| Deku Shield, Hylian Shield | Link holds the shield up |
+| Hylian Shield | Link holds the shield up |
 
 ## Pictures that exist but should be better
 

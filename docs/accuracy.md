@@ -108,6 +108,39 @@ of eight whole runs (four runners) were checked against the rules, as if a boss 
 
 On a darker picture the split comes up to 0.7 s later, because the white fades in.
 
+## Single splits since 3.3.0-rc.3
+These were not part of the seven runs. They were checked on runs of other players: likeness and edges at the right moment, and the best that anything else reached in
+about three hours of the same runs (43,200 pictures) and more than 20,000 other pictures. The limits are in brackets.
+
+| Split | Seen at the right moment | Lowest right value | Highest other value |
+|---|---|---|---|
+| Single trials (Forest, Water, Shadow, Fire, Light, Spirit) | 12, two runs | 0.90, edges 0.96 (0.80, 0.75) | 0.76, edges 0.60 |
+| Double Defense | 2, two runs | 0.96, edges 0.97 (0.78, 0.75) | 0.59, edges 0.64 |
+| Mask of Truth | 2, two runs | 0.93, edges 0.86 (0.84, 0.70) | 0.74, edges 0.52 |
+| Zora Tunic | 3, three runs | 0.81, edges 0.77 (0.78, 0.70) | 0.76, edges 0.63 |
+| Dampé's race | 1 | 0.96, edges 0.88 (0.88, 0.72) | 0.86, edges 0.61 |
+| Enter Goron City | 1 | 0.97, edges 0.92 (0.80, 0.60) | 0.62, edges 0.46 |
+| Deku Shield (`Sword + Shield`) | 1 | 0.99, edges 0.98 (0.80, 0.65) | 0.64, edges 0.53 |
+| Bug in a bottle (`Silver Scale + Bug`) | 5, two players | 0.81, edges 0.77 (0.70, 0.55) | 0.57, edges 0.36 |
+| Ocarina of Time (Glitchless, 100%) | 2, two runs | 0.98, edges 0.89 (0.82) | 0.70, edges 0.11 |
+
+Likeness and edges must both fit. In our library of 800 other moments the likeness alone gets closer (Double Defense 0.80, Mask of Truth 0.79, Zora Tunic 0.77 when Link holds
+the Fairy Bow up), but the edges stay at 0.34 there. Zora Tunic has the smallest reserve. All except the Ocarina of Time were also split by the real detection, on pieces of these videos.
+
+## Entrances
+Difference between the split and the runner's own press, in seconds. Pieces of five runs of two other players (streams at 720p, 60 pictures a second), measured with the real detection. The runners press by hand, so a few tenths are normal.
+
+| Split | Number | Until 3.3.0-rc.3 | Now |
+|---|---|---|---|
+| Leave Castle Town | 4 | +3.9 to +5.0 | -0.3 to -0.1 |
+| Enter Fire Temple 2 | 4 | +6.5 to +8.1 | -0.3 to +0.4 |
+| Enter Wasteland | 1 | +2.2 | -0.3 |
+| Enter Twinrova | 3 | +3.0 to +3.4 | -0.1 to +0.3 |
+| Enter Ganon's Castle | 4 | +4.1 to +5.0 | -0.4 to +0.4 |
+
+Not in the table, because the third runner does not press when the screen goes black: Enter Forest Temple (pressed 5.3 s before it) and one Enter Ganon's Castle (pressed 4.0 s after it, with the view inside).
+In both the split has the time when the screen went black. The other entrances use the same rule but were not measured against a runner.
+
 ## What this does not show
 - These are videos, not live runs. A capture card at home can have other colours, another picture area or a weaker signal.
 - Splits with one run are less certain than those with seven. Some reference pictures come from one of the measured runs, so its own value is flattering; the lowest value of

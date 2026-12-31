@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.3.0-rc.3 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.3.0-rc.4 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.3.0-rc.3";   // used for the log and the backup folder
+    string version = "3.3.0-rc.4";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -1100,6 +1100,7 @@ startup
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
     var ruleQuick = new System.Collections.Generic.List<int[]>();   // matching checks in a row a step needs, 0 = two
     var ruleHolds = new System.Collections.Generic.List<double[]>(); // seconds a step must be seen without a break
+    var ruleTimes = new System.Collections.Generic.List<bool[]>();    // "black^": this black screen gives the time of the split
     var ruleDelays = new System.Collections.Generic.List<double[]>(); // seconds from the first moment a picture is seen to the split
     var ruleElse = new System.Collections.Generic.List<string[]>();   // pictures after ";": they split on their own
     var ruleElseHits = new System.Collections.Generic.List<int>();
@@ -1138,6 +1139,7 @@ startup
         var fileQuick = new System.Collections.Generic.List<int[]>();
         var fileHolds = new System.Collections.Generic.List<double[]>();
         var fileDelays = new System.Collections.Generic.List<double[]>();
+        var fileTimes = new System.Collections.Generic.List<bool[]>();
         var fileElse = new System.Collections.Generic.List<string[]>();
         var fileElseHits = new System.Collections.Generic.List<int>();
         var fileThreshold = new System.Collections.Generic.Dictionary<string, double>();
@@ -1180,7 +1182,8 @@ startup
             for (int k = 0; k < keys.Length; k++)
             {
                 string keyText = keys[k].Trim();
-                keys[k] = keyText.StartsWith("@") ? keyText : keyText.StartsWith("-") ? "-" + norm(keyText.Substring(1)) : norm(keyText);
+                keys[k] = keyText.StartsWith("@") ? keyText : keyText.StartsWith("-") ? "-" + norm(keyText.Substring(1))
+                    : keyText.StartsWith("?") ? "?" + norm(keyText.Substring(1)) : norm(keyText);
             }
             // "steps ; image": a second way for the same split. The picture after ";" splits on its own at any step
             string right = rule.Substring(eq + 1);
@@ -1248,6 +1251,7 @@ startup
             int[] quick = new int[stepTexts.Length];
             double[] holds = new double[stepTexts.Length];
             double[] delays = new double[stepTexts.Length];
+            bool[] times = new bool[stepTexts.Length];
             for (int n = 0; n < stepTexts.Length; n++)
             {
                 // "step<20": the step must happen within 20 seconds after the step before it
@@ -1277,6 +1281,13 @@ startup
                 {
                     delays[n] = double.Parse(delayMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
                     stepText = stepText.Remove(delayMatch.Index, delayMatch.Length);
+                }
+                // "black^": the time of the split is the beginning of this black screen (the way in), also when the view behind it comes seconds later
+                if (stepText.Contains("^"))
+                {
+                    stepText = stepText.Replace("^", "");
+                    times[n] = n + 1 < stepTexts.Length && stepText.Split('<')[0].Trim().ToLowerInvariant() == "black";
+                    if (!times[n]) log(shortName + " line " + lineNumber + ": ^ only works after the word black, and not in the last step, ignored");
                 }
                 int less = stepText.IndexOf('<');
                 if (less >= 0)
@@ -1338,6 +1349,7 @@ startup
             fileQuick.Add(quick);
             fileHolds.Add(holds);
             fileDelays.Add(delays);
+            fileTimes.Add(times);
             fileElse.Add(otherWay.ToArray());
             fileElseHits.Add(otherHits);
         }
@@ -1345,7 +1357,7 @@ startup
             if (!ruleImages.Contains(image)) ruleImages.Add(image);
         setNames.Add(shortName);
         sets.Add(new object[] { fileKeys, fileSteps, fileLimits, fileCancels, fileQuick, fileHolds, fileThreshold,
-            fileElse, fileElseHits, fileEdges, fileDelays });
+            fileElse, fileElseHits, fileEdges, fileDelays, fileTimes });
     }
 
     // Pictures with text come from the language folders: the button, the letterings and every area name (*Banner, *BannerBig)
@@ -1481,7 +1493,8 @@ startup
     // so a name that fits two rules ("Escape": forest escape early, tower collapse late) gets the one that fits
     // its place. Splits in another order than the file still get a rule that is left over, if their name fits
     // no rule that is already used.
-    Func<System.Collections.Generic.List<string>, int[]> mapRules = names =>
+    // Words with "?" are left out while the rule file is chosen (choosing = true): other categories use the name too
+    Func<System.Collections.Generic.List<string>, bool, int[]> mapRules = (names, choosing) =>
     {
         int splitCount = names.Count, ruleCount = ruleKeys.Count;
         int[] map = new int[splitCount];
@@ -1526,7 +1539,9 @@ startup
                         if (key.Length > 1 && letters.Contains(key.Substring(1))) excluded = true;
                         continue;
                     }
-                    best = Math.Max(best, fitScore(key, letters, starts));
+                    bool shared = key.StartsWith("?");
+                    if (key == "?" || (shared && choosing)) continue;
+                    best = Math.Max(best, fitScore(shared ? key.Substring(1) : key, letters, starts));
                 }
                 fit[q3, r3] = excluded ? 0 : best;
             }
@@ -1579,7 +1594,7 @@ startup
     // The checks read the lists above: fill them with the rules of one file (-1 = none)
     Action<int> useRules = chosenSet =>
     {
-        ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear(); ruleDelays.Clear();
+        ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear(); ruleDelays.Clear(); ruleTimes.Clear();
         ruleElse.Clear(); ruleElseHits.Clear();
         refThreshold.Clear(); refEdges.Clear();
         if (chosenSet >= 0)
@@ -1594,6 +1609,7 @@ startup
             ruleElseHits.AddRange((System.Collections.Generic.List<int>)set[8]);
             ruleHolds.AddRange((System.Collections.Generic.List<double[]>)set[5]);
             ruleDelays.AddRange((System.Collections.Generic.List<double[]>)set[10]);
+            ruleTimes.AddRange((System.Collections.Generic.List<bool[]>)set[11]);
             foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[6])
                 refThreshold[pair.Key] = pair.Value;
             foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[9])
@@ -1661,7 +1677,7 @@ startup
                 if (i == general) continue;
                 useRules(i);
                 setSizes[i] = Math.Max(1, ruleKeys.Count);
-                foreach (int rule in mapRules(names)) if (rule >= 0) fitCounts[i]++;
+                foreach (int rule in mapRules(names, true)) if (rule >= 0) fitCounts[i]++;
             }
         };
         // a is better than b: more names fit, then a higher share of its own rules, then the standard route
@@ -1743,7 +1759,7 @@ startup
         if (chosen < 0) log("No rule file fits: no automatic splits");
         else log("Rules: " + setNames[chosen] + " (" + how + ")"
             + (chosen != general && general >= 0 ? ", splits.txt is not used" : ""));
-        return mapRules(names);
+        return mapRules(names, false);
     };
 
     // Button and lettering areas were measured in a 1669x933 picture: scale them to the captured size
@@ -1954,6 +1970,7 @@ startup
     vars.RuleQuick = ruleQuick;
     vars.RuleHolds = ruleHolds;
     vars.RuleDelays = ruleDelays;
+    vars.RuleTimes = ruleTimes;
     vars.RuleElse = ruleElse;
     vars.RuleElseHits = ruleElseHits;
     vars.elseIndex = -1;    // split the two values below belong to
@@ -1982,6 +1999,8 @@ startup
     // The held-up bottle with the letter (Ruto's Letter): only the bottle and Link, without the subtitle text
     refAreas["rutoletterown"] = new System.Drawing.Rectangle(600, 100, 470, 520);
     vars.RefAreas = refAreas;
+    vars.loadingSince = DateTime.MinValue;    // "black^" of the rule: when that black screen began, MinValue = none
+    vars.loadingSeen = DateTime.MinValue;     // and when it was seen last
     vars.stepStarted = DateTime.MinValue;     // when the current step of a rule began
     vars.RefThreshold = refThreshold;
     vars.RefEdges = refEdges;                 // picture -> so well its edges must fit too, only pictures with ~ in the rule
@@ -2354,7 +2373,7 @@ update
         Func<string, DateTime, TimeSpan> timeSince = (what, moment) =>
         {
             TimeSpan ago = moment == DateTime.MinValue ? TimeSpan.Zero : DateTime.UtcNow - moment;
-            if (ago <= TimeSpan.Zero || ago > TimeSpan.FromSeconds(10)) return TimeSpan.Zero;
+            if (ago <= TimeSpan.Zero || ago > TimeSpan.FromSeconds(20)) return TimeSpan.Zero;
             if (ago.TotalMilliseconds >= 10) vars.Log(string.Format("{0}: time put back by {1:0.000} s, to the moment it happened on the screen", what, ago.TotalSeconds));
             return ago;
         };
@@ -2405,7 +2424,7 @@ update
             object now = livesplit.CurrentTime.RealTime, formerEntry = segment.SplitTime.RealTime;
             TimeSpan ago = DateTime.UtcNow - moment;
             if (ago < TimeSpan.Zero) ago = TimeSpan.Zero;
-            if (now == null || formerEntry == null || ago > TimeSpan.FromSeconds(10) || (TimeSpan)now - ago <= (TimeSpan)formerEntry) return false;
+            if (now == null || formerEntry == null || ago > TimeSpan.FromSeconds(20) || (TimeSpan)now - ago <= (TimeSpan)formerEntry) return false;
             object gameEntry = segment.SplitTime.GameTime, gameNow = livesplit.CurrentTime.GameTime;
             if (gameEntry != null && gameNow != null) gameEntry = (TimeSpan)gameNow - ago;
             segment.SplitTime = new LiveSplit.Model.Time((TimeSpan?)((TimeSpan)now - ago), (TimeSpan?)gameEntry);
@@ -3575,6 +3594,8 @@ update
                                 return (red - blue) / (live.Length / 4);
                             };
 
+                            // The same as the word "black" below
+                            bool isLoading = level < 6.0 || (evenlyDark && (int)vars.blackCount >= 1 && (double)vars.blackBest >= 1.0 && level < (double)vars.blackBest + 6.0);
                             // Time limit of this step: it counts from the last moment the picture of the step before was seen
                             int limit = ((System.Collections.Generic.List<int[]>)vars.RuleLimits)[ruleIndex][step];
                             if (limit > 0)
@@ -3586,6 +3607,8 @@ update
                                     if (before == "warm" && warmValue() >= 25.0) vars.stepStarted = DateTime.UtcNow;
                                     if (before == "dark" && isDark()) vars.stepStarted = DateTime.UtcNow;
                                 }
+                                // "black^": a slow console loads longer
+                                if (((System.Collections.Generic.List<bool[]>)vars.RuleTimes)[ruleIndex][step - 1] && isLoading) vars.stepStarted = DateTime.UtcNow;
                                 if (DateTime.UtcNow - (DateTime)vars.stepStarted > TimeSpan.FromSeconds(limit))
                                 {
                                     say(string.Format("{0}: step {1} not seen within {2} s, back to step 1", ruleName, step + 1, limit));
@@ -3639,6 +3662,13 @@ update
                             }
 
                             bool everyPicture = vars.everyPicture;
+                            // "black^": the black screen that gives the time goes on, or another one came after a break. The last one before the view counts
+                            if (step == 0) vars.loadingSince = DateTime.MinValue;
+                            else if ((DateTime)vars.loadingSince != DateTime.MinValue && isLoading)
+                            {
+                                if ((seenAt - (DateTime)vars.loadingSeen).TotalSeconds > 1) vars.loadingSince = seenAt;
+                                vars.loadingSeen = seenAt;
+                            }
                             bool matched = false;
                             bool isBrightness = false;
                             bool isBlue = false;
@@ -3793,7 +3823,9 @@ update
                                 if (step + 1 >= rule.Length)
                                 {
                                     double delay = ((System.Collections.Generic.List<double[]>)vars.RuleDelays)[ruleIndex][step];
-                                    DateTime splitAt = ((DateTime)vars.matchSince).AddSeconds(delay);
+                                    bool fromLoading = delay <= 0 && (DateTime)vars.loadingSince != DateTime.MinValue
+                                        && ((DateTime)vars.matchSince - (DateTime)vars.loadingSeen).TotalSeconds <= 15;
+                                    DateTime splitAt = fromLoading ? (DateTime)vars.loadingSince : ((DateTime)vars.matchSince).AddSeconds(delay);
                                     follows = delay > 0 && DateTime.UtcNow < splitAt.AddMilliseconds(everyPicture ? 0 : -(double)vars.checkEvery);
                                     fire = !follows;
                                     if (follows) vars.due = splitAt;
@@ -3804,6 +3836,11 @@ update
                                 }
                                 else
                                 {
+                                    if (((System.Collections.Generic.List<bool[]>)vars.RuleTimes)[ruleIndex][step])
+                                    {
+                                        vars.loadingSince = vars.matchSince;
+                                        vars.loadingSeen = seenAt;
+                                    }
                                     vars.step = step + 1;
                                     vars.stepStarted = DateTime.UtcNow;
                                     vars.armed = false;
@@ -3905,9 +3942,9 @@ update
                                     vars.againLoadingSeen = seenAt;
                                 }
                                 // The rule goes on with its own values: change them with those of the current split, and back afterwards
-                                string[] own = { "step", "due", "armed", "hits", "missSince", "matchSince", "matchHigh", "stepStarted", "elseIndex", "elseArmed", "elseHits", "elseMissSince", "elseSince",
+                                string[] own = { "step", "due", "armed", "hits", "missSince", "matchSince", "matchHigh", "stepStarted", "loadingSince", "loadingSeen", "elseIndex", "elseArmed", "elseHits", "elseMissSince", "elseSince",
                                     "elseHigh", "rangeText", "low", "high", "needs", "mostHits", "neededHits", "firedText" };
-                                object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, DateTime.MinValue, 0.0, DateTime.MinValue, -1, false, 0, DateTime.MinValue, DateTime.MinValue,
+                                object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, DateTime.MinValue, 0.0, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, -1, false, 0, DateTime.MinValue, DateTime.MinValue,
                                     0.0, "", 0.0, 0.0, 0.0, 0, 0, "" };
                                 var all = (System.Collections.Generic.IDictionary<string, object>)vars;
                                 object[] swapped = new object[own.Length];

@@ -52,6 +52,9 @@ namespace OoT26
         private RunInfo run;
         private Choice choice;
         private List<RuleSet> sets;
+        private RuleSet mine;                    // made by the user in the tab "My splits", null = none
+        private readonly Likenesses likenesses = new Likenesses();
+        private volatile bool readAgain;
         private PictureStore pictures;
         private Detection detection;
         private Capture capture;
@@ -104,6 +107,15 @@ namespace OoT26
             return Interlocked.Exchange(ref full, null);
         }
 
+        // For the tab "My splits": the last pictures of the game, the newest at the end. Kept as long as somebody asks. The caller disposes them
+        public Bitmap[] TakeLastPictures() { return likenesses.TakePictures(); }
+
+        // How well this split fits right now, null = not known yet
+        public Likeness Test(string name) { return likenesses.Ask(name); }
+
+        // Rules and pictures were changed: they are read again as soon as the timer stands at zero
+        public void ReadAgain() { readAgain = true; }
+
         public Performance Performance { get { return performance; } }
 
         // Gives the capture device back too. A check that hangs in a device does not hang LiveSplit
@@ -149,6 +161,7 @@ namespace OoT26
                 live.Detach();
                 if (capture != null) capture.Dispose();
                 if (canvas != null) canvas.Dispose();
+                likenesses.Dispose();
                 Bitmap left = Interlocked.Exchange(ref small, null);
                 if (left != null) left.Dispose();
                 KeepFull(null);
@@ -182,14 +195,21 @@ namespace OoT26
         private void Load()
         {
             Backup.Make(folder, Component.Version, log);   // before region.txt is made, if it is missing
+            summary = new RunSummary(log);
+            setup = new SetupCheck(log);
+            LoadRules();
+            capture = new Capture(folder, log);
+            captureProblem = capture.Problem ?? "";
+        }
+
+        private void LoadRules()
+        {
             sets = new List<RuleSet>();   // stays empty if the folder cannot be read
             try { sets = RuleSet.LoadFolder(folder, log); }
             catch (Exception e) { log.Write("Rules could not be read: " + e.GetType().Name); }
-            summary = new RunSummary(log);
-            setup = new SetupCheck(log);
+            mine = OwnSplits.Load(folder, log);
+            setup.RuleProblems = mine == null ? 0 : mine.Problems;
             foreach (RuleSet set in sets) setup.RuleProblems += set.Problems;
-            capture = new Capture(folder, log);
-            captureProblem = capture.Problem ?? "";
         }
 
         private void LoadPictures()
@@ -202,6 +222,7 @@ namespace OoT26
                 foreach (string name in set.Thresholds.Keys)
                     if (!names.Contains(name)) names.Add(name);
             }
+            if (mine != null) names.AddRange(mine.Thresholds.Keys);
             pictures = new PictureStore(folder, names, log);
             log.Write("Loaded " + string.Join(", ", loaded.ToArray()) + " and " + pictures.Count + " images");
             LogOwnFolder();
@@ -233,6 +254,14 @@ namespace OoT26
                 log.Write(options.ToString());
                 if (!options.Preview) DeletePreview();
             }
+            if (readAgain && state.CurrentPhase == TimerPhase.NotRunning)
+            {
+                readAgain = false;
+                log.Write("My splits were changed: rules and pictures are read again");
+                LoadRules();
+                detection = null;
+                run = null;
+            }
             if (detection == null) LoadPictures();   // tried again when it failed
             detection.Button.WideSearch = options.WideStart;
             detection.Button.Debug = options.Debug;
@@ -243,7 +272,7 @@ namespace OoT26
             if (ReferenceEquals(loaded, run)) return;
             run = loaded;   // also after an error: try again only when the splits change
             choice = null;
-            choice = RuleChooser.Choose(sets, run.Category, run.Names, run.Route, log);
+            choice = OwnSplits.Apply(RuleChooser.Choose(sets, run.Category, run.Names, run.Route, log), mine, run.Names, log);
             for (int i = 0; i < run.Names.Length; i++)
                 log.Write(string.Format("Split {0} \"{1}\": {2}", i + 1, run.Names[i],
                     HasRule(i) ? "rule \"" + choice.Rules[i].Keys[0] + "\"" : "no rule, split manually"));
@@ -349,6 +378,8 @@ namespace OoT26
                 detection.Runner.Interval = interval;
                 TimerActions actions = detection.Check(shot, now, running, phase != TimerPhase.NotRunning, Time);
                 Do(actions, expected);
+                likenesses.Look(detection.Frame, choice, run.Names, pictures, now);
+                if (report) likenesses.Keep(shot);
                 if (report) setup.Picture(detection.Frame, shot.Size, running, now);
                 if (report) NoteStatus(true, running);
                 bool shown = Environment.TickCount - pictureWanted < 3000;
@@ -398,6 +429,7 @@ namespace OoT26
                     bool slow = frame.Slow && deathAreas.TrueForAll(frame.Frame.Has);
                     TimerActions actions = detection.Check(frame.Frame, Paint(frame), frame.Time, running, active, slow, Time);
                     Do(actions, split);
+                    likenesses.Look(frame.Frame, choice, run.Names, pictures, frame.Time);
                 }
             }
             lastError = "";
@@ -419,6 +451,7 @@ namespace OoT26
             if (detection.Runner.Watched.Names != null)
                 foreach (string name in detection.Runner.Watched.Names) yield return name;
             foreach (string name in detection.Reentry.Names) yield return name;
+            foreach (string name in likenesses.Names(choice, run.Names)) yield return name;
         }
 
         // Tells the card thread which areas and which part around the Start button the next checks look at
@@ -464,7 +497,7 @@ namespace OoT26
         {
             nextReport = now.AddSeconds(1);
             // During a run nobody needs it, only a changed region.txt is noticed with it: less often
-            if (running && now < nextLook && !options.Preview && Environment.TickCount - pictureWanted >= 3000) return true;
+            if (running && now < nextLook && !options.Preview && Environment.TickCount - pictureWanted >= 3000 && !likenesses.Wanted) return true;
             nextLook = now.AddSeconds(5);
             setup.Configure(run.Names.Length, CountRules(), pictures.MissingCount, options.Start, options.Split);
             using (Bitmap shot = capture.Grab())
@@ -479,6 +512,7 @@ namespace OoT26
                 bool shown = Environment.TickCount - pictureWanted < 3000;
                 if (shown) MakeSmall(shot);
                 KeepFull(shown ? (Bitmap)shot.Clone() : null);
+                likenesses.Keep(shot);
                 if (options.Preview) SavePreview(shot);
             }
             return true;
@@ -504,6 +538,10 @@ namespace OoT26
             if (choice != null && choice.Set != null)
                 next.Rules = "Knows " + CountRules() + " of " + run.Names.Length + " splits (" + Path.GetFileName(choice.Set.Name) + ")";
             if (choice != null && choice.Set != null) next.RuleFile = choice.Set.Name;
+            next.Splits = run.Names;
+            next.Kinds = new SplitKind[run.Names.Length];
+            for (int i = 0; i < next.Kinds.Length; i++)
+                next.Kinds[i] = !HasRule(i) ? SplitKind.ByHand : OwnSplits.RuleOf(mine, run.Names[i]) != null ? SplitKind.Own : SplitKind.Shipped;
             next.StartByRule = choice != null && choice.Set != null && choice.Set.StartRule != null;
             if (running && split >= 0 && split < run.Names.Length)
                 next.Split = run.Names[split] + (HasRule(split) ? "" : " (by hand, no rule)");

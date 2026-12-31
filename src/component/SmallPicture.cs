@@ -141,6 +141,19 @@ namespace OoT26
 
         private const double PlainEdges = 4000000.0;   // 2 steps of brightness, in the thousandths of Edges
 
+        // Whether this pixel counts, and whether nearly all do: pictures of only an item are transparent around it
+        public bool IsSolid(int pixel) { return data[pixel * 4 + 3] >= 200; }
+
+        public bool IsWhole
+        {
+            get
+            {
+                int solid = 0;
+                for (int i = 0; i < Pixels; i++) if (IsSolid(i)) solid++;
+                return solid >= Pixels * 9 / 10;
+            }
+        }
+
         // No transparent pixel here and around it
         private bool Clear(int pixel)
         {

@@ -128,6 +128,7 @@ namespace OoT26
         public static bool IsTextPicture(string name)
         {
             string lower = name.ToLowerInvariant();
+            if (lower.StartsWith("my_")) return false;   // made by the user, see OwnSplits
             return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner")
                 || lower.EndsWith("bannerbig");
         }

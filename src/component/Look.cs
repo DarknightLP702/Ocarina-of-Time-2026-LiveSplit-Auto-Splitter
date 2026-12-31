@@ -268,9 +268,10 @@ namespace OoT26
             if (over || Focused && ShowFocusCues) look.Draw(g, Part.RowGlow, ClientRectangle);
             int height = look.P(24), width = look.P(40), x = look.P(17);
             look.Draw(g, Checked ? Part.SwitchOn : Part.SwitchOff, new Rectangle(x, (Height - height) / 2, width, height));
+            Color pale = Enabled ? Look.Soft : Color.FromArgb(128, 118, 104);
             int left = x + width + look.P(12), right = Width - left - look.P(12);
-            Look.Write(g, Text, look.Bold, new Rectangle(left, Height / 2 - look.P(18), right, look.P(19)), Checked ? Look.Cream : Look.Soft, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-            Look.Write(g, words, look.Small, new Rectangle(left, Height / 2 + look.P(1), right, look.P(16)), Look.Soft, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            Look.Write(g, Text, look.Bold, new Rectangle(left, Height / 2 - look.P(18), right, look.P(19)), Checked ? Look.Cream : pale, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            Look.Write(g, words, look.Small, new Rectangle(left, Height / 2 + look.P(1), right, look.P(16)), pale, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         }
     }
 

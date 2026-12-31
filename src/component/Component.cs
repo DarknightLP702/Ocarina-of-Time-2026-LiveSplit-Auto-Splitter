@@ -18,7 +18,7 @@ namespace OoT26
     public sealed class Component : LogicComponent
     {
         public const string Name = "OoT26 Autosplitter";
-        public const string Version = "3.3.0-rc.3";
+        public const string Version = "3.3.0-rc.4";
 
         private readonly LiveSplitState state;
         private readonly TimerModel model;
@@ -30,6 +30,7 @@ namespace OoT26
         private readonly Skin skin;
         private bool undressed;
         private SettingsPage page;       // made when it is opened for the first time
+        private readonly LogShare share = new LogShare();
         private FileLog log;             // made on the first look, after the settings are known
         private Checker checker;
         private RunInfo run;
@@ -109,6 +110,7 @@ namespace OoT26
                 if (!same) run = loaded;
                 if (checker == null) checker = new Checker(DataFolder, log, state, run, options.Copy(), Send);
                 else if (!same) checker.Run = run;
+                share.Tick(state.Form, state.CurrentPhase, state.CurrentTime.RealTime, options.AskLog && options.Split, MakeReport, AskLog);
                 ResetFinishedRun();
                 LookForUpdate();
                 if (!markSeen)
@@ -162,6 +164,19 @@ namespace OoT26
             if (page != null && !page.IsDisposed) page.Fill(options);
         }
 
+        // From the window after a finished run
+        private void AskLog(bool wanted)
+        {
+            options.AskLog = wanted;
+            if (state.Layout != null) state.Layout.HasChanged = true;
+            if (page != null && !page.IsDisposed) page.Fill(options);
+        }
+
+        private string MakeReport()
+        {
+            return Report.Make(LogFolder(), DataFolder, ReadStatus().RuleFile, null, DateTime.Now);
+        }
+
         private static RunInfo ReadRun(IRun run)
         {
             var info = new RunInfo { Category = run.CategoryName ?? "", Route = "", Names = new string[run.Count] };
@@ -188,6 +203,7 @@ namespace OoT26
             {
                 StopChecker();
                 Updater.Hide();
+                share.Hide();
                 log.Write("The component was taken out of the layout: stopped");
                 nextLook = DateTime.MinValue;
             }
@@ -310,11 +326,17 @@ namespace OoT26
                 }, ReadStatus,
                 () => checker == null ? null : checker.TakePicture(), () => DataFolder,
                 LogFolder, () => checker == null ? null : checker.TakeFullPicture());
+            page.Tools = new SplitTools
+            {
+                LastPictures = () => checker == null ? new System.Drawing.Bitmap[0] : checker.TakeLastPictures(),
+                Test = split => checker == null ? null : checker.Test(split),
+                Changed = () => { if (checker != null) checker.ReadAgain(); }
+            };
             page.Fill(options);
             return page;
         }
 
-        // For the buttons "Open the log" and "Report a problem": with everything that was written until now
+        // For the buttons "Open the log" and "Share my log": with everything that was written until now
         private string LogFolder()
         {
             if (log == null) return "";
@@ -381,6 +403,7 @@ namespace OoT26
         public override void Dispose()
         {
             disposed = true;
+            share.Hide();
             beat.Dispose();
             StopChecker();   // first: it gives the capture card back
             if (log != null && !second && splitsSaved != "") Backup.Splits(DataFolder, Version, splitsSaved, log);   // saved while closing

@@ -103,6 +103,27 @@ is a good source) and keep the file name. The size does not matter.
 For the Start button, `_start_area.png` is saved next to `_current.png` while the preview is on. With the save prompt
 open and Start highlighted, it shows your button: copy it over `start.png` if your button looks different.
 
+## My splits
+<img src="images/my-splits.png" alt="Tab My splits with a held picture and a frame around the part that counts" align="right" width="330">
+
+Component only. On the settings page, tab **My splits**, you make a split for any moment, without a rule file and without another program. It works for splits
+the autosplitter does not know, and in place of a rule that does not fit your setup.
+
+1. Load your splits in LiveSplit and choose one at **Split**. "(by hand)" means that there is no rule yet, "(mine)" that you made one.
+2. Play to the moment and press **Hold**. The arrows go back up to 12 seconds, so you can open the settings after it.
+3. Drag a frame around what has to be seen, for example only the item. Without a frame the whole picture counts.
+4. **Save.** It counts at once, or after the run when the timer is running.
+5. Play the scene again: the bar shows how well it fits right now, the best of the last 10 seconds, and the line it has to reach. It works for the splits that come with the autosplitter too.
+
+- **Needs %**: how alike the picture must be. Too high and the split does not come, too low and it may come somewhere else. The bar should be well above the line at the right moment and well below it everywhere else.
+- **Time of the loading screen before it**: for entrances. Your picture is the first view inside, the split gets the time when the screen went black.
+- The name counts: the split must have the same name in LiveSplit, letters and numbers alone are compared.
+- You are asked first when your picture looks like another one of the autosplitter or replaces a rule. Black, white and one colour are refused: that comes all the time.
+- **Delete** brings the rule of the autosplitter back. Everything is in `oot26_own` (`my-splits.txt` and `my_*.png`), an update does not touch it.
+- Take a moment that stands still for a moment: one picture a second is kept.
+
+<br clear="right">
+
 ## Own folder
 Component only, since 3.2; the script does not read it. Make a folder `oot26_own` next to `oot26_images`. It is never in the ZIP, so an update does not
 replace it.
@@ -112,6 +133,7 @@ replace it.
 | `Name.png`, `en/Name.png`, `de/Name.png`, ... | used instead of the picture with the same name **in the same folder** of `oot26_images`; a new name is added |
 | `categories/any.txt` | replaces the whole file with the same name (a copy with your changes); a new name is one more category |
 | `splits.txt` | replaces `splits.txt` |
+| `my-splits.txt`, `my_*.png` | the splits you made on the settings page, see [My splits](#my-splits) |
 
 Pictures with text belong in their language folder, for example `oot26_own/en/start.png`. A file you replace stays yours: changes of later
 releases to it do not reach you. The log line `Own folder` lists what is used. LiveSplit reads the folder when it loads the autosplitter.
@@ -196,7 +218,8 @@ Most people never have to change anything here. The first column is the name in 
 | Reset after a finished run | Reset the timer 10 seconds after a finished run | off | Keeps new best times without asking. |
 | Look harder for the Start button | Look for the Start button in a wider area | off | If the timer does not start: for captures that crop, shift or shrink the picture. |
 | Write more into the log | Debug mode | off | Logs the start button, Game Over and brightness values every second. For problem reports. |
-| Report a problem (button) | - | - | Makes one ZIP with the log and your settings files, see [Reporting a problem](troubleshooting.md#reporting-a-problem). Nothing is sent. |
+| Share my log (button on the first page) | - | - | Makes one ZIP with the log and your settings files and copies it, see [Sharing your log](troubleshooting.md#sharing-your-log). Perfect runs are welcome too. Nothing is sent by itself. |
+| Ask me after a finished run (in the window of **Share my log**) | - | on | Asks once after a finished run of 10 minutes or more. Never during a run. |
 | Save a test picture | Save preview image | off | Saves `_current.png` (what the autosplitter sees). Only for the setup. |
 | All of LiveSplit in this look | - | on | Wood for the windows and menus of LiveSplit. |
 | Timer in this look too | - | off | Wood behind the splits. A layout with an own background picture, video or strong colour (green screen) keeps it. |
