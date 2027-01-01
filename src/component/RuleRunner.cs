@@ -60,6 +60,10 @@ namespace OoT26
         private int otherHits;
         private DateTime otherSince, otherMissSince = DateTime.MinValue;
         private double otherHigh;
+        // "; black^, picture": the last black screen since the split is due. "maybe": not yet black for long enough
+        private bool lit;                                // something else was seen before, so its beginning is known
+        private DateTime maybeSince, maybeSeen, screenSince, screenSeen;
+        private const double ViewAfterBlack = 10;        // seconds, like the limit of the steps "black^, view<10"
         private readonly SeenTime seen;
 
         public RuleRunner(PictureStore pictures, BlackLevel black, WhiteLevel white, DeathGuard death, ILog log)
@@ -157,6 +161,7 @@ namespace OoT26
             otherArmed = false;
             otherHits = 0;
             otherMissSince = DateTime.MinValue;
+            ForgetBlack();
             RangeText = "";
             FiredText = "";
             Low = High = Needs = 0;
@@ -179,6 +184,7 @@ namespace OoT26
         {
             if (change == DeathChange.None) return;
             hits = 0;
+            ForgetBlack();   // the black screens of a Game Over are no entrance
             if (change == DeathChange.Over) armed = false;
         }
 
@@ -193,6 +199,7 @@ namespace OoT26
                 log.Write(string.Format("{0}: the moment is reached{1}{2}", Name, Done, time()));
                 return true;
             }
+            FollowBlack(frame, now);
             CheckLimit(frame, now);
             CheckCancel(frame);
             CheckTurnedAway(frame);
@@ -359,6 +366,29 @@ namespace OoT26
             loadingSeen = now;
         }
 
+        private void ForgetBlack()
+        {
+            lit = false;
+            maybeSince = maybeSeen = screenSince = screenSeen = DateTime.MinValue;
+        }
+
+        // The same for the second way, whatever step the rule is at
+        private void FollowBlack(Frame frame, DateTime now)
+        {
+            if (!rule.OtherFromBlack) return;
+            if (!black.IsBlack(frame.Colours))
+            {
+                lit = true;
+                return;
+            }
+            if (!lit) return;
+            if (maybeSince == DateTime.MinValue || (now - maybeSeen).TotalSeconds > AnotherLoading) maybeSince = now;
+            maybeSeen = now;
+            if ((now - maybeSince).TotalMilliseconds < (everyFrame ? SeenLong : 95)) return;   // a flicker
+            screenSince = maybeSince;
+            screenSeen = now;
+        }
+
         // A picture after "!" in the rule (for example the way back to the title screen) starts it over
         private void CheckCancel(Frame frame)
         {
@@ -418,12 +448,14 @@ namespace OoT26
             otherHits++;
             if (everyFrame ? !Enough(rule.OtherHits, otherHits, otherSince, now) : InRow(otherHits, otherSince, now) < rule.OtherHits) return false;
             ByOtherWay = true;
-            MatchedAt = otherSince;
+            bool fromBlack = screenSince != DateTime.MinValue && (otherSince - screenSeen).TotalSeconds <= ViewAfterBlack;
+            MatchedAt = fromBlack ? screenSince : otherSince.AddSeconds(-rule.OtherMinus);
             seen.Begin(Name, rule.OtherPictures, thresholds, edges, otherSince, now, otherHits, otherHigh, needs);
             otherHits = 0;
             otherArmed = false;
             FiredText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", best, needs);
-            log.Write(string.Format("{0}, second way: similarity {1:0.00}{2}{3}", Name, best, Done, time()));
+            log.Write(string.Format("{0}, second way: similarity {1:0.00}{2}{3}{4}", Name, best,
+                fromBlack ? string.Format(", black {0:0.0} s before", (otherSince - screenSince).TotalSeconds) : "", Done, time()));
             return true;
         }
 
@@ -494,7 +526,7 @@ namespace OoT26
                             reading.Value = score;
                             reading.Needs = thresholds[name];
                         }
-                        if (score >= thresholds[name]) reading.Matched = true;
+                        if (score >= thresholds[name] && (name != "trialsskipown" || ColourValues.PurpleSave(frame.Whole))) reading.Matched = true;
                         break;
                 }
             }

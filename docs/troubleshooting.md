@@ -112,7 +112,8 @@ stutters without LiveSplit, restart the PC. Please report it with the log: the l
 stamps.
 
 ## A split is missed or comes too early
-1. Check `_current.png`: only the game, no borders, no overlay on top of the game picture.
+1. Check `_current.png`: only the game, no borders, no overlay on top of the game picture. An even black border around the whole game (screen size of the console below 100 %, or a source in OBS that
+   is a bit too small) is found by itself after some bright pictures and cut off, the log says `Black border around the game found and cut off`. Setting it right is still better.
 2. Look at the `left without automatic split` line of that split. A highest value a bit below the threshold (0.80 or
    the number in the rule) means your capture looks a little different: use your own picture of that moment or lower
    the threshold in the rule file a bit.

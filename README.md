@@ -1,6 +1,6 @@
 ![OoT26 Autosplitter: starts and splits your LiveSplit timer by watching the game](docs/images/banner.webp)
 
-# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0-rc.5
+# Ocarina of Time 2026 LiveSplit Auto Splitter v3.3.0
 
 Autosplitter for The Legend of Zelda: Ocarina of Time (2026 remake). It is a component for LiveSplit that watches the
 picture of your capture card, recognises moments of the game in it and starts and splits the timer for you. OBS or your
@@ -54,7 +54,7 @@ Set the **Run Category** in LiveSplit (Edit Splits) to the name in the first col
 `splits/`.
 
 ### Played in whole runs
-Glitchless Any% was played with the component of 3.2.0-rc.1 through the OBS Virtual Camera (4:51:59, all 38 splits automatic), the other two with
+Glitchless Any% was played with the component of 3.2.0-rc.1 through the OBS Virtual Camera (4:51:59, all 38 splits automatic), Any% and Child Dungeons with
 the script of an earlier version. 3.1.0 and 3.2.0-rc.1 were checked on the video of a whole Any% run: all 21
 splits came at the right moment, except one where the camera in the video covers the game.
 
@@ -63,6 +63,10 @@ splits came at the right moment, except one where the camera in the video covers
 | `Any%` | `any.lss` | 21 of 21 |
 | `Glitchless Any%` | `glitchless-any.lss` | 38 of 38 |
 | `Child Dungeons` | `child-dungeons.lss` | 8 of 9 |
+| `Any% Banc Child Fire` (only on game version 1.0.0) | `any-banc-child-fire.lss` | 14 of 14 |
+
+Banc Child Fire was played with the script of 3.3.0-rc.4 (1:40:41, own split list with 17 splits): 12 automatic, 4 by hand, 1 skipped (its name had no rule). Two also came once
+too early. What the log showed is fixed since, see [Version history](VERSION_HISTORY.md).
 
 ### Experimental
 Checked on recordings and pictures of runs, nobody has played a whole run with them yet. Keep a finger on the split key, and please send
@@ -72,7 +76,6 @@ your log.
 |---|---|---|
 | `Any%` or `Any% Forest Escape` (same route, more splits) | `any-forest-escape.lss` | 24 of 24 |
 | `Any%` (Deku Tree first) | `any-bottle-oob.lss` | 25 of 25 |
-| `Any% Banc Child Fire` (only on game version 1.0.0) | `any-banc-child-fire.lss` | 14 of 14 |
 | `Any% Banc Tunicless` (only on 1.0.0) | `any-banc-tunicless.lss` | 16 of 16, Megaton Hammer not checked |
 | `Any% Banc BotW Tunic` (only on 1.0.0) | `any-banc-botw-tunic.lss` | 17 of 17 |
 | `Any% Banc Bracelet` (only on 1.0.0) | `any-banc-bracelet.lss` | 19 of 19 |
@@ -89,7 +92,7 @@ A category can have several routes; the autosplitter picks the one that fits you
 whole run (for example Any% Fire Temple, Volvagia, Silver Gauntlets) were checked on recordings only.
 
 Banc Child Fire was checked on the videos of five whole runs (1:22:34 to 1:51:50): in four of them all 17 splits came, in the fifth 12 of 15 (see
-[Version history](VERSION_HISTORY.md)). Nobody has played it with the autosplitter yet.
+[Version history](VERSION_HISTORY.md)).
 
 Splits without a rule are split by hand, for example the Ocarina of Time at the end of Child Dungeons, bottles, and
 Epona in 100%. Your own split lists work too: see
@@ -130,7 +133,7 @@ Epona in 100%. Your own split lists work too: see
   own, LiveSplit does not wait for them: the longest update of its window took 3 ms in the test.
 - **Slow PC:** the pictures of the card wait in a queue (component, up to 5 seconds), so none is lost and every one keeps its own time. The script goes back
   to 20 checks a second when one takes too long. The log says once a minute how many pictures came in.
-- **Whole runs so far:** Glitchless Any% with 3.2.0-rc.1, 4:52 hours at 60 pictures a second, none left out, 38 of 38 splits. Another run up to Morpha with
+- **Whole runs so far:** Glitchless Any% with 3.2.0-rc.1, 4:52 hours at 60 pictures a second, none left out, 38 of 38 splits. Any% Banc Child Fire with the script of 3.3.0-rc.4: 12 of 17. Another run up to Morpha with
   a screen area: 18 of 19, the missed one has a lower threshold since 3.2.0. That is too little to promise a rate for every split, so please send your logs.
 
 ## Game languages

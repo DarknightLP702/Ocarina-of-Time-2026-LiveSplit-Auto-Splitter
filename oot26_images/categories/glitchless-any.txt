@@ -71,7 +71,7 @@ longshot | -hookshot = LongshotOwn:0.86~0.74
 morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | water | -enter | -serenade | -fw | -farore = warpblue:45:60>0.5, white<3
 # Gerudo Fortress entered: the first view after the loading screen (0.83 in another run by day), or the view with the name
 # (first visit only, 0.82 by day and 0.71 by night in two other runs, other scenes 0.61 with edges of 0.33)
-enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black^, GerudoFortressOwn:0.65~0.50<10 ; GerudoFortressOwn2:0.60~0.45
+enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black^, GerudoFortressOwn:0.65~0.50<10 ; black^, GerudoFortressOwn2:0.60~0.45
 gerudo | geurudo | gerudocard | gerudopass | gerudomembership | pass | -enter | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.85~0.72
 # Requiem of Spirit: the blue glowing ocarina at the moment the song is learned (Link's hands only; the Minuet glows the same, but scores
 # 0.78 at most, the Bolero 0.67; own recording at night 0.98, a run by day only 0.85, so 0.82 since 3.1.0)
@@ -97,7 +97,8 @@ mirrorshield | spiegelschild = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.8
 entertwinrova | enterrova | entertwin = black^, TwinrovaOwn:0.80~0.50*1<10 ; TwinrovaOwn:0.80~0.50*1
 twinrova | nova | spiritmedallion | spiritmeda | geistamulett | spirittemple | geisttempel | adultspirit | spirit | -enter | -child | -requiem | -trial | -compass = warpblue:45:50>0.5, white<3
 # Shadow Temple entered: the same rule as "Shadow Temple" in Any%
-entershadow | entershadowtemple | shadowtempleenter | enterschatten | enterschattentempel | -med | -key | -trial | -noct | -boss | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+# After ";": the door behind the entrance, seen on the first visit, if none of these pictures was recognised. Time: the black screen before it
+entershadow | entershadowtemple | shadowtempleenter | enterschatten | enterschattentempel | -med | -key | -trial | -noct | -boss | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85 ; black^, EnterShadowOwn2:0.80~0.50
 shadowkey | 1stshadow | firstshadow | -boss | -temple = ShadowKeyOwn:0.84~0.60
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
@@ -127,10 +128,13 @@ trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75,
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
 entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
-tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
+# After ";": Link walks into the room behind the door (0.93 in four runs of another player, other scenes 0.63), with the time of the black screen before it
+tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
 ganondorf | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2
-collapse | flucht | escape | -forest | -enter = Collapse:0.62, black
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2
+# After ";": the tower in the fog behind the black screen (0.88 with edges of 0.86 at least in six runs of four players, other scenes 0.84 with edges of 0.17), with the time of that black screen
+collapse | flucht | escape | -forest | -enter = Collapse:0.62, black ; black^, CollapseAfterOwn:0.80~0.50
+# It comes 0.80 to 0.88 s after the hit (8 runs of 4 players), so the time is put back by 0.83 s
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2-0.83

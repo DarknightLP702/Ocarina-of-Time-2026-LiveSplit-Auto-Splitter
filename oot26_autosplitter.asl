@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.3.0-rc.5 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.3.0 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.3.0-rc.5";   // used for the log and the backup folder
+    string version = "3.3.0";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -796,6 +796,159 @@ startup
         }
     };
 
+    // A black border around the whole game picture (screen size of the console below 100 %, a source in OBS that is a bit too small) is
+    // found by itself and cut off, see src/component/Borders.cs: black on all four sides, as wide left as right and above as below,
+    // the rest 16:9, in 30 bright pictures that differ, and with a sharp edge
+    System.Drawing.Size borderSize = System.Drawing.Size.Empty;
+    System.Drawing.Rectangle borderInner = System.Drawing.Rectangle.Empty;
+    DateTime borderNext = DateTime.MinValue;
+    int borderCount = 0, borderWrong = 0;
+    int[] borderLeast = new int[4], borderSharp = new int[4];   // left, right, top, bottom
+    byte[] borderLast = null;
+    Action borderRestart = () =>
+    {
+        borderCount = borderWrong = 0;
+        borderLast = null;
+        for (int side = 0; side < 4; side++)
+        {
+            borderLeast[side] = int.MaxValue;
+            borderSharp[side] = 0;
+        }
+    };
+    // Whether more than one point of a line is brighter. "line": counted from the edge of the picture
+    Func<System.Drawing.Imaging.BitmapData, int, int, int, bool> borderAbove = (data, side, line, limit) =>
+    {
+        int bright = 0, points = side < 2 ? data.Height : data.Width;
+        byte[] three = new byte[3];
+        for (int p = 0; p < points; p += 4)
+        {
+            int x = side == 0 ? line : side == 1 ? data.Width - 1 - line : p, y = side == 2 ? line : side == 3 ? data.Height - 1 - line : p;
+            System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride + x * 3), three, 0, 3);
+            if (Math.Max(three[0], Math.Max(three[1], three[2])) > limit && ++bright > 1) return true;
+        }
+        return false;
+    };
+    Func<System.Drawing.Bitmap, bool> borderLook = shot =>
+    {
+        int width = shot.Width, height = shot.Height;
+        if (width < 320 || height < 180) return false;
+        System.Drawing.Imaging.BitmapData data = shot.LockBits(new System.Drawing.Rectangle(0, 0, width, height),
+            System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+        try
+        {
+            int[] depth = new int[4];
+            bool[] edge = new bool[4];
+            for (int side = 0; side < 4; side++)
+            {
+                int most = (int)((side < 2 ? width : height) * 0.10);
+                while (depth[side] < most && !borderAbove(data, side, depth[side], 24)) depth[side]++;
+                for (int more = 0; more < 3 && !edge[side]; more++) edge[side] = borderAbove(data, side, depth[side] + more, 60);
+            }
+            if (!borderInner.IsEmpty)
+            {
+                // The border is gone or smaller: the whole picture counts again
+                int[] now = { borderInner.Left, width - borderInner.Right, borderInner.Top, height - borderInner.Bottom };
+                bool gone = false;
+                for (int side = 0; side < 4; side++) if (depth[side] < now[side] - 2) gone = true;
+                borderWrong = gone ? borderWrong + 1 : 0;
+                if (borderWrong < 2) return false;
+                log("The black border around the game is gone, the whole picture counts again");
+                borderInner = System.Drawing.Rectangle.Empty;
+                borderRestart();
+                return false;
+            }
+            // Only bright pictures that differ from the one before say something: a menu that stands still is one picture
+            byte[] points = new byte[32 * 18 * 3], three = new byte[3];
+            long sum = 0;
+            for (int y = 0; y < 18; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)((2 * y + 1) * height / 36) * data.Stride + (2 * x + 1) * width / 64 * 3), three, 0, 3);
+                    for (int c = 0; c < 3; c++)
+                    {
+                        points[(y * 32 + x) * 3 + c] = three[c];
+                        sum += three[c];
+                    }
+                }
+            if (sum < 30L * points.Length) return false;
+            long differ = 0;
+            if (borderLast != null) for (int p = 0; p < points.Length; p++) differ += Math.Abs(points[p] - borderLast[p]);
+            if (borderLast != null && differ < 8L * points.Length) return false;
+            borderLast = points;
+            borderCount++;
+            for (int side = 0; side < 4; side++)
+            {
+                if (depth[side] < borderLeast[side])
+                {
+                    if (depth[side] < borderLeast[side] - 2) borderSharp[side] = 0;
+                    borderLeast[side] = depth[side];
+                }
+                if (edge[side] && depth[side] <= borderLeast[side] + 2) borderSharp[side]++;
+            }
+        }
+        finally { shot.UnlockBits(data); }
+        if (borderCount < 30) return false;
+        bool some = true, clear = true;
+        for (int side = 0; side < 4; side++)
+        {
+            if (borderLeast[side] < (side < 2 ? width : height) * 0.005) some = false;
+            if (borderSharp[side] < 3) clear = false;
+        }
+        int[] l = borderLeast;
+        System.Drawing.Rectangle inner = new System.Drawing.Rectangle(l[0], l[2], width - l[0] - l[1], height - l[2] - l[3]);
+        if (some && clear && Math.Abs(l[0] - l[1]) <= width * 0.005 && Math.Abs(l[2] - l[3]) <= height * 0.005
+            && Math.Abs(inner.Width * 9.0 / (inner.Height * 16.0) - 1) <= 0.01)
+        {
+            borderInner = inner;
+            borderWrong = 0;
+            log(string.Format("Black border around the game found and cut off: left {0}, right {1}, top {2}, bottom {3} of {4}x{5}. Better: screen size 100 % in the settings of the console, or the source as big as the picture in OBS",
+                l[0], l[1], l[2], l[3], width, height));
+        }
+        else if (!some || borderCount >= 90) borderRestart();   // a border can come later
+        return true;
+    };
+    // The picture without its border. A new picture replaces "shot", which is disposed then
+    Func<System.Drawing.Bitmap, DateTime, System.Drawing.Bitmap> cutBorder = (shot, now) =>
+    {
+        if (shot == null) return null;
+        if (shot.Size != borderSize)
+        {
+            borderSize = shot.Size;
+            borderInner = System.Drawing.Rectangle.Empty;
+            borderRestart();
+        }
+        if (now >= borderNext || borderNext > now.AddSeconds(2))
+        {
+            borderNext = now.AddSeconds(1);
+            borderLook(shot);
+        }
+        if (borderInner.IsEmpty) return shot;
+        using (shot)
+        {
+            System.Drawing.Rectangle part = borderInner;
+            System.Drawing.Bitmap made = new System.Drawing.Bitmap(part.Width, part.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            System.Drawing.Imaging.BitmapData from = shot.LockBits(part, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            try
+            {
+                System.Drawing.Imaging.BitmapData to = made.LockBits(new System.Drawing.Rectangle(0, 0, part.Width, part.Height),
+                    System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                try
+                {
+                    byte[] row = new byte[part.Width * 3];
+                    for (int y = 0; y < part.Height; y++)
+                    {
+                        System.Runtime.InteropServices.Marshal.Copy(new IntPtr(from.Scan0.ToInt64() + (long)y * from.Stride), row, 0, row.Length);
+                        System.Runtime.InteropServices.Marshal.Copy(row, 0, new IntPtr(to.Scan0.ToInt64() + (long)y * to.Stride), row.Length);
+                    }
+                }
+                finally { made.UnlockBits(to); }
+            }
+            finally { shot.UnlockBits(from); }
+            return made;
+        }
+    };
+    Func<System.Drawing.Bitmap> grabGame = () => cutBorder(grab(), DateTime.UtcNow);
+
     // Average colour of a part of the picture: red, green, blue
     Func<System.Drawing.Bitmap, System.Drawing.Rectangle, double[]> average = (image, area) =>
     {
@@ -1106,6 +1259,8 @@ startup
     var ruleCancels = new System.Collections.Generic.List<string[]>();   // pictures that start a rule over
     var ruleQuick = new System.Collections.Generic.List<int[]>();   // matching checks in a row a step needs, 0 = two
     var ruleHolds = new System.Collections.Generic.List<double[]>(); // seconds a step must be seen without a break
+    var ruleElseBlack = new System.Collections.Generic.List<bool>();  // "; black^, picture": the split gets the beginning of the black screen before that picture
+    var ruleElseMinus = new System.Collections.Generic.List<double>();   // "; picture:0.80-0.83": the split belongs so many seconds before that picture
     var ruleTimes = new System.Collections.Generic.List<bool[]>();    // "black^": this black screen gives the time of the split
     var ruleDelays = new System.Collections.Generic.List<double[]>(); // seconds from the first moment a picture is seen to the split
     var ruleElse = new System.Collections.Generic.List<string[]>();   // pictures after ";": they split on their own
@@ -1148,6 +1303,8 @@ startup
         var fileTimes = new System.Collections.Generic.List<bool[]>();
         var fileElse = new System.Collections.Generic.List<string[]>();
         var fileElseHits = new System.Collections.Generic.List<int>();
+        var fileElseBlack = new System.Collections.Generic.List<bool>();
+        var fileElseMinus = new System.Collections.Generic.List<double>();
         var fileThreshold = new System.Collections.Generic.Dictionary<string, double>();
         var fileEdges = new System.Collections.Generic.Dictionary<string, double>();
         // "image:0.85~0.6": takes the part after ~ off and keeps it, so well the edges must fit too
@@ -1195,11 +1352,26 @@ startup
             string right = rule.Substring(eq + 1);
             var otherWay = new System.Collections.Generic.List<string>();
             int otherHits = 2;
+            bool otherBlack = false;
+            double otherMinus = 0;
             int semicolon = right.IndexOf(';');
             if (semicolon >= 0)
             {
                 string otherText = right.Substring(semicolon + 1);
                 right = right.Substring(0, semicolon);
+                var fromBlack = System.Text.RegularExpressions.Regex.Match(otherText, @"^\s*black\s*\^\s*,", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (fromBlack.Success)
+                {
+                    otherBlack = true;
+                    otherText = otherText.Substring(fromBlack.Length);
+                }
+                // Only after a number (limit or *), a name can end with "-2" itself
+                var minus = System.Text.RegularExpressions.Regex.Match(otherText, @"([:~*]\s*[0-9.]+\s*)-\s*([0-9]+(\.[0-9]+)?)\s*$");
+                if (minus.Success)
+                {
+                    otherMinus = double.Parse(minus.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    otherText = otherText.Substring(0, minus.Index) + minus.Groups[1].Value;
+                }
                 var hits = System.Text.RegularExpressions.Regex.Match(otherText, @"\*\s*([1-9])");
                 if (hits.Success)
                 {
@@ -1358,12 +1530,14 @@ startup
             fileTimes.Add(times);
             fileElse.Add(otherWay.ToArray());
             fileElseHits.Add(otherHits);
+            fileElseBlack.Add(otherBlack);
+            fileElseMinus.Add(otherMinus);
         }
         foreach (string image in fileThreshold.Keys)
             if (!ruleImages.Contains(image)) ruleImages.Add(image);
         setNames.Add(shortName);
         sets.Add(new object[] { fileKeys, fileSteps, fileLimits, fileCancels, fileQuick, fileHolds, fileThreshold,
-            fileElse, fileElseHits, fileEdges, fileDelays, fileTimes });
+            fileElse, fileElseHits, fileEdges, fileDelays, fileTimes, fileElseBlack, fileElseMinus });
     }
 
     // Pictures with text come from the language folders: the button, the letterings and every area name (*Banner, *BannerBig)
@@ -1601,7 +1775,7 @@ startup
     Action<int> useRules = chosenSet =>
     {
         ruleKeys.Clear(); ruleSteps.Clear(); ruleLimits.Clear(); ruleCancels.Clear(); ruleQuick.Clear(); ruleHolds.Clear(); ruleDelays.Clear(); ruleTimes.Clear();
-        ruleElse.Clear(); ruleElseHits.Clear();
+        ruleElse.Clear(); ruleElseHits.Clear(); ruleElseBlack.Clear(); ruleElseMinus.Clear();
         refThreshold.Clear(); refEdges.Clear();
         if (chosenSet >= 0)
         {
@@ -1616,6 +1790,8 @@ startup
             ruleHolds.AddRange((System.Collections.Generic.List<double[]>)set[5]);
             ruleDelays.AddRange((System.Collections.Generic.List<double[]>)set[10]);
             ruleTimes.AddRange((System.Collections.Generic.List<bool[]>)set[11]);
+            ruleElseBlack.AddRange((System.Collections.Generic.List<bool>)set[12]);
+            ruleElseMinus.AddRange((System.Collections.Generic.List<double>)set[13]);
             foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[6])
                 refThreshold[pair.Key] = pair.Value;
             foreach (var pair in (System.Collections.Generic.Dictionary<string, double>)set[9])
@@ -1948,7 +2124,8 @@ startup
     vars.ResetTimer = resetTimer;
     vars.Scale = scale;
     vars.Log = log;
-    vars.Grab = grab;
+    vars.Grab = grabGame;
+    vars.CutBorder = cutBorder;
     vars.CloseCapture = closeDevice;
     vars.CaptureProblem = captureProblem;
     vars.captureLogged = loadProblem;   // capture problem as last written to the log
@@ -1979,6 +2156,13 @@ startup
     vars.RuleTimes = ruleTimes;
     vars.RuleElse = ruleElse;
     vars.RuleElseHits = ruleElseHits;
+    vars.RuleElseBlack = ruleElseBlack;
+    vars.RuleElseMinus = ruleElseMinus;
+    vars.elseLit = false;                       // "; black^, picture": something else than black was seen, so the beginning of the next black screen is known
+    vars.elseMaybeSince = DateTime.MinValue;    // that black screen, not yet black for long enough
+    vars.elseMaybeSeen = DateTime.MinValue;
+    vars.elseBlackSince = DateTime.MinValue;    // the last one that was
+    vars.elseBlackSeen = DateTime.MinValue;
     vars.elseIndex = -1;    // split the two values below belong to
     vars.elseHits = 0;
     vars.elseArmed = false;
@@ -2697,6 +2881,8 @@ update
                         vars.elseHits = 0;   // also when the same split begins again
                         vars.elseArmed = false;
                         vars.elseMissSince = DateTime.MinValue;
+                        vars.elseLit = false;
+                        vars.elseMaybeSince = vars.elseBlackSince = DateTime.MinValue;
                         if (index < 0 || last < 0) vars.deathState = 0;   // timer reset or new run: an earlier death does not count
                     }
 
@@ -2808,6 +2994,8 @@ update
                         vars.elseHits = 0;
                         vars.elseArmed = false;
                         vars.elseMissSince = DateTime.MinValue;
+                        vars.elseLit = false;
+                        vars.elseMaybeSince = vars.elseBlackSince = DateTime.MinValue;
                         vars.startRule = allKeys.FindIndex(keys => Array.Exists(keys, key => key.Equals("@start", StringComparison.OrdinalIgnoreCase)));
                         if ((int)vars.startRule >= 0) vars.Log("Timer start: rule \"@start\"");
                         vars.endRule = allKeys.FindIndex(keys => Array.Exists(keys, key => key.Equals("@end", StringComparison.OrdinalIgnoreCase)));
@@ -2951,6 +3139,8 @@ update
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
                                 vars.elseMissSince = DateTime.MinValue;
+                                vars.elseLit = false;
+                                vars.elseMaybeSince = vars.elseBlackSince = DateTime.MinValue;
                                 vars.rangeText = "";
                             }
                             vars.startWaited = waits;
@@ -3522,6 +3712,12 @@ update
                             foreach (string[] alternatives in ((System.Collections.Generic.List<string[][]>)vars.RuleSteps)[ruleIndex])
                                 if (System.Array.IndexOf(alternatives, "death") >= 0) expectsDeath = true;
                         }
+                        if ((int)vars.deathState != 0)
+                        {
+                            // The black screens of a Game Over are no entrance
+                            vars.elseLit = false;
+                            vars.elseMaybeSince = vars.elseBlackSince = DateTime.MinValue;
+                        }
                         bool mayRun = (running || waits) && ruleIndex >= 0 && ((int)vars.deathState == 0 || expectsDeath)
                             && DateTime.UtcNow >= (DateTime)vars.cooldownUntil;
                         // Follows the rule for one check. "quiet": an entrance that is looked for again, nothing is split or logged
@@ -3760,7 +3956,21 @@ update
                                         best = score;
                                         bestNeeds = thresholds[alt];
                                     }
-                                    if (score >= thresholds[alt]) matched = true;
+                                    bool counts = score >= thresholds[alt];
+                                    // The question "Load / Cancel" for Trials Skip: the small picture of the save shows the purple sky
+                                    // outside of the castle. A load inside of the castle before it, for the way up, has none
+                                    if (counts && alt == "trialsskipown")
+                                    {
+                                        int purple = 0;
+                                        for (int y = 12; y < 20; y++)
+                                            for (int x = 14; x < 25; x++)
+                                            {
+                                                int p = (y * 64 + x) * 4;
+                                                if (live[p] - live[p + 1] >= 40 && live[p + 2] - live[p + 1] >= 40) purple++;
+                                            }
+                                        counts = purple >= 4;
+                                    }
+                                    if (counts) matched = true;
                                 }
                             }
 
@@ -3867,6 +4077,23 @@ update
                                 vars.elseHits = 0;
                                 vars.elseArmed = false;
                                 vars.elseMissSince = DateTime.MinValue;
+                                vars.elseLit = false;
+                                vars.elseMaybeSince = vars.elseBlackSince = DateTime.MinValue;
+                            }
+                            // "; black^, picture": the last black screen since the split is due. Only when something else was seen before it, and not a flicker
+                            if (((System.Collections.Generic.List<bool>)vars.RuleElseBlack)[ruleIndex])
+                            {
+                                if (!isLoading) vars.elseLit = true;
+                                else if ((bool)vars.elseLit)
+                                {
+                                    if ((DateTime)vars.elseMaybeSince == DateTime.MinValue || (seenAt - (DateTime)vars.elseMaybeSeen).TotalSeconds > 1) vars.elseMaybeSince = seenAt;
+                                    vars.elseMaybeSeen = seenAt;
+                                    if ((seenAt - (DateTime)vars.elseMaybeSince).TotalMilliseconds >= (everyPicture ? 145 : 95))
+                                    {
+                                        vars.elseBlackSince = vars.elseMaybeSince;
+                                        vars.elseBlackSeen = seenAt;
+                                    }
+                                }
                             }
                             if (!fire && !follows && other.Length > 0)
                             {
@@ -3910,10 +4137,14 @@ update
                                         vars.elseHits = 0;
                                         vars.elseArmed = false;
                                         otherWay = true;
-                                        hitNow((DateTime)vars.elseSince);
+                                        bool fromBlack = (DateTime)vars.elseBlackSince != DateTime.MinValue
+                                            && ((DateTime)vars.elseSince - (DateTime)vars.elseBlackSeen).TotalSeconds <= 10;
+                                        hitNow(fromBlack ? (DateTime)vars.elseBlackSince
+                                            : ((DateTime)vars.elseSince).AddSeconds(-((System.Collections.Generic.List<double>)vars.RuleElseMinus)[ruleIndex]));
                                         vars.firedText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", otherBest, otherNeeds);
-                                        say(string.Format("{0}, second way: similarity {1:0.00}{2}{3}",
-                                            ruleName, otherBest, done, runTime()));
+                                        say(string.Format("{0}, second way: similarity {1:0.00}{2}{3}{4}",
+                                            ruleName, otherBest, fromBlack ? string.Format(", black {0:0.0} s before", ((DateTime)vars.elseSince - (DateTime)vars.elseBlackSince).TotalSeconds) : "",
+                                            done, runTime()));
                                     }
                                 }
                             }
@@ -3954,9 +4185,9 @@ update
                                 }
                                 // The rule goes on with its own values: change them with those of the current split, and back afterwards
                                 string[] own = { "step", "due", "armed", "hits", "missSince", "matchSince", "matchHigh", "stepStarted", "loadingSince", "loadingSeen", "elseIndex", "elseArmed", "elseHits", "elseMissSince", "elseSince",
-                                    "elseHigh", "rangeText", "low", "high", "needs", "mostHits", "neededHits", "firedText" };
+                                    "elseLit", "elseMaybeSince", "elseMaybeSeen", "elseBlackSince", "elseBlackSeen", "elseHigh", "rangeText", "low", "high", "needs", "mostHits", "neededHits", "firedText" };
                                 object[] fresh = { 0, DateTime.MinValue, false, 0, DateTime.MinValue, DateTime.MinValue, 0.0, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, -1, false, 0, DateTime.MinValue, DateTime.MinValue,
-                                    0.0, "", 0.0, 0.0, 0.0, 0, 0, "" };
+                                    false, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, 0.0, "", 0.0, 0.0, 0.0, 0, 0, "" };
                                 var all = (System.Collections.Generic.IDictionary<string, object>)vars;
                                 object[] swapped = new object[own.Length];
                                 int currentRule = ruleIndex;

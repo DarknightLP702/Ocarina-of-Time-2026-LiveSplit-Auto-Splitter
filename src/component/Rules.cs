@@ -27,6 +27,8 @@ namespace OoT26
         public string[] Cancels;         // "!": pictures that start the rule over
         public string[] OtherPictures;   // ";": pictures that split on their own
         public int OtherHits;
+        public double OtherMinus;        // "; picture:0.80-0.83": the split belongs so many seconds before the first moment that picture is seen
+        public bool OtherFromBlack;      // "; black^, picture": the split gets the beginning of the black screen before that picture, when there was one
         internal string Place;           // file and line, for messages
         internal readonly List<string> Unchecked = new List<string>();   // names damaged by a mistake already said
 
@@ -212,6 +214,19 @@ namespace OoT26
             {
                 string otherText = right.Substring(semicolon + 1);
                 right = right.Substring(0, semicolon);
+                Match fromBlack = Regex.Match(otherText, @"^\s*black\s*\^\s*,", RegexOptions.IgnoreCase);
+                if (fromBlack.Success)
+                {
+                    rule.OtherFromBlack = true;
+                    otherText = otherText.Substring(fromBlack.Length);
+                }
+                // Only after a number (limit or *), a name can end with "-2" itself
+                Match minus = Regex.Match(otherText, @"([:~*]\s*[0-9.]+\s*)-\s*([0-9]+(\.[0-9]+)?)\s*$");
+                if (minus.Success)
+                {
+                    rule.OtherMinus = double.Parse(minus.Groups[2].Value, CultureInfo.InvariantCulture);
+                    otherText = otherText.Substring(0, minus.Index) + minus.Groups[1].Value;
+                }
                 if (RuleCheck.BadStar(otherText))
                 {
                     log.Write(place + ": * needs one whole number from 1 to 9 after ;, for example name*3");

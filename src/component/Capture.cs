@@ -19,6 +19,7 @@ namespace OoT26
         private readonly RegionFile region;
         private readonly WindowCapture window;
         private readonly DeviceCapture device;
+        private readonly Borders borders;
         private string deviceNoteLogged;   // fallback message as last written to the log
         private bool disposed;
 
@@ -28,6 +29,7 @@ namespace OoT26
             region = new RegionFile(dataFolder);
             window = new WindowCapture(log);
             device = new DeviceCapture(log);
+            borders = new Borders(log);
             try { region.CreateIfMissing(); }
             catch (Exception e) { log.Write("region.txt could not be created: " + e.GetType().Name); }
             CheckRegion();
@@ -85,9 +87,17 @@ namespace OoT26
             catch (Exception e) { log.Write("region.txt could not be checked: " + e.GetType().Name); }
         }
 
+        // The game inside of a black border that was found, empty = the whole picture is the game
+        public Rectangle Inner { get { return borders.Inner; } }
+
         // The caller disposes the picture. null = no picture, then Problem says why. A screen copy that fails (locked
         // PC) throws, and so does a region.txt that cannot be read
         public Bitmap Grab()
+        {
+            return borders.Cut(GrabWhole(), Clock.Now);
+        }
+
+        private Bitmap GrabWhole()
         {
             Live = null;
             if (disposed)

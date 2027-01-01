@@ -3,6 +3,20 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0 – One-Click Update
+
+State of 2027-01-01. Everything of the five test versions below (updates with one click, entrances on time, item-only pictures, bosses told apart from other white screens, "My splits", "Share my log" and more), and since rc.5:
+
+- **A black border around the game is cut off by itself.** When the screen size of the console is below 100 %, or a source in OBS is a bit too small, all pictures were compared a bit shifted: in a run with a border of 2 % the Fairy Bow
+  was missed (0.81 of 0.86), other items were only just enough. The border must be black on all four sides, as wide left as right and above as below, in 30 bright pictures. Checked on videos of five runs without a border (none found
+  in 3,900 pictures) and two with one. The log names it. Script and component.
+- **Fixed: "Trials Skip" split at a load before the skip.** Some runners save and load inside of the castle on the way up. Now the small picture of the save must show the purple sky outside of the castle. Checked on six skips of two runners: all
+  split, and the load before one of them no longer does. Script and component.
+- **Backups get the right time.** When the usual way of a split was not recognised and the picture after it splits instead, the split now gets the moment itself: Forest Escape (was about 4 s late), Fire Temple (about 8 s) and Gerudo Fortress the beginning of the black screen,
+  the end of the run 0.83 s before the calm view. New in rules: `; black^, picture` and `; picture:0.80-0.83`, see [Split rules](docs/rules.md#rule-format). Script and component.
+- **Enter Ganondorf (and Tower), Collapse and Shadow Temple have a backup:** the room behind the door, the tower in the fog and the door behind the entrance, also with the time of the black screen.
+- **More names:** `Mido Skip` (the Minuet) in every Any% route, `Gerudo Skip`, `GF Skip` and `Enter Desert` (the Wasteland entered, like `Fortress Skip`), `Magic` (Din's Fire), `Bottle` (the bottle from the potion shop), `Smuggle` and `BOoB Setup` (Exit Market).
+
 ## v3.3.0-rc.5 – Banc routes and Trials Skip
 
 State of 2027-01-01, a pre-release for testers. The latest full version is v3.2.0. Script and component.

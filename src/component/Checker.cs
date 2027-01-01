@@ -458,14 +458,16 @@ namespace OoT26
         private void WantParts()
         {
             deathAreas = pictures.Areas(new[] { PictureStore.GameOver });
-            live.Want(pictures.Areas(NeededNames()), deathAreas, detection.Button.Reach(live.Device.Width, live.Device.Height), detection.Button.Waiting);
+            Rectangle inner = capture.Inner;
+            Size game = inner.IsEmpty ? new Size(live.Device.Width, live.Device.Height) : inner.Size;
+            live.Want(pictures.Areas(NeededNames()), deathAreas, inner, detection.Button.Reach(game.Width, game.Height), detection.Button.Waiting);
         }
 
         // The check of the Start button works with a whole picture: the part that is known is put to its place in it
         private Bitmap Paint(LiveFrame frame)
         {
             if (frame.Piece == null) return null;
-            int width = live.Device.Width, height = live.Device.Height;
+            int width = frame.Size.Width, height = frame.Size.Height;
             if (canvas == null || canvas.Width != width || canvas.Height != height)
             {
                 if (canvas != null) canvas.Dispose();

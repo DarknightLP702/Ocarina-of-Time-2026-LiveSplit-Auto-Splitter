@@ -128,6 +128,8 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
 | `steps ! image` | the picture after `!` starts the rule over (for example the title screen dialog) |
 | `steps ; image` | second way: the picture after `;` splits on its own, at any step |
+| `steps ; black^, image` | the same, but the split gets the time when the black screen before the picture began (the loading screen, over for at most 10 seconds). Without such a black screen: the time of the picture |
+| `steps ; image:0.80-0.83` | the same, but the split is put back by 0.83 seconds: for a picture that always comes the same time after the moment. Needs a number (limit or `*`) before the `-` |
 
 Every step must be gone once before it counts, so `black, black, black` counts three separate loading zones. Deaths
 pause all rules until the loading screen after them is over, except rules with a `death` step.
@@ -148,6 +150,7 @@ its time moves to the new entry, until the next split is made. The log says `Spl
 - Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds; "Trials Skip" does count there, because it
   sees the question "Load / Cancel" itself: save, exit and load is the next try), a fall into a hole
   behind the entrance, and everything in the first 10 seconds.
+- "Trials Skip" only counts a load whose small picture of the save shows the purple sky outside of the castle. Loading a save inside of the castle before it, for the way up, is not the skip.
 - If the next split waits for the same place ("Enter Fire", then "Enter Fire 2"), the second entry belongs to that split.
 - You want the first entry to stay: delete ` | @entrance` in the rule, best in your [own rule files](#own-rule-files).
 - Script (`.asl`) and component do the same.

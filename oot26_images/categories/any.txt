@@ -39,7 +39,8 @@ enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeo
 gohma | ghoma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut = warpblue:45:50>0.5, white<3
 # Forest escape: the picture turns blue (view into the shaft) and then black: split right at the black screen.
 # After ";" the second way, for camera angles without the blue view: the view out of the cave after the loading screen.
-forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
+# It comes some seconds later: "black^" gives the split the beginning of the black screen before it
+forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; black^, ForestEscapeExit:0.85~0.55*3
 # Fairy Ocarina: Link looks at it in his hands, the view after Saria's scene is skipped. 0.94 in the run of another player, closest other scene 0.59
 fairyocarina | feenokarina | ocarina | okarina | -time | -zeit | -zelda | -skip = FairyOcarinaOwn:0.85~0.65
 # Guards: the courtyard behind the last guard, the first view after the loading screen. Until 3.2.0-rc.1 this split waited for Zelda's Letter, a minute later
@@ -48,12 +49,12 @@ letter | brief | zelda | -ruto | -ocarina | -okarina = ZeldasLetter:0.75 / Zelda
 # Zelda's Lullaby: Impa teaches it, before the notes come. 0.98 in two other runs
 lullaby | wiegenlied | zl | -letter | -brief = LullabyOwn:0.80~0.55
 # Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
-exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown | @entrance = black^, MarketExitOwn:0.60~0.42<10
+exitmarket | smuggle | boobsetup | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown | @entrance = black^, MarketExitOwn:0.60~0.42<10
 # Chickens: bottle, then the first loading zone after it (no death in the route, live run 2026-12-10: bottle 0.93,
 # nothing else above 0.6 before it; black screen 7 s after the bottle, 6 s long). Since 2.3.0 the black screen has to
 # come within 60 seconds of the bottle: without the limit a black screen 8.5 minutes later split (live 2026-12-15)
 # "Potion Shop" is the same moment (stream of the leaderboard's no. 2, 2026-12-24: bottle 0.94, black 5 s later)
-chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
+chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller | bottle | -smuggle | -letter | -ruto | -zelda | -setup | -fish | -poe = PotionBottle:0.74~0.50, black>1.5<60
 # Goron City entered: the first view after the loading screen. 0.97 with edges of 0.92 in another run, other scenes 0.62 with edges of 0.42
 entergoroncity | goroncityenter | goroncity | entergoronia | goronia | -done | -leave | -exit | -skip | -bracelet | -ruby | -tunic = black^, GoronCityOwn:0.80~0.60<10
 saria = SariasSong:0.76 / SariasSongOwn:0.76
@@ -64,12 +65,13 @@ enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -dea
 bomb | bombbag | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
 # The first view with the name of the place, only on the first visit. 0.98 in another run
 zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = black^, ZoraOwn:0.85~0.70<10 ; ZoraOwn:0.85~0.70
-dins | dinsfire | dinsfeuer = DinsFireOwn:0.63~0.45 / DinsFireOwn2:0.76
+dins | dinsfire | dinsfeuer | magic | -arrow | -bean | -double | -meter = DinsFireOwn:0.63~0.45 / DinsFireOwn2:0.76
 # Shadow Temple: "Friedhof" area name (German game text) or view of the entrance, then the loading zone within
 # 70 seconds. Black screens without one of these before them do not count. Going back to the title screen
 # (for example to reset the jump height) starts the rule over. Live run 2026-12-10: the banner reached 0.67 and the
 # entrance view 0.82 (other area banners like Kakariko: 0.09), so the thresholds are lower than the default
-schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+# After ";": the door behind the entrance, seen on the first visit, if none of these pictures was recognised. Time: the black screen before it
+schattentempel | schatten | shadowtemple | shadow | -med | -key | -trial | -noct | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85 ; black^, EnterShadowOwn2:0.80~0.50
 # Hover Boots item, then the white screen after Bongo Bongo
 boots | hover | -iron | -fortress | -boob = HoverBoots:0.70~0.58 / HoverBootsAdult:0.89
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
@@ -91,14 +93,15 @@ bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn
 # The glow only exists with the Ocarina of Time. Any% still plays the brown Fairy Ocarina, which does not glow (live run 2026-12-21:
 # no split). BoleroFairy is Link holding it right after the song (own run 0.99, blue ocarina 0.86, 37 other videos 0.57 at most).
 # Second way, if the Bolero was not seen: the big area name "Fire Temple" / "Feuertempel" (English and German, some seconds later).
-feuertempel | firetemple | enterfire | fireenter | feuerenter | -forest | -ice | -mirage | -trial | @entrance = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; FireTempleBannerBig:0.75~0.45 / FireStairsOwn:0.85~0.60
+feuertempel | firetemple | enterfire | fireenter | feuerenter | -forest | -ice | -mirage | -trial | @entrance = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85, LoadingTriforce:0.65<90 ; black^, FireTempleBannerBig:0.75~0.45 / FireStairsOwn:0.85~0.60
 # Item pictures look alike (Link holds the item up): thresholds set between the real moment and the most similar
 # other scene of a whole recorded run (2026-12-09)
 hammer | megaton | marteau | martelo | flareskip | rngcrash = MegatonHammerChild:0.72~0.62 / MegatonHammer:0.76~0.62 / MegatonHammerOwn:0.76~0.65
 # Ice Cavern entered: the first view, on the first visit. 0.97 with edges of 0.96 in another run, other scenes 0.73 with edges of 0.23
 entericecavern | icecavernenter | entereishohle | entereishoehle | -arrow | -trial | -key | -skip = black^, IceCavernOwn:0.85~0.70<10 ; IceCavernOwn:0.85~0.70
 # Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
-minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
+# "Mido skip" is the same moment: the skip leads straight to the Minuet
+minuet | menuett | midoskip | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 # Forest Temple entrance (since 3.1.0). In Any% Link is not in the picture: 0.79 and 0.80 on two leaderboard runs, 0.51 at most in the
 # minutes before. It fits only for about a quarter of a second, so one hit is enough
 enterforest | forestenter | -fire | -phantom | -trial | -medal | @entrance = black^, EnterForestOwn:0.72*1<10 ; EnterForestOwn:0.72*1
@@ -111,9 +114,9 @@ forestmedallion | forestmeda | phantomganon | phantom | waldamulett | -enter = w
 gerudocard | gerudotrainingcard | gerudopass | gerudotoken | gerudomembership | -enter | -skip | -fortress | -valley | -proving | -ground = GerudoPassOwn:0.85~0.72
 # Gerudo Fortress entered: the first view after the loading screen (0.83 in another run by day), or the view with the name
 # (first visit only, 0.82 by day and 0.71 by night in two other runs, other scenes 0.61 with edges of 0.33)
-enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black^, GerudoFortressOwn:0.65~0.50<10 ; GerudoFortressOwn2:0.60~0.45
+enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black^, GerudoFortressOwn:0.65~0.50<10 ; black^, GerudoFortressOwn2:0.60~0.45
 # Haunted Wasteland entered ("Gate Skip"): the first view after the loading screen. 0.92 with edges of 0.92 by night, the picture is from the day
-enterwasteland | enterhauntedwasteland | wastelandenter | entermiragedesert | gateskip | gerudogateskip | festungskip | fortressskip | gerudocardskip | cardskip | -exit | -leave | @entrance = black^, WastelandOwn:0.70~0.55<10
+enterwasteland | enterhauntedwasteland | enterdesert | -colossus | -kolos | wastelandenter | entermiragedesert | gateskip | gerudogateskip | gerudoskip | gfskip | festungskip | festungsskip | fortressskip | gerudocardskip | cardskip | -exit | -leave | @entrance = black^, WastelandOwn:0.70~0.55<10
 # Spirit Temple entered: the first view after the loading screen, on the first visit (0.98 in another run) or later
 enterspirit | enterspirittemple | enterchildspirit | spirittempleenter | entergeist | entergeisttempel | -trial | -medal | -boss | -key | -adult | @entrance = black^, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
 schild | shield | -deku | -hylia = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.80~0.52 / MirrorShieldDay:0.80~0.52 / MirrorShieldAlmostNight:0.80~0.52 / MirrorShieldDusk:0.80~0.52
@@ -145,14 +148,17 @@ trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75,
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
 entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
-tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
+# After ";": Link walks into the room behind the door (0.93 in four runs of another player, other scenes 0.63), with the time of the black screen before it
+tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
 # Ganon 1: picture of the old version, or the long white screen after Ganondorf is defeated
 # Enter Ganondorf: the view of the boss door at the top of the tower (picture made from a screenshot of AutoSplit-rs
 # by Torje Amundsen), then the black screen behind the door
-enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle | @entrance = GanonDoor:0.75, black<30
+enterganondorf | ganondorfdoor | bossdoor | climb | -tower | -down | -castle | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
 ganondorf | dorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2
 # "escape" is also a word of the forest escape rule: the place of the split in your list decides which one is meant
-flucht | collapse | escape | -forest | -enter = Collapse:0.62, black
+# After ";": the tower in the fog behind the black screen (0.88 with edges of 0.86 at least in six runs of four players, other scenes 0.84 with edges of 0.17), with the time of that black screen
+flucht | collapse | escape | -forest | -enter = Collapse:0.62, black ; black^, CollapseAfterOwn:0.80~0.50
 # End: the last hit is only visible for 0.3 s, two pictures cover it and one matching check is enough. After ";" the calm view
 # that follows about one second later: only if the hit was missed
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2
+# It comes 0.80 to 0.88 s after the hit (8 runs of 4 players), so the time is put back by 0.83 s
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2-0.83

@@ -119,6 +119,20 @@ namespace OoT26
             EvenlyWhite = even >= count * 85 / 100;
         }
 
+        // The question "Load / Cancel" for Trials Skip: the small picture of the save shows the purple sky outside of the castle (8 to 22
+        // points in six skips of two runners). A load inside of the castle before it, for the way up, has none
+        public static bool PurpleSave(SmallPicture picture)
+        {
+            int purple = 0;
+            for (int y = 12; y < 20; y++)
+                for (int x = 14; x < 25; x++)
+                {
+                    int p = y * SmallPicture.Width + x;
+                    if (picture.Red(p) - picture.Green(p) >= 40 && picture.Blue(p) - picture.Green(p) >= 40) purple++;
+                }
+            return purple >= 4;
+        }
+
         public double Brightness { get; private set; }      // average of the whole picture, 0..255
         public bool EvenlyDark { get; private set; }
         public bool EvenlyWhite { get; private set; }       // upper right part
