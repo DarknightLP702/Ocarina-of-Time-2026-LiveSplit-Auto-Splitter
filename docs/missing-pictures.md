@@ -24,12 +24,7 @@ A short clip of the moment (5 seconds before to 5 seconds after) is even better,
 | Magic | the Great Fairy gives the magic meter; best the moment that no other Great Fairy has | 4 | Forest Escape |
 
 ## Glitchless Any%
-
-"Runs" is how many of 10 Glitchless runs have this split.
-
-| Split | Picture to take | Runs |
-|---|---|---|
-| Enter Ice Cavern | first view inside | 1 |
+Nothing is missing for the splits of the runs we know.
 
 ## 100%
 

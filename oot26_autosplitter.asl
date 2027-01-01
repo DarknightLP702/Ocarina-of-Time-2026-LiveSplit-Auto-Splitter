@@ -1,4 +1,4 @@
-// OoT26 Autosplitter, version 3.3.0-rc.4 - split rules from categories/*.txt or splits.txt + automatic timer start
+// OoT26 Autosplitter, version 3.3.0-rc.5 - split rules from categories/*.txt or splits.txt + automatic timer start
 // Folder "oot26_logs" next to this .asl file (since 2.9.0; before these files were in oot26_images):
 //   log.txt          messages (no file paths, restarted on every load)
 //   log_previous.txt last log with detection data from an earlier load
@@ -40,7 +40,7 @@ startup
     settings.Add("debug", false, "Debug mode: more values in the log", "setup");
     settings.SetToolTip("debug", "Start button, Game Over and brightness values every second");
 
-    string version = "3.3.0-rc.4";   // used for the log and the backup folder
+    string version = "3.3.0-rc.5";   // used for the log and the backup folder
 
     // Folder of this .asl file: ask the LiveSplit layout for the script path
     string baseDir = null;
@@ -79,7 +79,7 @@ startup
         {
             string backup = System.IO.Path.Combine(System.IO.Path.Combine(baseDir, "oot26_backup"), "v" + version);
             System.IO.Directory.CreateDirectory(backup);
-            int copied = 0;
+            int copied = 0, failed = 0;
             var files = new System.Collections.Generic.List<string>(System.IO.Directory.GetFiles(folder));
             // Pictures in the language folders (en, de, fr ...); folders with a dash ("es-419") count too
             foreach (string subFolder in System.IO.Directory.GetDirectories(folder))
@@ -98,17 +98,23 @@ startup
                 if (!lower.EndsWith(".png") && lower != "splits.txt" && lower != "region.txt"
                     && System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(file)).ToLowerInvariant() != "categories") continue;
                 string target = System.IO.Path.Combine(backup, file.Substring(folder.Length + 1));
-                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
-                if (System.IO.File.Exists(target))
+                // One file that cannot be read (held by another program) must not stop the others
+                try
                 {
-                    if (Convert.ToBase64String(System.IO.File.ReadAllBytes(target))
-                        == Convert.ToBase64String(System.IO.File.ReadAllBytes(file))) continue;
-                    System.IO.File.Copy(target, target + ".old", true);
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
+                    if (System.IO.File.Exists(target))
+                    {
+                        if (Convert.ToBase64String(System.IO.File.ReadAllBytes(target))
+                            == Convert.ToBase64String(System.IO.File.ReadAllBytes(file))) continue;
+                        System.IO.File.Copy(target, target + ".old", true);
+                    }
+                    System.IO.File.Copy(file, target, true);
+                    copied++;
                 }
-                System.IO.File.Copy(file, target, true);
-                copied++;
+                catch (Exception) { failed++; }
             }
-            backupNote = "Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated";
+            backupNote = "Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated"
+                + (failed > 0 ? ", " + failed + " could not be copied" : "");
         }
         catch (Exception e) { backupNote = "Backup failed: " + e.GetType().Name; }
     }
@@ -1976,7 +1982,6 @@ startup
     vars.elseIndex = -1;    // split the two values below belong to
     vars.elseHits = 0;
     vars.elseArmed = false;
-    vars.elseMissSince = DateTime.MinValue;
     vars.matchSince = DateTime.MinValue;      // first check of the current unbroken match
     vars.Refs = refs;
     // Images that are only compared in one area (measured in a 1669x933 picture), not with the whole picture
@@ -2051,6 +2056,8 @@ startup
     vars.nextStartCheck = DateTime.MinValue;
     vars.checkEvery = 100.0;         // milliseconds between two checks, 50 in the own thread
     vars.nextSlow = DateTime.MinValue;
+    vars.hitMoment = DateTime.MinValue;     // without the own thread: the moment for the start and split blocks below
+    vars.hitSplit = -1;
     vars.moment = DateTime.MinValue;        // for the next Act: when it really happened on the screen, MinValue = now
     vars.splitMoment = DateTime.MinValue;   // the same of the last automatic split
     // "@entrance" in a rule, the last entry counts: the rule that is followed on after its split, -1 = none
@@ -2443,6 +2450,8 @@ update
         {
             DateTime moment = vars.moment;
             vars.moment = DateTime.MinValue;
+            vars.hitMoment = moment;
+            vars.hitSplit = expected;
             if (System.Threading.Thread.CurrentThread.ManagedThreadId == windowThread)
             {
                 if (what == "split") vars.hit = true;
@@ -2499,6 +2508,8 @@ update
             }
         };
         vars.Act = act;
+        vars.StartAt = startAt;
+        vars.SplitAt = splitMomentAt;
 
         // One check of the picture: 20 times a second in the own thread (with a capture card up to 60), 10 times without it
         Func<bool> check = () =>
@@ -3977,7 +3988,9 @@ update
                                         if (Array.Exists(entranceSteps[n], word => word != "black")) inside = false;
                                     // Sooner than 10 s it is still the same entry
                                     DateTime before = vars.againEntered;
-                                    if ((quietMoment - before).TotalSeconds >= 10 && seenAt >= (DateTime)vars.againNotBefore
+                                    // Trials Skip: the question "Load / Cancel" itself is seen. After "Save and exit" it is the next try, not the game going on
+                                    bool asksToLoad = Array.Exists(entranceSteps[0], word => word.Equals("trialsskipown", StringComparison.OrdinalIgnoreCase));
+                                    if ((quietMoment - before).TotalSeconds >= 10 && (seenAt >= (DateTime)vars.againNotBefore || asksToLoad)
                                         && (!inside || (((DateTime)vars.againLoadingBegan - before).TotalSeconds >= 5
                                             && (quietMoment - (DateTime)vars.againLoadingSeen).TotalSeconds <= 15)))
                                     {
@@ -4023,6 +4036,9 @@ update
                         // the hit, and within 3 seconds the calm view after it (the picture behind ";")
                         bool endNow = false;
                         int endRule = vars.endRule;
+                        // Only when the list ends with it: after a split for the credits, for example, the hit is not the end
+                        int[] endMap = (int[])vars.ruleMap;
+                        if (endMap == null || endMap.Length == 0 || endMap[endMap.Length - 1] != endRule) endRule = -1;
                         if ((int)vars.endSplit != index || (int)vars.deathState != 0)
                         {
                             vars.endSplit = index;
@@ -4267,10 +4283,21 @@ reset
 
 start
 {
-    return (bool)vars.startHit;
+    if (!(bool)vars.startHit || !(bool)vars.optStart) return false;
+    // Without the own thread: started here, so that the time counts from the moment on the screen
+    vars.startHit = false;
+    try { vars.StartAt(vars.hitMoment); }
+    catch (Exception) { }
+    return timer.CurrentPhase == TimerPhase.NotRunning;
 }
 
 split
 {
-    return vars.hit;
+    if (!(bool)vars.hit || !(bool)vars.optSplit) return false;     // LiveSplit asks here also with "Split" off
+    vars.hit = false;
+    int number = timer.CurrentSplitIndex;
+    if (number != (int)vars.hitSplit) return true;
+    try { vars.SplitAt(number, vars.hitMoment); }
+    catch (Exception) { }
+    return timer.CurrentSplitIndex == number;
 }

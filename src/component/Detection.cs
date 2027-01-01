@@ -116,7 +116,9 @@ namespace OoT26
             runner.AfterBoss = split > 0 && IsWarp(RuleOf(split - 1));
             runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null,
                 known ? choice.Set.Edges : null);
-            finalHit.Begin(split >= 0 && known ? choice.Set : null, split >= 0 && known ? choice.Rules[split] : null);
+            // Only when the list ends with it: after a split for the credits, for example, the hit is not the end
+            bool ends = known && split >= 0 && choice.Rules.Length > 0 && RuleOf(choice.Rules.Length - 1) == choice.Set.EndRule;
+            finalHit.Begin(ends ? choice.Set : null, ends ? choice.Rules[split] : null);
         }
 
         // Only the Start button, for the checks in between while its menu is open

@@ -16,6 +16,7 @@ namespace OoT26
         private static string seen = "";   // the file looked at last, so that nothing is read twice
         private static bool refused;       // said once
         private static bool looked;        // false until the first look after the start of LiveSplit
+        private static bool held;          // the file could not be read, said once
 
         // A newer DLL was installed since LiveSplit was started
         public static bool Installed { get; private set; }
@@ -79,7 +80,9 @@ namespace OoT26
                 if (stamp == seen) return false;
                 seen = stamp;
                 byte[] content = File.ReadAllBytes(other);
-                if (!Newer(content, other, own)) return false;
+                bool newer = Newer(content, other, own);
+                held = false;
+                if (!newer) return false;
 
                 step = "write";
                 Replace(own, content, file.LastWriteTimeUtc);
@@ -89,6 +92,13 @@ namespace OoT26
             }
             catch (Exception e)
             {
+                // Held by another program (virus scanner, unpacking): looked at again, a damaged file is not
+                if (step == "read" && (e is IOException || e is UnauthorizedAccessException))
+                {
+                    seen = "";
+                    if (held) return false;
+                    held = true;
+                }
                 log.Write(step == "read" ? "The DLL next to the data folder could not be read: " + e.GetType().Name
                     : "The new DLL could not be installed (" + e.GetType().Name + "): close LiveSplit and copy " + FileName
                         + " into its Components folder by hand");

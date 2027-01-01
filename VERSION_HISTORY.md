@@ -3,6 +3,22 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0-rc.5 – Banc routes and Trials Skip
+
+State of 2027-01-01, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Fixed: Banc routes, "Exit Market" came about 1:30 too early,** at the way out over the drawbridge that Banc Storage needs for the bug. It now waits for the shooting gallery first. Checked on videos of five runs of three players
+  (Child Fire and Tunicless, not Bracelet and BotW Tunic). If your Banc route leaves the shooting gallery out, do this split by hand.
+- **Fixed: "Trials Skip" and "Save and exit".** Saving and leaving to the title screen could pass for the load, because the two questions look alike. And when the skip failed and you load again, the split moves to the new try, now also after the title
+  screen. That needs the question whether to load: "Continue" shows none, and on the title screen it is not always recognised.
+- **Fixed: a split after the last hit.** When a list goes on after Ganon (for example "Credits") and an earlier split was still open, the last hit ended the whole run. Now it only does that when the list ends with it.
+- **Fixed: the wood look could write into the layout (component).** While the layout settings were open, a colour that was never set (for example the outline of the separators) was saved as the colour of the window around it. In all versions
+  since the look was added. Switched off, transparent labels and round buttons are transparent again and not grey.
+- **Fixed: script with "Check the pictures in an own thread" switched off:** start and splits get the moment on the screen there too. Before, a start by the intro was 4.7 s late and entrances came with the first view inside.
+- **Fixed: a file held by another program** (virus scanner, OBS) no longer stops the whole backup, only that file is missing and the log says how many. An update DLL that could not be read is looked at again.
+- My splits: a line written by hand that changes the limit of a picture the other splits use as well is now named in the log.
+- **Share my log** names the right Discord tag: dark702.
+
 ## v3.3.0-rc.4 – Entrances and your own splits
 
 State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.

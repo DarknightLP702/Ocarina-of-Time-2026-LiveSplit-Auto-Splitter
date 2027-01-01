@@ -6,7 +6,7 @@ using System.Xml;
 
 namespace OoT26
 {
-    // Which releases the component tells about. A running test version is always told about newer ones, unless Off
+    // Which releases the component tells about. A running test version is told about newer ones too, and with Off still about its full version
     public enum UpdateCheck { Off, Full, Test }
 
     // The settings of the component. The check thread always gets a copy, so nothing changes during a check

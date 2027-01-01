@@ -126,7 +126,7 @@ stamps.
 
 Component:
 1. Click **Share my log** on the settings page, or in the small window after a finished run.
-2. The ZIP is made and copied. Press **Ctrl+V** in a Discord message to **DarknightLP702** and send it. That is private, only the two of you see it.
+2. The ZIP is made and copied. Press **Ctrl+V** in a Discord message to **dark702** (DarknightLP702) and send it. That is private, only the two of you see it.
 
 In the ZIP: the log of now and the one before, `region.txt`, the rule file of your category, and a picture of your game only if you say yes. Paths and your Windows
 user name are taken out. Nothing is sent by itself. The ZIP lies in `oot26_logs`, look into it if you like. The window after a run comes once, for runs of 10 minutes or more; switch it off with the box in it.

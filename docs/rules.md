@@ -145,7 +145,8 @@ its time moves to the new entry, until the next split is made. The log says `Spl
 - It works for the forest escape and for entering the Deku Tree, Dodongo's Cavern, Shadow Temple, Fire Temple, Forest Temple, Ganon's Castle and
   Ganondorf's room: the rules with the word `@entrance`. Items and bosses are not touched, there only the result counts.
 - Only splits the autosplitter made itself are moved, not those made by hand, skipped or undone.
-- Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds), a fall into a hole
+- Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds; "Trials Skip" does count there, because it
+  sees the question "Load / Cancel" itself: save, exit and load is the next try), a fall into a hole
   behind the entrance, and everything in the first 10 seconds.
 - If the next split waits for the same place ("Enter Fire", then "Enter Fire 2"), the second entry belongs to that split.
 - You want the first entry to stay: delete ` | @entrance` in the rule, best in your [own rule files](#own-rule-files).

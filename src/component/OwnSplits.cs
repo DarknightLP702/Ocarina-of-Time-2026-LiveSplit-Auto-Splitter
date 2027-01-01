@@ -71,7 +71,15 @@ namespace OoT26
             if (used.Count == 0) return choice;
             log.Write("My splits: " + used.Count + " (" + string.Join(", ", used.ToArray()) + ")");
             if (choice.Set == null) return new Choice(own, rules);
-            foreach (KeyValuePair<string, double> pair in own.Thresholds) choice.Set.Thresholds[pair.Key] = pair.Value;
+            foreach (KeyValuePair<string, double> pair in own.Thresholds)
+            {
+                double shipped;
+                // Only in lines written by hand: the tab gives every split a picture of its own
+                if (choice.Set.Thresholds.TryGetValue(pair.Key, out shipped) && shipped != pair.Value)
+                    log.Write(string.Format(CultureInfo.InvariantCulture, "My splits: {0} counts from {1:0.00} now (before {2:0.00}), in every split with this picture. For one split alone copy the picture under another name",
+                        pair.Key, pair.Value, shipped));
+                choice.Set.Thresholds[pair.Key] = pair.Value;
+            }
             foreach (KeyValuePair<string, double> pair in own.Edges) choice.Set.Edges[pair.Key] = pair.Value;
             return new Choice(choice.Set, rules);
         }

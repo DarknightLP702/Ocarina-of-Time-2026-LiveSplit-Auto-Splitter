@@ -16,7 +16,7 @@ namespace OoT26
     internal sealed class LogShare
     {
         internal const string Problems = "https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues/new/choose";
-        internal const string Contact = "DarknightLP702";
+        internal const string Contact = "dark702";
         internal static readonly TimeSpan LongEnough = TimeSpan.FromMinutes(10);   // a shorter one was only a test
         internal static readonly TimeSpan Wait = TimeSpan.FromSeconds(8);          // a wrong last split can be undone first
 

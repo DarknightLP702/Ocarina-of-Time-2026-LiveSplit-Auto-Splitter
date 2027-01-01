@@ -12,8 +12,9 @@ enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeo
 forestescape | waldflucht | escape | -castle | -tower | -ganon | @entrance = blue*3, black*1<4 ; ForestEscapeExit:0.85~0.55*3
 # Fairy Ocarina: Link looks at it in his hands, the view after Saria's scene is skipped. 0.94 in the run of another player, closest other scene 0.59
 fairyocarina | feenokarina | ocarina | okarina | -time | -zeit | -zelda | -skip = FairyOcarinaOwn:0.85~0.65
-# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
-exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown | @entrance = black^, MarketExitOwn:0.60~0.42<10
+# Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen. Banc Storage goes out once before, for the bug,
+# so this rule waits for the shooting gallery first (five runs of three players). Without the gallery in the route, take the rule of any.txt
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown | @entrance = ShootingGalleryOwn:0.80~0.60, black^, MarketExitOwn:0.60~0.42
 chicken | cucco | huhn | huehn | cms | csm | storage | potionshop | potionseller = PotionBottle:0.74~0.50, black>1.5<60
 # Dodongo's Cavern entered: the first view after the loading screen
 enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black^, EnterDodongoOwn:0.70~0.55<10
@@ -62,7 +63,7 @@ lighttrial | triallight | lichtprufung | lichtpruefung | -enter | -skip | -begin
 spirittrial | trialspirit | geisterprufung | geisterpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
 # Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
 # wherever the game puts you in the tower. 0.89 with edges of 0.94 in four other runs. Loaded again before the next split: the last time counts
-trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10
+trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10 ! TitleConfirm:0.85
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
 entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")

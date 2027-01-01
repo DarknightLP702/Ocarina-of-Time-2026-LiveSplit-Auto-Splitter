@@ -92,7 +92,7 @@ element | pruefung | trial | barrier | barriere | endtrials | -begin | -enter | 
 bosskey | bk | -trial | -tower | -exit | -skip | -spirit | -shadow | -water | -fire | -forest = BossKeyOwn:0.88~0.58
 # Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
 # wherever the game puts you in the tower. 0.89 with edges of 0.94 in four other runs. Loaded again before the next split: the last time counts
-trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10
+trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10 ! TitleConfirm:0.85
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
 entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
