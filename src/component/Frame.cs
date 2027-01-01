@@ -105,10 +105,37 @@ namespace OoT26
             PartBlue = partBlue / count;
             BlueMinusRed = PartBlue - partRed / count;
             BlueMinusGreen = PartBlue - partGreen / count;
+
+            // A white screen: one brightness (measured: 95 % of the pixels and more, in other bright pictures 57 % at most), no colour
+            double level = (partRed + partGreen + partBlue) / (count * 3);
+            if (level < 140.0 || Math.Abs(BlueMinusRed) > 12.0 || Math.Abs(BlueMinusGreen) > 12.0) return;
+            int even = 0;
+            for (int y = 0; y < PartHeight; y++)
+                for (int x = PartLeft; x < SmallPicture.Width; x++)
+                {
+                    int p = y * SmallPicture.Width + x;
+                    if (Math.Abs((picture.Red(p) + picture.Green(p) + picture.Blue(p)) / 3.0 - level) <= 8.0) even++;
+                }
+            EvenlyWhite = even >= count * 85 / 100;
+        }
+
+        // The question "Load / Cancel" for Trials Skip: the small picture of the save shows the purple sky outside of the castle (8 to 22
+        // points in six skips of two runners). A load inside of the castle before it, for the way up, has none
+        public static bool PurpleSave(SmallPicture picture)
+        {
+            int purple = 0;
+            for (int y = 12; y < 20; y++)
+                for (int x = 14; x < 25; x++)
+                {
+                    int p = y * SmallPicture.Width + x;
+                    if (picture.Red(p) - picture.Green(p) >= 40 && picture.Blue(p) - picture.Green(p) >= 40) purple++;
+                }
+            return purple >= 4;
         }
 
         public double Brightness { get; private set; }      // average of the whole picture, 0..255
         public bool EvenlyDark { get; private set; }
+        public bool EvenlyWhite { get; private set; }       // upper right part
         public double Warm { get; private set; }            // red minus blue of the whole picture (fire, orange light)
         public double PartBlue { get; private set; }        // the last three: upper right part
         public double BlueMinusRed { get; private set; }

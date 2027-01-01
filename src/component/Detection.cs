@@ -8,7 +8,7 @@ namespace OoT26
 {
     // What the timer has to do after a check. More than one is possible
     [Flags]
-    public enum TimerActions { None = 0, Split = 1, Start = 2, Restart = 4, EnteredAgain = 8 }
+    public enum TimerActions { None = 0, Split = 1, Start = 2, Restart = 4, EnteredAgain = 8, Finish = 16 }
 
     // Looks at one picture after the other and says when to start and split. Knows nothing of LiveSplit, the capture or the clock:
     // the caller hands over the timer state, the picture and the time
@@ -19,10 +19,13 @@ namespace OoT26
 
         private readonly ILog log;
         private readonly BlackLevel black;
+        private readonly WhiteLevel white;
         private readonly DeathGuard death;
         private readonly RuleRunner runner;
         private readonly StartButton button;
         private readonly Reentry reentry;
+        private readonly FinalHit finalHit;
+        private readonly IntroStart intro;
         private Choice choice;
         private int split = -1;              // current split, -1 = timer not running
         private bool fired;                  // the current split was triggered here
@@ -34,10 +37,13 @@ namespace OoT26
         {
             this.log = log;
             black = new BlackLevel(log);
+            white = new WhiteLevel(log);
             death = new DeathGuard(pictures, black, log);
-            runner = new RuleRunner(pictures, black, death, log);
+            runner = new RuleRunner(pictures, black, white, death, log);
             button = new StartButton(pictures, log);
-            reentry = new Reentry(pictures, black, death);
+            reentry = new Reentry(pictures, black, white, death);
+            finalHit = new FinalHit(pictures);
+            intro = new IntroStart(pictures);
         }
 
         public RuleRunner Runner { get { return runner; } }
@@ -89,6 +95,9 @@ namespace OoT26
             else reentry.Stop();
         }
 
+        // The picture comes from another card, window or area now
+        public void SourceChanged() { white.Forget(); }
+
         // The rule of a boss: the blue light of the warp, then the white screen
         private static bool IsWarp(Rule rule)
         {
@@ -104,8 +113,12 @@ namespace OoT26
         private void Begin()
         {
             bool known = choice != null && choice.Set != null && split < choice.Rules.Length;
+            runner.AfterBoss = split > 0 && IsWarp(RuleOf(split - 1));
             runner.Begin(split, !known ? null : split < 0 ? choice.Set.StartRule : choice.Rules[split], known ? choice.Set.Thresholds : null,
                 known ? choice.Set.Edges : null);
+            // Only when the list ends with it: after a split for the credits, for example, the hit is not the end
+            bool ends = known && split >= 0 && choice.Rules.Length > 0 && RuleOf(choice.Rules.Length - 1) == choice.Set.EndRule;
+            finalHit.Begin(ends ? choice.Set : null, ends ? choice.Rules[split] : null);
         }
 
         // Only the Start button, for the checks in between while its menu is open
@@ -142,11 +155,27 @@ namespace OoT26
                 if (running || waits) black.Watch(frame.Colours);
                 else black.Interrupt();
             }
+            if (running || waits) white.Watch(frame.Colours, now);
+            else white.Interrupt();
             TimerActions actions = shot == null ? TimerActions.None : CheckStart(shot, now, running, active, report);
             if (slow) runner.DeathChanged(death.Watch(frame, now, report));
             runner.Watched.Watch(frame, now);
 
+            // A new game has begun and the press was not recognised. Runs of one dungeon have a start of their own
+            bool idle = StartOn && !active && split < 0 && (choice == null || choice.Set == null || choice.Set.StartRule == null);
+            if (intro.Check(frame, now, idle && (actions & TimerActions.Start) == 0))
+            {
+                Moment = intro.Moment;
+                log.Write("The press of Start was not recognised, but the intro of a new game -> TIMER START");
+                return actions | TimerActions.Start;
+            }
             bool again = running && reentry.Check(frame, now, runner.EveryFrame, runner.Interval, death.Active);
+            if (running && finalHit.Check(frame, now, runner.EveryFrame, death.Active))
+            {
+                Moment = finalHit.Moment;
+                log.Write("The last hit was seen while split " + (split + 1) + " was still open -> RUN FINISHED" + time());
+                return actions | TimerActions.Finish;
+            }
             if (!running && !waits || (death.Active && !runner.ExpectsDeath) || now < cooldownUntil
                 || !runner.Check(frame, now, report && (running || Death.Debug), time))
             {

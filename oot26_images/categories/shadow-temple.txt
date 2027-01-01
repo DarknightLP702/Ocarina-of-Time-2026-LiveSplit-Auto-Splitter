@@ -3,8 +3,8 @@
 # Experimental: no run has been played with it. The timer starts by itself when the first view of the dungeon is there (the rule @start, only while the timer stands at zero); the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterShadowOwn:0.85<10
-hover | -fortress = HoverBoots / HoverBootsAdult:0.89
-shadowkey | 1stshadow | firstshadow | -boss | -temple = ShadowKeyOwn:0.90
+hover | -fortress = HoverBoots:0.70~0.58 / HoverBootsAdult:0.89
+shadowkey | 1stshadow | firstshadow | -boss | -temple = ShadowKeyOwn:0.84~0.60
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
-bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | shadowtemple | schattentempel | shadow | end | ende | finish | warp | -key | -dodongo | -king | -enter | -noct | -trial | -song = warpblue, white<3
+bongobongo | bongo | shadowmedallion | shadowmeda | schattenamulett | shadowtemple | schattentempel | shadow | end | ende | finish | warp | -key | -dodongo | -king | -enter | -noct | -trial | -song = warpblue:45:50>0.5, white<3

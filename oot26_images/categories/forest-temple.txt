@@ -3,5 +3,5 @@
 # Experimental: no run has been played with it. The timer starts by itself when the first view of the dungeon is there (the rule @start, only while the timer stands at zero); the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterForestOwn:0.72*1<10
-fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.86~0.48
-phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | forest | end | ende | finish | warp | -enter | -minuet | -escape = warpblue, white<3
+fairybow | bow | bogen | arco | -ocarina | -sling = FairyBow:0.86~0.70
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | forest | end | ende | finish | warp | -enter | -minuet | -escape = warpblue:45:50>0.5, white<3

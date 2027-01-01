@@ -16,6 +16,7 @@ namespace OoT26
         public int LimitSeconds;     // "<20": seconds after the step before, 0 = no time limit
         public int QuickHits;        // "*3": matching checks in a row, 0 = two
         public double HoldSeconds;   // ">1.5": seconds it must be seen without a break
+        public bool GivesTime;       // "black^": the split gets the moment this black screen began, the steps after it only make sure
         public double DelaySeconds;  // "+0.3", last step only: the split belongs so long after the first moment it was seen
     }
 
@@ -26,6 +27,8 @@ namespace OoT26
         public string[] Cancels;         // "!": pictures that start the rule over
         public string[] OtherPictures;   // ";": pictures that split on their own
         public int OtherHits;
+        public double OtherMinus;        // "; picture:0.80-0.83": the split belongs so many seconds before the first moment that picture is seen
+        public bool OtherFromBlack;      // "; black^, picture": the split gets the beginning of the black screen before that picture, when there was one
         internal string Place;           // file and line, for messages
         internal readonly List<string> Unchecked = new List<string>();   // names damaged by a mistake already said
 
@@ -34,6 +37,9 @@ namespace OoT26
 
         // "... | @entrance = steps": entered again before the next split, the last entry counts (see Reentry)
         public bool IsEntrance { get { return Has("@entrance"); } }
+
+        // "... | @end = hit ; calm view": ends the run, whatever split is due (see FinalHit)
+        public bool IsEnd { get { return Has("@end"); } }
 
         private bool Has(string word) { return Array.Exists(Keys, key => key.Equals(word, StringComparison.OrdinalIgnoreCase)); }
     }
@@ -65,6 +71,8 @@ namespace OoT26
         public Dictionary<string, double> Thresholds { get; private set; }   // picture name -> threshold
         public Dictionary<string, double> Edges { get; private set; }        // "image:0.85~0.6": the edges must fit too, so well
         public Rule StartRule { get { return Rules.Find(rule => rule.IsStart); } }   // null = only the Start button starts
+
+        public Rule EndRule { get { return Rules.Find(rule => rule.IsEnd); } }       // null = only the last split ends the run
 
         // Reads all rule files of the data folder: categories\*.txt in name order, then splits.txt. A file with the same
         // name in the own folder counts instead, a new name is one more category
@@ -191,6 +199,7 @@ namespace OoT26
                 string keyText = keys[k].Trim();
                 keys[k] = keyText.StartsWith("@") ? keyText
                     : keyText.StartsWith("-") ? "-" + SplitNames.Norm(keyText.Substring(1))
+                    : keyText.StartsWith("?") ? "?" + SplitNames.Norm(keyText.Substring(1))
                     : SplitNames.Norm(keyText);
             }
             rule.Keys = keys;
@@ -205,6 +214,19 @@ namespace OoT26
             {
                 string otherText = right.Substring(semicolon + 1);
                 right = right.Substring(0, semicolon);
+                Match fromBlack = Regex.Match(otherText, @"^\s*black\s*\^\s*,", RegexOptions.IgnoreCase);
+                if (fromBlack.Success)
+                {
+                    rule.OtherFromBlack = true;
+                    otherText = otherText.Substring(fromBlack.Length);
+                }
+                // Only after a number (limit or *), a name can end with "-2" itself
+                Match minus = Regex.Match(otherText, @"([:~*]\s*[0-9.]+\s*)-\s*([0-9]+(\.[0-9]+)?)\s*$");
+                if (minus.Success)
+                {
+                    rule.OtherMinus = double.Parse(minus.Groups[2].Value, CultureInfo.InvariantCulture);
+                    otherText = otherText.Substring(0, minus.Index) + minus.Groups[1].Value;
+                }
                 if (RuleCheck.BadStar(otherText))
                 {
                     log.Write(place + ": * needs one whole number from 1 to 9 after ;, for example name*3");
@@ -303,6 +325,13 @@ namespace OoT26
                 log.Write(place + ": a delay needs seconds after +, for example name+0.3");
                 bad = true;
             }
+            // "black^": the time of the split is the beginning of this black screen (the way in), also when the view behind it comes seconds later
+            if (stepText.Contains("^"))
+            {
+                stepText = stepText.Replace("^", "");
+                step.GivesTime = !last && stepText.Split('<')[0].Trim().ToLowerInvariant() == "black";
+                if (!step.GivesTime) log.Write(place + ": ^ only works after the word black, and not in the last step, ignored (write for example black^, picture<10)");
+            }
             // "step<20": within 20 seconds after the step before it
             int less = stepText.IndexOf('<');
             if (less >= 0)
@@ -320,10 +349,13 @@ namespace OoT26
                 double threshold;
                 if (alts[m].Trim().ToLowerInvariant().StartsWith("warpblue:"))
                 {
-                    // "warpblue:20": own limit of this rule instead of 55, stays in the word (see WarpBlueNeeds)
+                    // "warpblue:20": own limit of this rule instead of 55, "warpblue:45:50": also at most 50 % as bright as a
+                    // white screen. Both stay in the word (see WarpBlueNeeds)
                     alts[m] = alts[m].Trim().ToLowerInvariant();
-                    int needs;
-                    if (int.TryParse(alts[m].Substring(9), out needs) && needs >= 1 && needs <= 255) continue;
+                    int needs, light = 1;
+                    string[] numbers = alts[m].Split(':');
+                    if (numbers.Length <= 3 && int.TryParse(numbers[1], out needs) && needs >= 1 && needs <= 255
+                        && (numbers.Length == 2 || int.TryParse(numbers[2], out light)) && light >= 1 && light <= 100) continue;
                     log.Write(place + ": warpblue needs a whole number from 1 to 255, using 55 (write for example warpblue:20)");
                     alts[m] = "warpblue";
                     continue;
@@ -390,7 +422,15 @@ namespace OoT26
         // King Dodongo needs less: over his brown room the beam only reaches 28 (issue #15)
         public static double WarpBlueNeeds(string word)
         {
-            return word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Substring(9)) : 0.0;
+            return word == "warpblue" ? 55.0 : word.StartsWith("warpblue:") ? int.Parse(word.Split(':')[1]) : 0.0;
+        }
+
+        // "warpblue:45:50": the picture is at most 50 % as bright as a white screen, 0 = any brightness. The room of a boss is dark;
+        // the flight of a warp song, the ice cavern and the sky are as blue in front of their white screens, but bright
+        public static double WarpBlueLight(string word)
+        {
+            string[] numbers = word.Split(':');
+            return numbers.Length > 2 && numbers[0] == "warpblue" ? int.Parse(numbers[2]) : 0.0;
         }
 
         // Old name of the picture (until 2.8)
@@ -400,7 +440,7 @@ namespace OoT26
         }
 
         // Words that are not pictures
-        internal static readonly string[] Words = { "black", "fullblack", "white", "blue", "warpblue", "warm", "death" };
+        internal static readonly string[] Words = { "black", "fullblack", "white", "blue", "warpblue", "warm", "dark", "death" };
 
         internal static bool IsBuiltIn(string token)
         {

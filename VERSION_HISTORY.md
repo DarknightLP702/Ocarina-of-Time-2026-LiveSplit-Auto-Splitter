@@ -3,6 +3,105 @@
 Versioning: `MAJOR.MINOR.PATCH`. A new feature raises the minor number, a fix or small improvement the patch number,
 a fundamental change of how the game is detected (for example memory reading) the major number.
 
+## v3.3.0 – One-Click Update
+
+State of 2027-01-01. Everything of the five test versions below (updates with one click, entrances on time, item-only pictures, bosses told apart from other white screens, "My splits", "Share my log" and more), and since rc.5:
+
+- **A black border around the game is cut off by itself.** When the screen size of the console is below 100 %, or a source in OBS is a bit too small, all pictures were compared a bit shifted: in a run with a border of 2 % the Fairy Bow
+  was missed (0.81 of 0.86), other items were only just enough. The border must be black on all four sides, as wide left as right and above as below, in 30 bright pictures. Checked on videos of five runs without a border (none found
+  in 3,900 pictures) and two with one. The log names it. Script and component.
+- **Fixed: "Trials Skip" split at a load before the skip.** Some runners save and load inside of the castle on the way up. Now the small picture of the save must show the purple sky outside of the castle. Checked on six skips of two runners: all
+  split, and the load before one of them no longer does. Script and component.
+- **Backups get the right time.** When the usual way of a split was not recognised and the picture after it splits instead, the split now gets the moment itself: Forest Escape (was about 4 s late), Fire Temple (about 8 s) and Gerudo Fortress the beginning of the black screen,
+  the end of the run 0.83 s before the calm view. New in rules: `; black^, picture` and `; picture:0.80-0.83`, see [Split rules](docs/rules.md#rule-format). Script and component.
+- **Enter Ganondorf (and Tower), Collapse and Shadow Temple have a backup:** the room behind the door, the tower in the fog and the door behind the entrance, also with the time of the black screen.
+- **More names:** `Mido Skip` (the Minuet) in every Any% route, `Gerudo Skip`, `GF Skip` and `Enter Desert` (the Wasteland entered, like `Fortress Skip`), `Magic` (Din's Fire), `Bottle` (the bottle from the potion shop), `Smuggle` and `BOoB Setup` (Exit Market).
+
+## v3.3.0-rc.5 – Banc routes and Trials Skip
+
+State of 2027-01-01, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Fixed: Banc routes, "Exit Market" came about 1:30 too early,** at the way out over the drawbridge that Banc Storage needs for the bug. It now waits for the shooting gallery first. Checked on videos of five runs of three players
+  (Child Fire and Tunicless, not Bracelet and BotW Tunic). If your Banc route leaves the shooting gallery out, do this split by hand.
+- **Fixed: "Trials Skip" and "Save and exit".** Saving and leaving to the title screen could pass for the load, because the two questions look alike. And when the skip failed and you load again, the split moves to the new try, now also after the title
+  screen. That needs the question whether to load: "Continue" shows none, and on the title screen it is not always recognised.
+- **Fixed: a split after the last hit.** When a list goes on after Ganon (for example "Credits") and an earlier split was still open, the last hit ended the whole run. Now it only does that when the list ends with it.
+- **Fixed: the wood look could write into the layout (component).** While the layout settings were open, a colour that was never set (for example the outline of the separators) was saved as the colour of the window around it. In all versions
+  since the look was added. Switched off, transparent labels and round buttons are transparent again and not grey.
+- **Fixed: script with "Check the pictures in an own thread" switched off:** start and splits get the moment on the screen there too. Before, a start by the intro was 4.7 s late and entrances came with the first view inside.
+- **Fixed: a file held by another program** (virus scanner, OBS) no longer stops the whole backup, only that file is missing and the log says how many. An update DLL that could not be read is looked at again.
+- My splits: a line written by hand that changes the limit of a picture the other splits use as well is now named in the log.
+- **Share my log** names the right Discord tag: dark702.
+
+## v3.3.0-rc.4 – Entrances and your own splits
+
+State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Entrances get the time of the loading screen.** The split of an entrance came with the first view inside, 2 to 8 seconds after the runner pressed. It is still recognised by that view, but now gets the time when the
+  screen went black: at most 0.5 s from the runner in 16 entrances of five runs, two runners who press at that moment (Leave Castle Town, Wasteland, Fire Temple, Twinrova, Ganon's Castle). **Your old times for these splits are some seconds longer.** A slow
+  console with a long loading screen no longer misses them. New mark in rules: `black^`, see [Entrances](docs/rules.md#entrances-the-time-of-the-loading-screen). Script and component.
+- **New tab "My splits" on the settings page (component):** make a split from the picture of your game, with a frame around what counts, and see live how well any split fits. No rule file, no
+  other program, an update does not touch it. See [My splits](docs/setup.md#my-splits).
+- **New splits:** the six trials one by one (`Forest Trial`, `Water Trial` ... in any order; Any% with all its routes, Glitchless, All Dungeons, 100% and Ganondorf's Castle), `Enter Goron City`, and in 100% and Glitchless 100%
+  `Mask of Truth`, `Zora Tunic`, `Dampé Race` and `Double Defense`. Every split of our own 100% files has a rule now. Checked on videos of other runs only, nobody has played with them yet, see
+  [Accuracy](docs/accuracy.md#single-splits-since-330-rc3).
+- **`Sword + Shield` and `Silver Scale + Bug` split** (Child Dungeons, BOoB route), at the shield and at the bug. The pictures come from a tester. Only the end of the run is left to split by hand there.
+- **"Ocarina of Time" splits in Glitchless and 100% without another name.** Until now it had to be called "Ocarina of Time - Zelda". New in rules: a word with `?` in front does not count while the
+  rule file is picked, see [Split rules](docs/rules.md#rule-format).
+- **Share my log (component):** the button is on the first page now (before: **Report a problem** on the page **More**). One click makes the ZIP and copies it, **Ctrl+V** in Discord sends it. After a finished
+  run of 10 minutes or more a small window asks once; it can be switched off there. **Perfect runs are welcome too.** Nothing is sent by itself. **Open the log** has moved to the page **More**.
+- **More names:** `Zelda` (the letter), `Barrier` and `End Trials` (the trials) in every category that has these splits.
+- **Fixed:** "Begin Trials" got the rule for the end of the trials, "Enter Forest Trial" and "Enter Fire Trial" the rules of the temples.
+
+## v3.3.0-rc.3 – Bosses
+
+State of 2026-12-31, a pre-release for testers. The latest full version is v3.2.0. Script and component.
+
+- **Teleports no longer pass for a boss.** Warp songs, Sheik's Deku Nut, the ice cavern and some other scenes are blue and then white too, like the warp after a boss. In eight whole runs
+  20 such white screens would have split most bosses if they had been due, now 2, both in Ganon's Castle. Ganondorf: 37, now none. King Dodongo, Morpha and Barinade got better too, but less, see [Bosses](docs/accuracy.md#bosses). The boss warp itself splits at the same time as before.
+  Mostly lists with bosses only were at risk.
+- **Bosses on darker captures:** the limit for "white" was fixed, one tester's card was only 2 % above it. Now the brightness of a white screen is measured, the first time in the intro of the
+  game. A normal capture keeps the old limit. New line in the log: `White level`.
+- **A boss splits too when its light is already there as the split becomes due,** for example when you did the split before it late by hand.
+- **Less work for the PC:** one picture of the capture card takes less than half the time (1920x1080: 0.9 instead of 2.5 ms in the test), also in the script (capture helper 2.8). In a run
+  the whole picture is copied every 5 seconds only, not every second.
+- **Fixed:** when a capture card gave no picture in its very first second, the component stayed with 10 to 20 pictures a second until LiveSplit was restarted. Now it tries again
+  while the timer stands still, and says so in the log.
+- Rules: new word `dark`, and `warpblue:45:50` for "at most half as bright as a white screen", see [Split rules](docs/rules.md). Own rules work as before.
+
+## v3.3.0-rc.2 – Updates you can see
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0. Component only, the script and all pictures and rules are as in rc.1.
+
+- **After an update LiveSplit says that it worked:** which version runs now and which one was there before, with a link to what is new. Once; it is in the log too.
+- **New versions are also found while you play for hours:** after a reset the component looks again, at most every 30 minutes, in the background. Never during a run. A window
+  comes only when there is something new, and **Later** holds until the next version or the next start.
+- **A gem next to the version number** on the settings page: green = newest version, gold = newest test version, orange = there is a newer one, clear = no answer or switched off.
+- **Two switches instead of one button** on the page **More**: **Look for updates** and **Test versions too**. The settings you have stay.
+
+## v3.3.0-rc.1 – One-Click Update, first test version
+
+State of 2026-12-30, a pre-release for testers. The latest full version is v3.2.0.
+
+- **Shorter moments are found (capture card):** a picture must be seen for 4 frames at 60 fps, in 3.2.0 for 7. The time of the split is still that of the first
+  frame. White and black screens need 0.15 s as before. Replays of 33 own recordings with 105 rules gave no split at a new place.
+- **The script looks at every picture of a capture card**, up to 60 a second instead of 20, and counts by time like the component. In the test with a simulated card
+  4, 5 and 7 frames were found 5 of 5 times each, the time 4 to 7 ms after the first frame. The LiveSplit window does not wait for the card. When a check takes too
+  long it goes back to 20 a second. It needs about half of one processor core then; the component does the same with clearly less. Window and screen area stay at up to 20: Windows needs 15 to 20 ms for one copy of the screen.
+- **Updates with one click (component):** when LiveSplit starts, it says if a newer version is out. **Update now** downloads it from this project's release page, checks it,
+  installs it and starts LiveSplit again. No ZIP, no waiting, no second start. Never during a run, never without your click; it can be switched off. Test versions only if you want
+  them (settings page), with a way back to the latest full version; when the full version is out, a test version has to be updated. The step to 3.3.0 itself
+  is still by hand. See [Updating](docs/setup.md#updating).
+- **Item pictures show only the item:** Link, chest, light and room no longer count. In seven whole runs of four runners the item pictures were hard to tell apart before (Mirror Shield: right 0.90,
+  another item 0.91), now they are far apart. [Accuracy, split by split](docs/accuracy.md): the right moment reached at least 107 % of its limit, anything else at most 93 %. A slightly wrong picture area is forgiven. New picture `MirrorShieldOwn.png`; many limits are lower or also check the edges.
+- **The last hit always counts:** when an earlier split is still open (missed, forgotten, not in your route), the hit on Ganon still ends the run with its exact time. The open splits
+  are skipped. New word `@end` in the rules, see [The last hit always counts](docs/rules.md#the-last-hit-always-counts). Script and component.
+- **Second way to start:** when the press on the Start button was not seen, the timer starts at the first picture of the intro 4.6 seconds later and gets the time of the
+  press, 0.02 to 0.08 s off in six runs. Only while the timer stands at zero. Script and component. New picture `IntroOwn.png`.
+- Script: after a reset or undo to the same split, the second way of its rule began with what it had seen before. Now it begins fresh, as in the component.
+- **Capture helper 2.7** shrinks the pictures for the script, more than twice as fast as before. With an older `oot26_capture.dll` the script does it itself.
+- README: [Technical details](README.md#technical-details) with measured numbers.
+
 ## v3.2.0 – Accuracy Update
 
 State of 2026-12-30. Everything of the three test versions below (more automatic splits, more exact times, the last entry counts, "Report a problem" and more),

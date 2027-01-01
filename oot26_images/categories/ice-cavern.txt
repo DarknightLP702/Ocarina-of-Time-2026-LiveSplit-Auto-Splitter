@@ -1,4 +1,4 @@
 # Rules for a run of one dungeon: Ice Cavern. Used when the Run Category of your splits is "Ice Cavern" (Any%, 100% and Glitchless alike).
 # The format is explained in any.txt. The rules are those of glitchless-any.txt (the reasons for the numbers are there); if you change one, change it there too.
 # Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when Link holds the Iron Boots up.
-ironboots | iron | end | ende | finish | -knuckle = IronBootsOwn:0.78
+ironboots | iron | end | ende | finish | -knuckle = IronBootsOwn:0.75~0.40

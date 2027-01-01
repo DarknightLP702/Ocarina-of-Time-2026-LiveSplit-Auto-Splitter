@@ -10,131 +10,153 @@
 # Golden Gauntlets 0.93, Nocturne and Prelude 0.97, also with a mask or another tunic.
 # Every boss splits at the white screen when you step into the blue warp after it; medallions, spiritual stones and
 # dungeon names like "Fire Temple" mean the same moment. "Enter Fire Temple" and "Enter Forest Temple" are the entrances.
-# Splits without a rule stay manual: press your split key for them (all in docs/missing-pictures.md: bottles, Sun's Song,
-# Epona, fishing, scales, arrows, lenses, masks, Zora Tunic, Biggoron Sword, entrances of the other dungeons).
+# Splits without a rule stay manual: press your split key for them (all in docs/missing-pictures.md: bottles, Epona, fishing,
+# frogs, Gold Scale, other masks).
 # The "Own" pictures (second pictures next to the AutoSplit-rs ones) come from recordings of the project owner and
 # a tester (English). Since 2.8.0 they are used in every category.
-kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.85 / KokiriSwordOwn:0.85*1
+kokiri | sword | schwert | -master | -emerald | -smaragd | -biggoron = kokirisword:0.76~0.60 / KokiriSwordOwn:0.78~0.56*1
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
 # Deku Tree entered: the first view after the loading screen
-enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black, EnterDekuOwn:0.70~0.42<10
-gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut | ghoma = warpblue, white<3
+enterdeku | enterdekutree | dekutreeenter | -gerudo | -desert | -death | -dungeon | -dodongo | @entrance = black^, EnterDekuOwn:0.70~0.42<10
+gohma | dekutree | dekubaum | emerald | smaragd | -skip | -enter | -shield | -schild | -stick | -nut | ghoma = warpblue:45:50>0.5, white<3
 # Fairy Ocarina: Link looks at it in his hands, the view after Saria's scene is skipped. 0.94 in the run of another player, closest other scene 0.59
 fairyocarina | feenokarina | ocarina | okarina | -time | -zeit | -zelda | -skip = FairyOcarinaOwn:0.85~0.65
 # Guards: the courtyard behind the last guard, the first view after the loading screen. Until 3.2.0-rc.1 this split waited for Zelda's Letter, a minute later
-guards | guard | wachter | waechter | wachen | courtyard | schlosshof | -skip | -out = black, CourtyardOwn:0.80~0.60<10
+guards | guard | wachter | waechter | wachen | courtyard | schlosshof | -skip | -out = black^, CourtyardOwn:0.80~0.60<10
 # "Zelda" alone means the letter (some runs call it that)
-letter | brief | -ruto | zelda | -lullaby | -ocarina | -okarina = ZeldasLetter / ZeldasLetterOwn:0.85
+letter | brief | -ruto | zelda | -lullaby | -ocarina | -okarina = ZeldasLetter:0.75 / ZeldasLetterOwn:0.75
 # Zelda's Lullaby: Impa teaches it, before the notes come. 0.98 in two other runs
 lullaby | wiegenlied | zl | -letter | -brief = LullabyOwn:0.80~0.55
 # Out of the market: the first view of Hyrule Field from the drawbridge, after the loading screen
-exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black, MarketExitOwn:0.60~0.42<10
+exitmarket | leavemarket | marketexit | exitcastletown | leavecastletown | castletownexit | schlossout | marketout | leavetown | exittown = black^, MarketExitOwn:0.60~0.42<10
 # Sun's Song learned: Link in the golden light. 0.94 and 0.96 in two other runs, other scenes 0.82 with edges of 0.40
 sunssong | sunsong | suns | hymnedersonne | sonnenhymne = SunsSongOwn:0.85~0.50*1
-saria = SariasSong / SariasSongOwn:0.85
+# Goron City entered: the first view after the loading screen. 0.97 with edges of 0.92 in another run, other scenes 0.62 with edges of 0.42
+entergoroncity | goroncityenter | goroncity | entergoronia | goronia | -done | -leave | -exit | -skip | -bracelet | -ruby | -tunic = black^, GoronCityOwn:0.80~0.60<10
+saria = SariasSong:0.76 / SariasSongOwn:0.76
 goronbracelet | goronsbracelet | bracelet | armband | -tunic | -ruby | -rubin | -golden | -gold | -biggoron = GoronBracelet:0.85
 # Dodongo's Cavern entered: the first view after the loading screen
-enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black, EnterDodongoOwn:0.70~0.55<10
+enterdc | enterdodongo | entrandododongo | dodongoenter | -deku | -desert | -death | -dungeon | -castle | -crater | -colossus | -ice | -gc | -boss | -king | @entrance = black^, EnterDodongoOwn:0.70~0.55<10
 # A second "Bomb Bag" later in the list is the bigger one: split it by hand
-bombbag | bomb | bombentasche | -chu = BombBag / BombBagOwn:0.85
+bombbag | bomb | bombentasche | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
 # King Dodongo: his brown room dampens the blue of the warp to 28 (other bosses 55 to 122), so it has its own limit
-kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20, white<3
+kingdodongo | dodongo | kd | ruby | rubin | -enter | -bomb | -skip = warpblue:20:52>0.5, white<3
 # The first view with the name of the place, only on the first visit. 0.98 in another run
-zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = ZoraOwn:0.85~0.70
+zorasdomain | zoradomain | domain | dorfderzoras | zorasreich | -morpha | -goron | -mirage | -desert | -tunic | -tunika | -sapphire | -saphir | -river = black^, ZoraOwn:0.85~0.70<10 ; ZoraOwn:0.85~0.70
 silverscale | silberschuppe | scale | schuppe | -bug | -golden | -gold = SilverScale:0.85
 # Ruto's Letter: 0.86 in two runs of another player (issue #15), other scenes 0.66 at most, so 0.78 since 3.1.0 (0.85 before)
 rutoletter | rutosletter | rutobrief | rutobottle | ruto = RutoLetterOwn:0.78
 # Jabu-Jabu entered: Link gets up inside. 0.92 in another run, other scenes 0.57
-enterjabu | enterlordjabu | jabuenter | insidejabu | -boomerang = JabuOwn:0.80~0.60
-boomerang | bumerang = Boomerang:0.85
-barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina | -compass | -map = warpblue, white<3
-# The name of this split must contain "Ocarina of Time" and "Zelda" (why: see glitchless-any.txt)
-ocarinaoftimezelda | zeldaocarina = OcarinaOfTimeOwn:0.82
+enterjabu | enterlordjabu | jabuenter | insidejabu | -boomerang = black^, JabuOwn:0.80~0.60<10 ; JabuOwn:0.80~0.60
+boomerang | bumerang = Boomerang:0.84~0.58
+barinade | jabu | sapphire | saphir | -enter | -skip | -ocarina | -okarina | -compass | -map = warpblue:65:63>0.5, white<3
+# Words with ?: see glitchless-any.txt
+ocarinaoftimezelda | zeldaocarina | ?ocarinaoftime | ?okarinaderzeit = OcarinaOfTimeOwn:0.82
 # Epona's Song learned: Link with the glowing ocarina. 0.92 with edges of 0.89 in another run, other scenes 0.74 with edges of 0.25
 eponasong | eponassong | eponaslied | eponalied = EponaSongOwn:0.85~0.65
-mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.85 / MasterSwordOwn2:0.72
-hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.85 / HookshotOwn:0.85
+mastersword | master | -shield | -mirror | -spiegel = MasterSwordOwn:0.79 / MasterSwordOwn2:0.72
+hookshot | grappling | grapple | grappin | fanghaken | wurfhaken | haken | -enterhaken = Hookshot:0.80~0.49 / HookshotOwn:0.80~0.65
 gorontunic | goronstunic | goronentunika | gorontunika | -bracelet | -zora = GoronTunicOwn:0.80~0.60*1
 # Bolero: 0.86 in a 100% run
 bolero | bolerooffire | -minuet = BoleroFairy:0.80 / BoleroGlow:0.85 / BoleroOwn:0.85
 # Only the area name (English and German): in this route some minutes lie between the Bolero and the temple. 0.80 in a 100% run
-enterfiretemple | enterfire | fireenter | feuerenter | firetempleenter | -forest | -ice | -water | -ganon | @entrance = FireTempleBannerBig:0.75 / FireStairsOwn:0.85~0.60
-hammer | megaton | marteau = MegatonHammer:0.85 / MegatonHammerOwn:0.85
+enterfiretemple | enterfire | fireenter | feuerenter | firetempleenter | -forest | -ice | -water | -ganon | -trial | @entrance = black^, FireTempleBannerBig:0.75~0.45 / FireStairsOwn:0.85~0.60<10 ; FireTempleBannerBig:0.75~0.45 / FireStairsOwn:0.85~0.60
+hammer | megaton | marteau = MegatonHammer:0.76~0.62 / MegatonHammerOwn:0.76~0.65
 # Volvagia: the red room dampens the blue to 58 to 73. Farore's Wind in the Water Temple reaches 46
-volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue:48, white<3
+volvagia | firemedallion | firemeda | feueramulett | firetemple | feuertempel | -enter = warpblue:45:50>0.5, white<3
 # Din's Fire and Farore's Wind reach 0.92 on each other's pictures; the order of the list keeps them apart
-dins | dinsfire | dinsfeuer = DinsFireOwn:0.85 / DinsFireOwn2:0.80
+dins | dinsfire | dinsfeuer = DinsFireOwn:0.63~0.45 / DinsFireOwn2:0.76
 # Ice Cavern entered: the first view, on the first visit. 0.97 with edges of 0.96 in another run, other scenes 0.73 with edges of 0.23
-entericecavern | icecavernenter | entereishohle | entereishoehle | -arrow | -trial | -key | -skip = IceCavernOwn:0.85~0.70
-ironboots | iron | -knuckle = IronBootsOwn:0.78
+entericecavern | icecavernenter | entereishohle | entereishoehle | -arrow | -trial | -key | -skip = black^, IceCavernOwn:0.85~0.70<10 ; IceCavernOwn:0.85~0.70
+ironboots | iron | -knuckle = IronBootsOwn:0.75~0.40
 # "FW in Water" is casting the wind in the Water Temple, not getting it
-farore | faroreswind | -water | -wasser = FaroresWindOwn:0.90 / FaroresWindOwn2:0.80
+farore | faroreswind | -water | -wasser = FaroresWindOwn:0.74~0.60 / FaroresWindOwn2:0.76
 # Minuet of Forest learned: the ocarina glows 3.5 seconds after the view of the tree stump (the same for every ocarina, tunic and language)
 minuet | menuett | -bolero | -warp | -gate | -trial = MinuetStump:0.70+3.5
 # As in any.txt; the view fits only for about a quarter of a second, so one hit is enough
-enterforesttemple | enterforest | forestenter | -fire | -phantom | -medal | @entrance = EnterForestOwn:0.72*1
-fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.86~0.48
-phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue, white<3
+enterforesttemple | enterforest | forestenter | -fire | -phantom | -trial | -medal | @entrance = black^, EnterForestOwn:0.72*1<10 ; EnterForestOwn:0.72*1
+fairybow | bow | bogen | arco | -ocarina | -sling | -great = FairyBow:0.86~0.70
+phantomganon | phantom | forestmedallion | forestmeda | waldamulett | foresttemple | waldtempel | -enter = warpblue:45:50>0.5, white<3
 # Water Temple entered: the first view with the name of the temple. 0.98 and 0.99 in two other runs, other scenes 0.69
-enterwater | enterwatertemple | watertempleenter | -waste | -desert | -trial | -medal | -boss = WaterTempleOwn:0.85~0.70
-longshot | -hookshot = LongshotOwn:0.88~0.72
-morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue, white<3
+enterwater | enterwatertemple | watertempleenter | -waste | -desert | -trial | -medal | -boss = black^, WaterTempleOwn:0.85~0.70<10 ; WaterTempleOwn:0.85~0.70
+longshot | -hookshot = LongshotOwn:0.86~0.74
+morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | -enter = warpblue:45:60>0.5, white<3
 # Gerudo Fortress entered: the first view after the loading screen (0.83 in another run by day), or the view with the name
 # (first visit only, 0.82 by day and 0.71 by night in two other runs, other scenes 0.61 with edges of 0.33)
-enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black, GerudoFortressOwn:0.65~0.50<10 ; GerudoFortressOwn2:0.60~0.45
+enterfortress | entergerudofortress | fortressenter | enterfestung | entergerudofestung | -boots | -hover | -skip | @entrance = black^, GerudoFortressOwn:0.65~0.50<10 ; black^, GerudoFortressOwn2:0.60~0.45
 # The card of the Gerudo Fortress ("Gerudo Pass")
-gerudocard | gerudopass | gerudo | -enter | -fortress | -proving | -ground | -valley = GerudoPassOwn:0.90
+gerudocard | gerudopass | gerudo | -enter | -fortress | -proving | -ground | -valley = GerudoPassOwn:0.85~0.72
 # Gerudo Proving Grounds entered. 0.98 in another run, other scenes 0.69
-entergpg | entergerudoproving | enterproving | entertraining | entergerudotraining | -fortress | -valley | -card = GerudoArenaOwn:0.85~0.70
+entergpg | entergerudoproving | enterproving | entertraining | entergerudotraining | -fortress | -valley | -card = black^, GerudoArenaOwn:0.85~0.70<10 ; GerudoArenaOwn:0.85~0.70
 # Ice Arrows: 0.95 and 0.97 in two other runs, other chests 0.80 with edges of 0.39
 icearrow | eispfeil = IceArrowsOwn:0.85~0.60
 requiem | requiemofspirit | requiemspirit = RequiemGlow:0.82
-nocturne | nocturneofshadow = NocturneOwn:0.85
+nocturne | nocturneofshadow = NocturneOwn:0.78
 prelude | preludeoflight = PreludeOwn:0.85
 # Bottom of the Well entered. 0.98 in another run, other scenes 0.73
-enterbotw | enterbottomofthewell | enterwell | enterbottom | -exit | -leave = WellOwn:0.85~0.75
+enterbotw | enterbottomofthewell | enterwell | enterbottom | -exit | -leave = black^, WellOwn:0.85~0.75<10 ; WellOwn:0.85~0.75
 # Lens of Truth: only the area around the item counts (3.2.0-rc.2 took the compass of the well for it). 0.90 and 0.92 in two other runs, the compass 0.75 with edges of 0.36, other scenes 0.83 with 0.47
 lensoftruth | lensesoftruth | lens | lenses | -mask = LensOwn:0.85~0.55
+# Mask of Truth: the first time the shop gives it to you. 0.96 with edges of 0.94 in another run, other masks 0.74 with edges of 0.52
+maskoftruth | truthmask | maskederwahrheit | wahrheitsmaske = MaskTruthOwn:0.84~0.70
 # Spirit Temple entered: the first view after the loading screen, on the first visit (0.98 in another run) or later
-enterspirit | enterspirittemple | enterchildspirit | spirittempleenter | entergeist | entergeisttempel | -trial | -medal | -boss | -key | -adult | @entrance = black, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
+enterspirit | enterspirittemple | enterchildspirit | spirittempleenter | entergeist | entergeisttempel | -trial | -medal | -boss | -key | -adult | @entrance = black^, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
 # Both ages of Link. The chest stands outside, so the light changes with the time of day: child Link has a picture for day, dusk and night (own
 # recordings, 2026-12-27; one picture alone misses the others: day 0.62 at night). Day: 0.94 to 0.97 on runs of others, other scenes 0.51. Dusk:
 # other scenes 0.58. Night: Lens of Truth 0.78, so it needs 0.85. Light between two of them (mixed pictures): 0.89 at least on the best one
-silvergauntlets | silvergauntlet | silbergauntlets | silber | -scale | -schuppe = SilverGauntletsOwn:0.85 / SilverGauntletsChild:0.55~0.62 / SilverGauntletsChildDusk:0.80 / SilverGauntletsChildNight:0.85
+silvergauntlets | silvergauntlet | silbergauntlets | silber | -scale | -schuppe = SilverGauntletsOwn:0.85 / SilverGauntletsChild:0.55~0.62 / SilverGauntletsChildDusk:0.79~0.60 / SilverGauntletsChildNight:0.82~0.60
 # Shadow Temple entered: the same rule as "Shadow Temple" in Any%
-entershadow | entershadowtemple | shadowtempleenter | enterschatten | enterschattentempel | -med | -key | -trial | -noct | -boss | @entrance = GraveyardBanner:0.62 / GraveyardBannerBig:0.62 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85
+# After ";": the door behind the entrance, seen on the first visit, if none of these pictures was recognised. Time: the black screen before it
+entershadow | entershadowtemple | shadowtempleenter | enterschatten | enterschattentempel | -med | -key | -trial | -noct | -boss | @entrance = GraveyardBanner:0.62~0.40 / GraveyardBannerBig:0.62~0.40 / ShadowEntranceWarp:0.72 / ShadowEntranceWalk:0.72, fullblack<70 ! TitleConfirm:0.85 ; black^, EnterShadowOwn2:0.80~0.50
+# Zora Tunic held up. 0.81 with edges of 0.77 at least in three other runs, other scenes 0.76 with edges of 0.63
+zoratunic | zorastunic | zoratunika | zoragewand | -goron | -skip = ZoraTunicOwn:0.78~0.70
 # Biggoron's Sword held up. 0.79 and 0.76 in two other runs by night (edges 0.59 and 0.49); the Claim Check, held up at the same place, 0.53 with edges of 0.08
 biggoronsword | biggoronssword | biggoronschwert | biggoron | bgs | -broken | -trade | -kokiri | -master | -bracelet | -tunic = BiggoronSwordOwn:0.65~0.42
 # Both ages of Link. Adult: own recording (2026-12-27). 0.90 to 0.96 in nine pictures of other runs, closest other scene: Longshot 0.87
-hover | boots | -iron | -fortress = HoverBoots / HoverBootsAdult:0.89
+hover | boots | -iron | -fortress = HoverBoots:0.70~0.58 / HoverBootsAdult:0.89
 # Boat in the Shadow Temple: it starts, the eyes at the front light up. 0.97 in another run, other scenes 0.61 with edges of 0.32
 boat | boatride | geisterschiff | -skip | -exit | -leave = BoatOwn:0.85~0.70
-bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king | -song = warpblue, white<3
+bongo | shadow | schatten | shadowmedallion | schattenamulett | -enter | -key | -trial | -noct | -dodongo | -king | -song = warpblue:45:50>0.5, white<3
+# Heart piece of the race against Dampe. 0.96 with edges of 0.88 in another run, other scenes 0.86 with edges of 0.61. Not his grave digging, that is another place
+damperace | dampesrace | damperennen = DampeHeartOwn:0.88~0.72
 # The second entry as adult, for lists with both
-enteradultspirit | adultspiritenter | enterspiritadult | -trial | -medal | -boss | -key | -child | @entrance = black, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
+enteradultspirit | adultspiritenter | enterspiritadult | -trial | -medal | -boss | -key | -child | @entrance = black^, SpiritTempleOwn:0.85~0.60 / SpiritTempleOwn2:0.80~0.55<10
 # "Child 2" is one typo away from "Schild", so names with "child" are left out
-mirrorshield | shield | spiegelschild | schild | -deku | -hylia | -child = MirrorShieldNight:0.88 / MirrorShieldDay:0.88 / MirrorShieldAlmostNight:0.88 / MirrorShieldDusk:0.88
+mirrorshield | shield | spiegelschild | schild | -deku | -hylia | -child = MirrorShieldOwn:0.80~0.75 / MirrorShieldNight:0.80~0.52 / MirrorShieldDay:0.80~0.52 / MirrorShieldAlmostNight:0.80~0.52 / MirrorShieldDusk:0.80~0.52
 # Twinrova's room entered: the first view, Link in the middle. 0.97 and 0.98 in two other recordings, other scenes 0.79 with edges of 0.33
-entertwinrova | enterrova | entertwin = TwinrovaOwn:0.80~0.50*1
-twinrova | nova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem | -compass | -map = warpblue, white<3
+entertwinrova | enterrova | entertwin = black^, TwinrovaOwn:0.80~0.50*1<10 ; TwinrovaOwn:0.80~0.50*1
+twinrova | nova | twin | spirit | geist | spiritmedallion | geistamulett | -enter | -trial | -child | -requiem | -compass | -map = warpblue:45:50>0.5, white<3
 # Light Arrows: 0.94 and 0.95 in two other runs, other chests 0.88 with edges of 0.41
 lightarrow | lightarroe | lichtpfeil | licht | -med | -prufung | -amulett | -tempel | -temple | -trial = LightArrowsOwn:0.88~0.58
-entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert | -hyrule | @entrance = EnterCastleOwn:0.85 / EnterCastleOwn2:0.85
-goldengauntlets | gauntlets | gauntlet | handschuh | krafthandschuh | -silver | -silber = GoldenGauntlets:0.85
+entercastle | castleenter | enterganonscastle | enterganoncastle | enterganondorfscastle | -exit | -escape | -waste | -desert | -hyrule | @entrance = black^, EnterCastleOwn:0.85 / EnterCastleOwn2:0.82<10 ; EnterCastleOwn:0.85 / EnterCastleOwn2:0.82
+# The six trials one by one: the core lights up like a star, then the white screen. The same picture for all six, so they may be done in any order.
+# The star: 0.90 with edges of 0.96 at least in the twelve trials of two other runs, other scenes 0.76 with edges of 0.60
+foresttrial | trialforest | waldprufung | waldpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+watertrial | trialwater | wasserprufung | wasserpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+goldengauntlets | gauntlets | gauntlet | handschuh | krafthandschuh | -silver | -silber = GoldenGauntlets:0.80~0.60
+shadowtrial | trialshadow | schattenprufung | schattenpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+firetrial | trialfire | feuerprufung | feuerpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+lighttrial | triallight | lichtprufung | lichtpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+spirittrial | trialspirit | geisterprufung | geisterpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+# Double Defense from the Great Fairy. 0.96 with edges of 0.98 in two other runs, other scenes 0.59 with edges of 0.64
+doubledefense | doubledefence | doppelteabwehr | doppelteverteidigung = DoubleDefenseOwn:0.78~0.75
 # The route skips the trial barrier with the stored potion shop owner; then this rule never fires and you split by hand
-trials | element | pruefung | trial | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+trials | element | pruefung | trial | barrier | barriere | endtrials | -begin | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 # Boss Key in Ganon's Castle: 0.96 in two other runs, other chests 0.90 with edges of 0.47. Only with "Ganon" or "castle" in the name, every temple has a boss key
 ganonsbk | ganonbk | ganonbosskey | ganonsbosskey | ganondorfbosskey | castlebosskey | towerbosskey | -trial | -tower | -exit = BossKeyOwn:0.88~0.58
 # Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
 # wherever the game puts you in the tower. 0.89 with edges of 0.94 in four other runs. Loaded again before the next split: the last time counts
-trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10
+trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10 ! TitleConfirm:0.85
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
-entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
+entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
-tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
+# After ";": Link walks into the room behind the door (0.93 in four runs of another player, other scenes 0.63), with the time of the black screen before it
+tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
 # 0.81 in a 100% run
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30
-ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
-collapse | flucht | escape | -forest | -enter = Collapse:0.70, black
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
+ganondorf | ganon1 | ganon 1 | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2
+# After ";": the tower in the fog behind the black screen (0.88 with edges of 0.86 at least in six runs of four players, other scenes 0.84 with edges of 0.17), with the time of that black screen
+collapse | flucht | escape | -forest | -enter = Collapse:0.62, black ; black^, CollapseAfterOwn:0.80~0.50
 # 0.79 in a 100% run. "End Adult 1" and "End Child 2" are not the end
-end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | -bk | -child | -endc | -adult = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2
+# It comes 0.80 to 0.88 s after the hit (8 runs of 4 players), so the time is put back by 0.83 s
+end | ende | finish | ganon | -phantom | -megaton | -dorf | -castle | -enter | -trial | -tower | -water | -ganon1 | -bk | -child | -endc | -adult | @end = GanonEnd:0.72 / GanonEndOwn:0.76*1+0.3 ; GanonEndLate:0.80*2-0.83

@@ -6,12 +6,17 @@ using System.Xml;
 
 namespace OoT26
 {
+    // Which releases the component tells about. A running test version is told about newer ones too, and with Off still about its full version
+    public enum UpdateCheck { Off, Full, Test }
+
     // The settings of the component. The check thread always gets a copy, so nothing changes during a check
     public sealed class Options
     {
         public string DataFolder = "";   // "" = oot26_images next to the DLL
         public bool Start = true, Split = true, Reset = true;
         public bool AutoReset, WideStart, Debug, Preview;
+        public UpdateCheck Updates = UpdateCheck.Full;   // ask GitHub for a newer version when LiveSplit starts
+        public bool AskLog = true;   // after a finished run, whether the log may be shared
         public bool Wooden = true, WoodenTimer;   // the look of LiveSplit, nothing for the log. Timer: off, streams may make its background transparent
 
         public Options Copy()
@@ -29,6 +34,8 @@ namespace OoT26
             Add(settings, "WideStart", WideStart);
             Add(settings, "Debug", Debug);
             Add(settings, "Preview", Preview);
+            Add(settings, "Updates", Updates);
+            Add(settings, "AskLog", AskLog);
             Add(settings, "Wooden", Wooden);
             Add(settings, "WoodenTimer", WoodenTimer);
         }
@@ -47,6 +54,8 @@ namespace OoT26
             options.WideStart = Read(settings, "WideStart", options.WideStart);
             options.Debug = Read(settings, "Debug", options.Debug);
             options.Preview = Read(settings, "Preview", options.Preview);
+            options.Updates = ReadUpdates(settings);
+            options.AskLog = Read(settings, "AskLog", options.AskLog);
             options.Wooden = Read(settings, "Wooden", options.Wooden);
             options.WoodenTimer = Read(settings, "WoodenTimer", options.WoodenTimer);
             return options;
@@ -70,6 +79,14 @@ namespace OoT26
             XmlElement element = settings.OwnerDocument.CreateElement(name);
             element.InnerText = value.ToString();
             settings.AppendChild(element);
+        }
+
+        // Until there were test versions it was "True" or "False"
+        private static UpdateCheck ReadUpdates(XmlNode settings)
+        {
+            XmlElement element = settings["Updates"];
+            string value = element == null ? "" : element.InnerText.Trim().ToLowerInvariant();
+            return value == "off" || value == "false" ? UpdateCheck.Off : value == "test" ? UpdateCheck.Test : UpdateCheck.Full;
         }
 
         private static bool Read(XmlNode settings, string name, bool normal)

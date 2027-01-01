@@ -8,8 +8,9 @@ using LiveSplit.UI.Components;
 
 [assembly: AssemblyTitle("OoT26 Autosplitter")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Marc. GPL-3.0-only")]
-[assembly: AssemblyVersion("3.2.0.0")]
-[assembly: AssemblyFileVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyFileVersion("3.3.0.0")]
+[assembly: AssemblyInformationalVersion(OoT26.Component.Version)]   // with "-rc.1": the update reads it
 [assembly: ComponentFactory(typeof(OoT26.Factory))]
 
 namespace OoT26
@@ -26,7 +27,7 @@ namespace OoT26
             return new Component(state);
         }
 
-        // No online updates
+        // Not the updater of LiveSplit: the component looks for updates itself (Updater)
         public string UpdateName { get { return ComponentName; } }
         public string XMLURL { get { return ""; } }
         public string UpdateURL { get { return ""; } }

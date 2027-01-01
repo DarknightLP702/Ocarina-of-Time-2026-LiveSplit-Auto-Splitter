@@ -14,7 +14,7 @@ namespace OoT26
     // pixel away from there, on both sides. So every pixel belongs to two neighbours, with the shares 1-t and t
     public static class Shrink
     {
-        private const int Columns = SmallPicture.Width, Rows = SmallPicture.Height;
+        private const int Columns = 64, Rows = 36;   // as in SmallPicture; the capture helper of the script has this file too
 
         // x, y, width, height: the part. Result: blue, green, red, alpha, as SmallPicture has it. null = not inside of the picture
         public static unsafe byte[] Make(byte* raw, int fullWidth, int fullHeight, RawFormat format, int x, int y, int width, int height)
@@ -42,47 +42,82 @@ namespace OoT26
             }
 
             double* line = stackalloc double[(Columns + 1) * 3];
+            double* lineFar = stackalloc double[(Columns + 1) * 3];
             double* sum = stackalloc double[(Rows + 1) * Columns * 3];
             double* weightRow = stackalloc double[Rows + 1];
             for (int i = 0; i < (Rows + 1) * Columns * 3; i++) sum[i] = 0;
             for (int i = 0; i <= Rows; i++) weightRow[i] = 0;
             // In small parts a pair of pixels is wide compared with a small pixel: there the colours are spread to single pixels first
             bool exact = scaleX < 16;
-            byte* single = stackalloc byte[exact ? width : 1];
-            for (int at = 0; at < height; at++)
+
+            // The bytes of a line that belong to the part, and for NV12 those of its colours. Pairs are always whole
+            int pair = x / 2, pairs = (x + width - 1) / 2 + 1 - pair, begin, bytes, colourBytes = 0;
+            long stride;
+            byte* top = raw;
+            if (format == RawFormat.Yuy2) { stride = (long)fullWidth * 2; begin = pair * 4; bytes = pairs * 4; }
+            else if (format == RawFormat.Nv12) { stride = fullWidth; begin = x; bytes = width; colourBytes = pairs * 2; }
+            else
             {
-                int row = Math.Min(Rows - 1, (int)((at + 1e-9) / scaleY));
-                double t = (at - row * scaleY) / scaleY;
-                int full = y + at;
-                for (int i = 0; i < (Columns + 1) * 3; i++) line[i] = 0;
-                if (format == RawFormat.Yuy2)
+                stride = (fullWidth * 3 + 3) / 4 * 4;
+                begin = x * 3;
+                bytes = width * 3;
+                if (format == RawFormat.Bgr24BottomUp) { top = raw + (fullHeight - 1) * stride; stride = -stride; }
+            }
+            int room = bytes + colourBytes;
+            if (buffer == null || buffer.Length < room * 2 + width) buffer = new ushort[room * 2 + width];
+            byte** lines = stackalloc byte*[MostLines];
+            fixed (ushort* all = buffer)
+            {
+                ushort* far = all + room, spread = far + room;
+                for (int row = 0; row < Rows; row++)
                 {
-                    byte* from = raw + (long)full * fullWidth * 2;
-                    Add(from + x * 2, 2, first, offset, scaleX, line);
-                    AddColours(from + 1, 4, 2, x, width, first, offset, scaleX, line + 1, exact ? single : null);
+                    int from = (int)Math.Ceiling(row * scaleY - 1e-9), end = row == Rows - 1 ? height : (int)Math.Ceiling((row + 1) * scaleY - 1e-9);
+                    for (int at = from; at < end; at++)
+                    {
+                        double t = (at - row * scaleY) / scaleY;
+                        weightRow[row] += 1 - t;
+                        weightRow[row + 1] += t;
+                    }
+                    double* upper = sum + row * Columns * 3, lower = upper + Columns * 3;
+                    for (int block = from; block < end; block += MostLines)
+                    {
+                        int count = Math.Min(MostLines, end - block);
+                        for (int k = 0; k < count; k++) lines[k] = top + (y + block + k) * stride + begin;
+                        AddLines(lines, count, bytes, all, far);
+                        if (colourBytes > 0)
+                        {
+                            for (int k = 0; k < count; k++) lines[k] = raw + (long)(fullHeight + (y + block + k) / 2) * fullWidth + pair * 2;
+                            AddLines(lines, count, colourBytes, all + bytes, far + bytes);
+                        }
+                        for (int i = 0; i < (Columns + 1) * 3; i++) line[i] = lineFar[i] = 0;
+                        for (int which = 0; which < 2; which++)
+                        {
+                            ushort* values = which == 0 ? all : far;
+                            double* to = which == 0 ? line : lineFar;
+                            if (format == RawFormat.Yuy2)
+                            {
+                                Add(values + (x - pair * 2) * 2, 2, first, offset, scaleX, to);
+                                AddColours(values + 1 - pair * 4, 4, 2, x, width, first, offset, scaleX, to + 1, exact ? spread : null);
+                            }
+                            else if (format == RawFormat.Nv12)
+                            {
+                                Add(values, 1, first, offset, scaleX, to);
+                                AddColours(values + bytes - pair * 2, 2, 1, x, width, first, offset, scaleX, to + 1, exact ? spread : null);
+                            }
+                            else for (int c = 0; c < 3; c++) Add(values + c, 3, first, offset, scaleX, to + c);
+                        }
+                        double begins = block - row * scaleY;
+                        for (int i = 0; i < Columns * 3; i++)
+                        {
+                            double t = (begins * line[i] + lineFar[i]) / scaleY;
+                            upper[i] += line[i] - t;
+                            lower[i] += t;
+                        }
+                    }
                 }
-                else if (format == RawFormat.Nv12)
-                {
-                    Add(raw + (long)full * fullWidth + x, 1, first, offset, scaleX, line);
-                    AddColours(raw + (long)(fullHeight + full / 2) * fullWidth, 2, 1, x, width, first, offset, scaleX, line + 1, exact ? single : null);
-                }
-                else
-                {
-                    byte* from = raw + (long)(format == RawFormat.Bgr24BottomUp ? fullHeight - 1 - full : full) * ((fullWidth * 3 + 3) / 4 * 4) + x * 3;
-                    for (int c = 0; c < 3; c++) Add(from + c, 3, first, offset, scaleX, line + c);
-                }
-                double* upper = sum + row * Columns * 3, lower = upper + Columns * 3;
-                double u = 1 - t;
-                for (int i = 0; i < Columns * 3; i++)
-                {
-                    upper[i] += u * line[i];
-                    lower[i] += t * line[i];
-                }
-                weightRow[row] += u;
-                weightRow[row + 1] += t;
             }
 
-            var result = new byte[SmallPicture.Pixels * 4];
+            var result = new byte[Columns * Rows * 4];
             bool hd = fullHeight >= 720, video = format == RawFormat.Yuy2 || format == RawFormat.Nv12;
             fixed (byte* start = result)
             {
@@ -115,15 +150,63 @@ namespace OoT26
             return value <= 0 ? (byte)0 : value >= 255 ? (byte)255 : (byte)(value + 0.5);
         }
 
+        // Lines that are added at once: more would not fit into 16 bits (255 * 21 * 22 / 2)
+        private const int MostLines = 22;
+
+        [ThreadStatic]
+        private static ushort[] buffer;   // kept for the next picture of the thread
+
+        // Adds the lines byte by byte: "all" is the sum, "far" the sum weighed with the number of the line. Eight bytes at once, every
+        // second one in four numbers of 16 bits; no multiplication, counted from the last line every one is added as often as it is far away
+        private static unsafe void AddLines(byte** lines, int count, int bytes, ushort* all, ushort* far)
+        {
+            const ulong half = 0x00FF00FF00FF00FF;
+            int x = 0;
+            for (; x + 8 <= bytes; x += 8)
+            {
+                ulong even = 0, evenFar = 0, odd = 0, oddFar = 0;
+                for (int k = count - 1; k >= 0; k--)
+                {
+                    ulong eight = *(ulong*)(lines[k] + x);
+                    evenFar += even;
+                    oddFar += odd;
+                    even += eight & half;
+                    odd += eight >> 8 & half;
+                }
+                for (int i = x; i < x + 8; i += 2)
+                {
+                    all[i] = (ushort)even;
+                    all[i + 1] = (ushort)odd;
+                    far[i] = (ushort)evenFar;
+                    far[i + 1] = (ushort)oddFar;
+                    even >>= 16;
+                    odd >>= 16;
+                    evenFar >>= 16;
+                    oddFar >>= 16;
+                }
+            }
+            for (; x < bytes; x++)
+            {
+                int one = 0, oneFar = 0;
+                for (int k = count - 1; k >= 0; k--)
+                {
+                    oneFar += one;
+                    one += lines[k][x];
+                }
+                all[x] = (ushort)one;
+                far[x] = (ushort)oneFar;
+            }
+        }
+
         // One line of one colour: "all" is the sum of a part, "far" the sum weighed with the distance, both without a multiplication
         // per pixel (counted from the end, every pixel is added as often as it is far away)
-        private static unsafe void Add(byte* from, int step, int* first, double* offset, double scale, double* line)
+        private static unsafe void Add(ushort* from, int step, int* first, double* offset, double scale, double* line)
         {
             for (int i = 0; i < Columns; i++)
             {
                 int all = 0, far = 0;
-                byte* begin = from + first[i] * step;
-                for (byte* p = from + (first[i + 1] - 1) * step; p >= begin; p -= step)
+                ushort* begin = from + first[i] * step;
+                for (ushort* p = from + (first[i + 1] - 1) * step; p >= begin; p -= step)
                 {
                     far += all;
                     all += *p;
@@ -135,8 +218,8 @@ namespace OoT26
         }
 
         // U and V, which two pixels share
-        private static unsafe void AddColours(byte* from, int step, int second, int x, int width, int* first, double* offset, double scale,
-            double* line, byte* single)
+        private static unsafe void AddColours(ushort* from, int step, int second, int x, int width, int* first, double* offset, double scale,
+            double* line, ushort* single)
         {
             if (single == null)
             {
@@ -151,15 +234,15 @@ namespace OoT26
         }
 
         // A pair counts at its middle
-        private static unsafe void AddPairs(byte* from, int step, int second, int x, int* first, double scale, double* line)
+        private static unsafe void AddPairs(ushort* from, int step, int second, int x, int* first, double scale, double* line)
         {
             int pair = x / 2;
             for (int i = 0; i < Columns; i++)
             {
                 int end = (x + first[i + 1]) / 2, begin = pair;
                 int allU = 0, farU = 0, allV = 0, farV = 0;
-                byte* stop = from + begin * step;
-                for (byte* p = from + (end - 1) * step; p >= stop; p -= step)
+                ushort* stop = from + begin * step;
+                for (ushort* p = from + (end - 1) * step; p >= stop; p -= step)
                 {
                     farU += allU;
                     allU += p[0];

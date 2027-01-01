@@ -95,17 +95,21 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 
 **Words** (left of `=`, separated by `|`):
 - `-iron`: the rule does not fit names with this word (`boots | hover | -iron` fits "Hover Boots", not "Iron Boots").
+- `?ocarinaoftime`: a normal word, but it does not count while the rule file is picked by the split names, because another category has a split with this name
+  too (in Child Dungeons "Ocarina of Time" is the end of the run).
 - `@3`: the rule belongs to the third split of your list, whatever it is called.
 - `@start`: no split, this rule starts the timer. It is followed only while the timer stands at zero (see [Single dungeons](#single-dungeons)).
 - `@entrance`: the last entry counts, see [Entered again](#entered-again).
+- `@end`: this rule ends the run whatever split is due, see [The last hit always counts](#the-last-hit-always-counts).
 
 **Steps** (right of `=`, separated by `,`) must happen in order; after the last one the split fires. A step is:
 - a picture from `oot26_images` (file name without `.png`),
 - `black` (black screen), `fullblack` (completely black, the end of a fade), `white` (white screen, for example the
   blue warp after a boss), `blue` (blue picture, the view into the shaft at the forest escape),
-- `warpblue` (the blue light beam of the warp after a boss; `warpblue, white<3` tells it from Farore's Wind, which has
-  the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
+- `warpblue` (the blue light beam of the warp after a boss; `warpblue:45:50>0.5, white<3` tells it from Farore's Wind,
+  warp songs and Sheik, which have the same white screen; when a boss split is followed by another boss split, that one is only looked for 40 seconds
   later, because the medallion scene behind the warp looks alike), `warm` (red or orange picture, the explosion before Ganondorf's white screen),
+- `dark` (almost black, something may still be seen: the moment before Ganondorf's white screen),
 - `death` (the Game Over screen).
 
 **Options** of a step:
@@ -116,15 +120,24 @@ chicken | cucco | cms = PotionBottle, black>1.5<60
 | `image:0.85` | own threshold (default 0.80) |
 | `image:0.85~0.6` | the edges in the picture must fit too, here 0.6 or better. Edges do not care about brightness and colours: scenes that look alike stay apart, and one picture can fit day and night |
 | `warpblue:20` | own limit for the blue light (1 to 255, default 55), for boss rooms that dampen it |
-| `image*1`, `image*3` | one or three matching checks in a row instead of two |
+| `warpblue:45:50` | the same, and the picture is at most 50 % as bright as a white screen: a boss room is dark, the flight of a warp song, the ice cavern and the sky are not |
+| `image*1`, `image*3` | one or three matching checks in a row instead of two. With a capture card: two frames, or 0.145 s, instead of 0.045 s |
 | `black>1.5` | must be seen for 1.5 seconds without a break (short fades in cutscenes do not count) |
 | `image+0.3` | last step only: the split comes 0.3 seconds after the picture was seen for the first time, even when it is gone by then. For the end of the run: the time ends with the second blurred frame, 0.300 s after the picture we know |
+| `black^` | the split gets the time when this black screen began; the steps after it only make sure that it was the right one. For entrances: `black^, view<10 ; view`. While the screen stays black the time limit of the next step waits |
 | `black<20` | must happen within 20 seconds after the step before, else the rule starts over |
 | `steps ! image` | the picture after `!` starts the rule over (for example the title screen dialog) |
 | `steps ; image` | second way: the picture after `;` splits on its own, at any step |
+| `steps ; black^, image` | the same, but the split gets the time when the black screen before the picture began (the loading screen, over for at most 10 seconds). Without such a black screen: the time of the picture |
+| `steps ; image:0.80-0.83` | the same, but the split is put back by 0.83 seconds: for a picture that always comes the same time after the moment. Needs a number (limit or `*`) before the `-` |
 
 Every step must be gone once before it counts, so `black, black, black` counts three separate loading zones. Deaths
 pause all rules until the loading screen after them is over, except rules with a `death` step.
+
+## Entrances: the time of the loading screen
+Runners press at an entrance when the screen goes black, but only the first view inside tells which place it is, and that comes 4 to 7 seconds later. So the split shows up when
+the view is seen, with the time of the beginning of the loading screen. If no loading screen was seen, the view itself counts, as before. Until 3.3.0-rc.3 the time of the view
+counted: your old times for these splits are some seconds longer than the new ones.
 
 ## Entered again
 A trick fails, or an entrance split came too early: you go in again. The **last entry counts** then. The split stays where it is, only
@@ -134,11 +147,22 @@ its time moves to the new entry, until the next split is made. The log says `Spl
 - It works for the forest escape and for entering the Deku Tree, Dodongo's Cavern, Shadow Temple, Fire Temple, Forest Temple, Ganon's Castle and
   Ganondorf's room: the rules with the word `@entrance`. Items and bosses are not touched, there only the result counts.
 - Only splits the autosplitter made itself are moved, not those made by hand, skipped or undone.
-- Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds), a fall into a hole
+- Not counted as a new entry: the game going on at the entrance after Game Over (20 seconds) or after the title screen (90 seconds; "Trials Skip" does count there, because it
+  sees the question "Load / Cancel" itself: save, exit and load is the next try), a fall into a hole
   behind the entrance, and everything in the first 10 seconds.
+- "Trials Skip" only counts a load whose small picture of the save shows the purple sky outside of the castle. Loading a save inside of the castle before it, for the way up, is not the skip.
 - If the next split waits for the same place ("Enter Fire", then "Enter Fire 2"), the second entry belongs to that split.
 - You want the first entry to stay: delete ` | @entrance` in the rule, best in your [own rule files](#own-rule-files).
 - Script (`.asl`) and component do the same.
+
+## The last hit always counts
+The last hit on Ganon ends the run, whichever split is due. If an earlier split was missed or forgotten, the open splits are skipped (they get no time)
+and the last one gets the time of the hit. The log says `The last hit was seen while split 20 was still open -> RUN FINISHED`.
+
+- The rule of the last split has the word `@end` for this. It needs a second look: the hit, then the calm view of Ganon within 3 seconds after it.
+  So the timer stops up to a second later on the screen, but with the time of the hit.
+- Only in categories that end with Ganon, and only when that split is the last one in your list.
+- Not wanted: delete ` | @end` in the rule, best in your [own rule files](#own-rule-files).
 
 ## Own rule files
 With the component, put changed or new rule files into `oot26_own/categories/` (or `oot26_own/splits.txt`) so an update does not replace them, see

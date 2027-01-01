@@ -29,8 +29,8 @@ namespace OoT26
                 string word = part.Trim();
                 if (word.StartsWith("@"))
                 {
-                    if (!Regex.IsMatch(word, "^@([1-9][0-9]*|start|entrance)$", RegexOptions.IgnoreCase))
-                        log.Write(place + ": \"" + word + "\" is not known, write @start, @entrance or @ and the number of the split");
+                    if (!Regex.IsMatch(word, "^@([1-9][0-9]*|start|entrance|end)$", RegexOptions.IgnoreCase))
+                        log.Write(place + ": \"" + word + "\" is not known, write @start, @entrance, @end or @ and the number of the split");
                 }
                 else if (word.IndexOf(',') >= 0 || word.IndexOf('/') >= 0)
                     log.Write(place + ": use | between words, not , or / (\"" + word + "\")");

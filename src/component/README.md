@@ -4,21 +4,25 @@ A C# LiveSplit component that does the same as `oot26_autosplitter.asl`. Both ar
 data folder `oot26_images`.
 
 It captures the game picture and starts, splits and resets the timer. How to use it: see the [README](../../README.md) of the
-project. Not yet played in a whole run.
+project. Played in whole runs since 3.2.0-rc.1.
 
 ## Files
 
 - `Rules.cs`: rule files (parser and model)
 - `RuleCheck.cs`: messages about mistakes in rule files; `OwnFolder.cs`: the folder `oot26_own`
 - `SplitNames.cs`: split names, rule words, typos, category words
+- `OwnSplits.cs`, `Likenesses.cs`, `SettingsPageSplits.cs`: the tab "My splits": the own file, how well a split fits, the page
 - `RuleChooser.cs`: category and route, rule of every split
 - `SmallPicture.cs`: a picture in 64x36 and the comparison of two of them
 - `Frame.cs`: one captured picture: its areas, brightness and colours
 - `PictureStore.cs`: reference pictures of all languages, how well they fit a frame, recognised game language
 - `RuleRunner.cs`: follows the rule of the current split step by step (time limits, repeats, second way ...)
 - `BlackLevel.cs`: how dark a black screen gets on this capture
+- `WhiteLevel.cs`: how bright a white screen gets, and the blue light of a boss warp compared with it
 - `Reentry.cs`: entrances (`@entrance` in the rule): entered again before the next split, the last entry counts
 - `DeathGuard.cs`: Game Over protection
+- `FinalHit.cs`: the last hit of the run (`@end`) counts whatever split is due
+- `IntroStart.cs`: second way to start: the intro after "New Game", when the button was not seen
 - `StartButton.cs`: sees when A is pressed on the Start button: its inside lights up (all languages, shifted captures)
 - `ButtonSearch.cs`: the wider search for a button that is shifted, smaller or larger
 - `Detection.cs`: puts these together: gets a picture, the time and the timer state, says when to start, restart or split
@@ -26,13 +30,19 @@ project. Not yet played in a whole run.
 - `WindowCapture.cs`, `DeviceCapture.cs`: picture of a window, of a capture card or of the OBS Virtual Camera
 - `Connection.cs`: how the opened capture card is connected (PCIe link, or USB port type and speed), for one line in the log
   and a point on the settings page when a USB 3 card runs only with USB 2. Only asks Windows, in a thread of its own
-- `Report.cs`: the ZIP of "Report a problem" (logs, `region.txt`, rule file, test picture only when asked for). Paths and
+- `LogShare.cs`: "Share my log": the window after a finished run and the one with the ready ZIP (copied, the user sends it)
+- `Report.cs`: the ZIP of "Share my log" (logs, `region.txt`, rule file, test picture only when asked for). Paths and
   the Windows user name are taken out of the texts, nothing is sent
+- `LiveFrames.cs`: every frame of a capture card, one after the other; `Shrink.cs`: a frame made small, fast; `SeenTime.cs`: how long something is seen
+- `TimerMoment.cs`: start and split with the moment on the screen
 - `Checker.cs`: the check thread: follows the timer, captures, checks, asks for timer actions
 - `RunSummary.cs`, `SetupCheck.cs`, `Performance.cs`: run summary, setup check, times and lags for the log
 - `Backup.cs`: copies pictures, rules, `region.txt` and the own folder to `oot26_backup` next to the data folder at every start
 - `SelfUpdate.cs`: installs a newer DLL that lies next to the data folder. Only a higher version or a later build of the
   same version, only from that place, never during a run
+- `Updater.cs`, `Update.cs`, `UpdatePackage.cs`, `UpdateInstall.cs`, `UpdateWindow.cs`: asks GitHub at the start of LiveSplit, and after a reset at most
+  every 30 minutes, for the list of releases, shows a window, and after a click downloads the ZIP, checks its SHA-256 and exchanges the files (all or none, own files stay)
+- `SemVer.cs`: compares versions (dev < alpha < beta < rc < full); `Restart.cs`: closes LiveSplit the normal way and starts it again
 - `Log.cs`, `FileLog.cs`: log interface and log file; the rule logic never writes files itself
 - `Options.cs`, `SettingsPage.cs`, `Status.cs`: settings and their page in the layout settings, with the live game picture
   and what the autosplitter does at the moment

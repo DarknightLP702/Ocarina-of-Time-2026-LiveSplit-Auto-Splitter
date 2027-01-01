@@ -16,27 +16,38 @@ namespace OoT26
             try
             {
                 string target = Path.Combine(Path.Combine(Path.GetDirectoryName(dataFolder), "oot26_backup"), "v" + version);
-                int copied = 0;
-                foreach (string file in FindFiles(dataFolder))
-                    if (Copy(Path.Combine(dataFolder, file), Path.Combine(target, file))) copied++;
-                copied += CopyOwn(dataFolder, Path.Combine(target, OwnFolder.Name), log);
-                log.Write("Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated");
+                int failed = 0;
+                int copied = CopyAll(dataFolder, target, ref failed);
+                copied += CopyOwn(dataFolder, Path.Combine(target, OwnFolder.Name), ref failed, log);
+                log.Write("Backup in oot26_backup/v" + version + ": " + copied + " file(s) updated"
+                    + (failed > 0 ? ", " + failed + " could not be copied" : ""));
             }
             catch (Exception e) { log.Write("Backup failed: " + e.GetType().Name); }   // the detection works without it
         }
 
         // A problem with the own folder leaves the rest of the backup as it is
-        private static int CopyOwn(string dataFolder, string target, ILog log)
+        private static int CopyOwn(string dataFolder, string target, ref int failed, ILog log)
         {
             int copied = 0;
             try
             {
                 string own = OwnFolder.Of(dataFolder);
                 if (own == "" || !Directory.Exists(own)) return 0;
-                foreach (string file in FindFiles(own))
-                    if (Copy(Path.Combine(own, file), Path.Combine(target, file))) copied++;
+                copied = CopyAll(own, target, ref failed);
             }
             catch (Exception e) { log.Write("Backup of " + OwnFolder.Name + " failed: " + e.GetType().Name); }
+            return copied;
+        }
+
+        // One file that cannot be read (held by another program) must not stop the others
+        private static int CopyAll(string folder, string target, ref int failed)
+        {
+            int copied = 0;
+            foreach (string file in FindFiles(folder))
+            {
+                try { if (Copy(Path.Combine(folder, file), Path.Combine(target, file))) copied++; }
+                catch (Exception) { failed++; }
+            }
             return copied;
         }
 

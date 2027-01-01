@@ -3,16 +3,18 @@
 Start with the settings page of the component: double-click **OoT26 Autosplitter** in **Edit Layout**. It shows the live game
 picture and says what is wrong when the gem is not green.
 
-Then look into the log: click **Open the log** there and open `component-log.txt`. It starts fresh every time the
+Then look into the log: click **Open the log** on the page **More** and open `component-log.txt`. It starts fresh every time the
 autosplitter is loaded; the last log with detection data is kept as `component-log_previous.txt`. The script writes the same
 lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 
 ## Reading the log
 | Line | Meaning |
 |---|---|
-| `Version 3.2.0: script starting` / `component starting` | the script or the component was loaded |
+| `Version 3.3.0: script starting` / `component starting` | the script or the component was loaded |
 | `Update: the DLL next to the data folder is newer and was installed` | start LiveSplit again to use the new version, see [Updating](setup.md#updating) |
 | `The new DLL could not be installed (...)` | LiveSplit is in a folder it may not write to: close it and copy `LiveSplit.OoT26.dll` into `Components` by hand |
+| `Update check not possible (...)` | no internet or GitHub did not answer. Harmless, it asks again at the next start |
+| `Update: not installed (...), nothing was changed` | a file was in use or read-only. Close other programs that use the folder, or update by hand: [Updating](setup.md#updating) |
 | `Updates are only installed from a drive of this PC` | your `oot26_images` folder is on a network drive: after an update copy the DLL into `Components` by hand |
 | `region.txt could not be created` | the folder is write-protected (for example below `Program Files`). A capture card is found all the same; better move the folder, for example into Documents |
 | `Warning: ... is in the layout too` | two autosplitters are in the layout: remove one of them |
@@ -22,11 +24,12 @@ lines to `log.txt` and `log_previous.txt` in the folder `oot26_logs`.
 | `Split 8: entered again, the last entry counts` | you went into the same place again before the next split: the split has the time of the last entry, see [Entered again](rules.md#entered-again) |
 | `Split 3 "Letter": rule "letter"` | which split got which rule (`no rule, split manually` = by hand) |
 | `Split 3, step 1/1: similarity 0.92 -> SPLIT at 0:27:19` | an automatic split, with the run time |
-| `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen. Below about 0.3 s it can be missed in another run: please report it |
+| `Split 3: the picture was seen for about 1.3 s (13 checks), highest 0.98, needs 0.85` | after an automatic split: how long the picture could be seen (with a capture card in frames). Below about 0.3 s, with a capture card below 0.1 s, it can be missed in another run: please report it |
 | `Split 3 left without automatic split: ... lowest 0.10, highest 0.62` | you split by hand; the highest value the picture reached |
 | `Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, ...` | written when the run ends or is reset, with one line per split (see below) |
 | `Missing image: name.png` | a rule names a picture that is not in `oot26_images` |
 | `Black level ...` | how dark black screens get on your capture; `black` steps count from that level |
+| `White level ...` | how bright white screens get on your capture; bosses split from about 90 % of that level, at most from 205 |
 | `Warning: no check for 5.0 s` / `far fewer checks than normal` | LiveSplit or the PC was busy, splits can be missed |
 | `LiveSplit window: 55 updates per second, longest standstill 0.05 s, ...` | how often the LiveSplit window answered in the last minute |
 | `Warning: the LiveSplit window stood still for 0.7 s` (component) | the timer display lagged; the picture checks go on. A lower refresh rate in the LiveSplit settings or a simpler layout can help |
@@ -59,6 +62,9 @@ Run summary (finished at 1:02:33): 18 automatic, 2 by hand, 1 skipped, 21 splits
 - **Automatic splits that were undone:** you used Undo after them, so they probably came too early.
 
 ## The timer does not start
+If the press on Start was not seen, the timer starts by itself 5 seconds later, in the intro, and has the right time then. The log says so. If that happens every time,
+the Start button is not recognised:
+
 Tick **Debug mode**, open the save prompt with Start highlighted and look at the log. Every second it shows a line like:
 
 ```
@@ -106,7 +112,8 @@ stutters without LiveSplit, restart the PC. Please report it with the log: the l
 stamps.
 
 ## A split is missed or comes too early
-1. Check `_current.png`: only the game, no borders, no overlay on top of the game picture.
+1. Check `_current.png`: only the game, no borders, no overlay on top of the game picture. An even black border around the whole game (screen size of the console below 100 %, or a source in OBS that
+   is a bit too small) is found by itself after some bright pictures and cut off, the log says `Black border around the game found and cut off`. Setting it right is still better.
 2. Look at the `left without automatic split` line of that split. A highest value a bit below the threshold (0.80 or
    the number in the rule) means your capture looks a little different: use your own picture of that moment or lower
    the threshold in the rule file a bit.
@@ -115,9 +122,20 @@ stamps.
 4. `Black level` warnings: black screens stay too bright on your capture. Check the colour range of the capture
    (full / limited).
 
+## Sharing your log
+**Logs of perfect runs are as welcome as problems:** they show what works with other captures, consoles and routes.
+
+Component:
+1. Click **Share my log** on the settings page, or in the small window after a finished run.
+2. The ZIP is made and copied. Press **Ctrl+V** in a Discord message to **dark702** (DarknightLP702) and send it. That is private, only the two of you see it.
+
+In the ZIP: the log of now and the one before, `region.txt`, the rule file of your category, and a picture of your game only if you say yes. Paths and your Windows
+user name are taken out. Nothing is sent by itself. The ZIP lies in `oot26_logs`, look into it if you like. The window after a run comes once, for runs of 10 minutes or more; switch it off with the box in it.
+
+Script: send `oot26_logs/log.txt`, or `log_previous.txt` if you loaded the script again after the run. Look at it first, the names of your splits and window are in it.
+
 ## Reporting a problem
-Component: in the settings on the page **More** click **Report a problem**. It puts the log and your settings files into one ZIP in `oot26_logs` and shows it
-to you. It asks before a picture of your game goes in. Paths and your Windows user name are taken out, and nothing is sent by itself.
+Component: click **Share my log** as above and say what happened.
 
 Open an [issue](https://github.com/DarknightLP702/Ocarina-of-Time-2026-LiveSplit-Auto-Splitter/issues) with that ZIP (script: `log.txt` or
 `log_previous.txt`, and `_current.png`), your capture card, your Run Category and the run time of the moment. Everything in an issue is public: look at

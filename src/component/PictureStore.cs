@@ -14,6 +14,7 @@ namespace OoT26
     public sealed class PictureStore
     {
         public const string GameOver = "GameOver", StartButton = "start";
+        public const string Intro = "introown";        // the beginning of the intro, see IntroStart
 
         private sealed class Entry
         {
@@ -78,6 +79,7 @@ namespace OoT26
             foreach (string name in names) Load(name, languages, fromLanguages);
             if (!pictures.ContainsKey(GameOver)) Load(GameOver, languages, fromLanguages);
             if (!pictures.ContainsKey(StartButton)) Load(StartButton, languages, fromLanguages);
+            if (!pictures.ContainsKey(Intro)) Load("IntroOwn", languages, fromLanguages);
 
             var known = new List<string>();
             foreach (LanguageFolder language in languages) known.Add(language.Language);
@@ -126,6 +128,7 @@ namespace OoT26
         public static bool IsTextPicture(string name)
         {
             string lower = name.ToLowerInvariant();
+            if (lower.StartsWith("my_")) return false;   // made by the user, see OwnSplits
             return lower == "start" || lower == "gameover" || lower == "titleconfirm" || lower.EndsWith("banner")
                 || lower.EndsWith("bannerbig");
         }

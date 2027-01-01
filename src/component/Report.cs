@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 
 namespace OoT26
 {
-    // The ZIP of "Report a problem": logs, region.txt, the rule file and, if wanted, a picture of the game. It is only
+    // The ZIP of "Share my log": logs, region.txt, the rule file and, if wanted, a picture of the game. It is only
     // written next to the logs, nothing is sent. Paths and the Windows user name are taken out of the texts
     public static class Report
     {

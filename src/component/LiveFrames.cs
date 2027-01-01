@@ -26,6 +26,7 @@ namespace OoT26
         public bool Slow;          // about ten times a second: also has the areas that are not needed in every frame
         public Bitmap Piece;       // the surroundings of the Start button in full size, null = not wanted for this frame
         public Rectangle PieceAt;
+        public Size Size;          // of the game picture, without a black border
     }
 
     // Every frame of the capture card. They are shrunk in the thread of the card and wait here until the check thread
@@ -39,7 +40,8 @@ namespace OoT26
         private sealed class Wish
         {
             public Rectangle[] Every, Slow;        // areas, in the measured size
-            public Rectangle Button;               // in the picture of the card, empty = none
+            public Rectangle Inner;                // the game in the picture of the card, empty = all of it
+            public Rectangle Button;               // in the game picture, empty = none
             public bool ButtonEvery;
         }
 
@@ -87,11 +89,11 @@ namespace OoT26
             foreach (LiveFrame frame in Take()) if (frame.Piece != null) frame.Piece.Dispose();
         }
 
-        public void Want(IEnumerable<Rectangle> every, IEnumerable<Rectangle> slow, Rectangle button, bool buttonEvery)
+        public void Want(IEnumerable<Rectangle> every, IEnumerable<Rectangle> slow, Rectangle inner, Rectangle button, bool buttonEvery)
         {
             Wish now = wish;
-            var next = new Wish { Every = new List<Rectangle>(every).ToArray(), Slow = new List<Rectangle>(slow).ToArray(), Button = button, ButtonEvery = buttonEvery };
-            if (next.Button == now.Button && next.ButtonEvery == now.ButtonEvery && Same(next.Every, now.Every) && Same(next.Slow, now.Slow)) return;
+            var next = new Wish { Every = new List<Rectangle>(every).ToArray(), Slow = new List<Rectangle>(slow).ToArray(), Inner = inner, Button = button, ButtonEvery = buttonEvery };
+            if (next.Inner == now.Inner && next.Button == now.Button && next.ButtonEvery == now.ButtonEvery && Same(next.Every, now.Every) && Same(next.Slow, now.Slow)) return;
             wish = next;
         }
 
@@ -139,21 +141,25 @@ namespace OoT26
                 int width = from.Width, height = from.Height;
                 RawFormat format = from.Format;
                 if (length < from.Needed) return;
-                var frame = new LiveFrame { Time = now, Slow = now >= nextSlow };
-                byte[] whole = Shrink.Make((byte*)buffer, width, height, format, 0, 0, width, height);
+                var all = new Rectangle(0, 0, width, height);
+                Rectangle game = wanted.Inner.IsEmpty || !all.Contains(wanted.Inner) ? all : wanted.Inner;
+                var frame = new LiveFrame { Time = now, Slow = now >= nextSlow, Size = game.Size };
+                byte[] whole = Shrink.Make((byte*)buffer, width, height, format, game.X, game.Y, game.Width, game.Height);
                 if (whole == null) return;   // smaller than the pictures are compared in: such a card is read the old way
                 var parts = new Dictionary<Rectangle, SmallPicture>();
-                foreach (Rectangle area in wanted.Every) parts[area] = Part((byte*)buffer, width, height, format, area, from, buffer, length);
+                foreach (Rectangle area in wanted.Every) parts[area] = Part((byte*)buffer, width, height, game, format, area, from, buffer, length);
                 if (frame.Slow)
                 {
                     nextSlow = now.AddMilliseconds(SlowMilliseconds);
                     foreach (Rectangle area in wanted.Slow)
-                        if (!parts.ContainsKey(area)) parts[area] = Part((byte*)buffer, width, height, format, area, from, buffer, length);
+                        if (!parts.ContainsKey(area)) parts[area] = Part((byte*)buffer, width, height, game, format, area, from, buffer, length);
                 }
                 frame.Frame = new Frame(SmallPicture.FromShrunk(whole), parts);
                 if (!wanted.Button.IsEmpty && (frame.Slow || wanted.ButtonEvery))
                 {
-                    frame.Piece = from.Piece(buffer, length, wanted.Button);
+                    Rectangle button = wanted.Button;
+                    button.Offset(game.Location);
+                    frame.Piece = from.Piece(buffer, length, button);
                     frame.PieceAt = wanted.Button;
                 }
                 double took = watch.Elapsed.TotalMilliseconds;
@@ -178,10 +184,11 @@ namespace OoT26
             catch (Exception) { }   // the silence is noticed by the check thread
         }
 
-        private static unsafe SmallPicture Part(byte* raw, int width, int height, RawFormat format, Rectangle measured, CaptureDevice from, IntPtr buffer, int length)
+        private static unsafe SmallPicture Part(byte* raw, int width, int height, Rectangle game, RawFormat format, Rectangle measured, CaptureDevice from, IntPtr buffer, int length)
         {
-            Rectangle area = Frame.Scale(measured, width, height);
-            if (area.Right > width || area.Bottom > height) return null;
+            Rectangle area = Frame.Scale(measured, game.Width, game.Height);
+            if (area.Right > game.Width || area.Bottom > game.Height) return null;
+            area.Offset(game.Location);
             byte[] small = Shrink.Make(raw, width, height, format, area.X, area.Y, area.Width, area.Height);
             if (small != null) return SmallPicture.FromShrunk(small);
             // Smaller than 64x36 (the loading symbol in 720p): it has to grow, as before

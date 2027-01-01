@@ -271,6 +271,7 @@ namespace OoT26
         private readonly Control only;   // the page: then everything in its tab stays as it is
         private readonly HashSet<Control> known = new HashSet<Control>();
         private readonly List<Action> undo = new List<Action>(), care = new List<Action>();
+        private readonly List<Binding> shown = new List<Binding>();   // colours of the layout that a control shows
         private Exception error;         // of a control that was added later, reported by the next Care
 
         public FormSkin(Form form, Look look, Control only)
@@ -279,7 +280,8 @@ namespace OoT26
             this.look = look;
             this.only = only;
             form.SuspendLayout();
-            try { Dress(form); }
+            Remember(form);
+            try { Quietly(() => Dress(form)); }
             catch (Exception)
             {
                 Undo();   // never half of the look
@@ -294,16 +296,51 @@ namespace OoT26
         public void Care()
         {
             if (error != null) throw error;
-            if (!form.IsDisposed) foreach (Action action in care.ToArray()) action();
+            if (!form.IsDisposed) Quietly(() => { foreach (Action action in care.ToArray()) action(); });
+        }
+
+        private void Remember(Control control)
+        {
+            foreach (Binding binding in control.DataBindings)
+                if (binding.PropertyName == "BackColor" || binding.PropertyName == "ForeColor") shown.Add(binding);
+            foreach (Control child in Children(control)) Remember(child);
+        }
+
+        // A field whose colour was never set shows the colour of the window around it. When that one changes, LiveSplit would
+        // take it for a choice of the user and save it in the layout
+        private void Quietly(Action change)
+        {
+            var unset = new List<Binding>();
+            foreach (Binding binding in shown)
+            {
+                if (binding.Control == null || binding.DataSourceUpdateMode != DataSourceUpdateMode.OnPropertyChanged
+                    || TypeDescriptor.GetProperties(binding.Control)[binding.PropertyName].ShouldSerializeValue(binding.Control)) continue;
+                binding.DataSourceUpdateMode = DataSourceUpdateMode.Never;
+                unset.Add(binding);
+            }
+            try { change(); }
+            finally
+            {
+                foreach (Binding binding in unset)
+                {
+                    try { binding.ReadValue(); }   // else it is saved when the field loses the focus
+                    catch (Exception) { }
+                    binding.DataSourceUpdateMode = DataSourceUpdateMode.OnPropertyChanged;
+                }
+            }
         }
 
         // Also what is disposed: LiveSplit disposes the pages of other components with the window and shows them again.
         // One control that fails must not keep the others in this look
         private void Undo()
         {
-            for (int i = undo.Count - 1; i >= 0; i--)
-                try { undo[i](); }
-                catch (Exception) { }
+            Quietly(() =>
+            {
+                for (int i = undo.Count - 1; i >= 0; i--)
+                    try { undo[i](); }
+                    catch (Exception) { }
+            });
+            shown.Clear();
             undo.Clear();
             care.Clear();
         }
@@ -322,7 +359,11 @@ namespace OoT26
             ControlEventHandler added = (sender, e) =>
             {
                 if (error != null) return;
-                try { Dress(e.Control); }
+                try
+                {
+                    Remember(e.Control);
+                    Quietly(() => Dress(e.Control));
+                }
                 catch (Exception x) { error = x; }   // it would hit whoever adds the control
                 e.Control.Invalidate(true);
             };
@@ -397,6 +438,7 @@ namespace OoT26
             if (control.DataBindings[name] != null) return;
             PropertyDescriptor property = TypeDescriptor.GetProperties(control)[name];
             Color before = Color.Empty, made = wanted;
+            bool changed = false;   // a colour that was the same before is not taken away again
             bool shows = control is Label && name == "BackColor";   // white can be a colour that is shown, in the colour picker
             Action put = () =>
             {
@@ -405,12 +447,13 @@ namespace OoT26
                 Color now = read();
                 if (own && (now == made || !Grey(now) || shows && now.A == 255 && !now.IsSystemColor)) return;
                 before = own ? now : Color.Empty;
+                changed = true;
                 try { write(made); }
                 catch (ArgumentException) { write(made = Look.Night); }   // no transparent background possible
             };
             put();
             care.Add(put);
-            undo.Add(() => { if (read() == made) write(before); });
+            undo.Add(() => { if (changed && read() == made) write(before); });
         }
 
         private void Boards(Control control)

@@ -3,5 +3,5 @@
 # Experimental: no run has been played with it. The timer starts by itself when the first view of the dungeon is there (the rule @start, only while the timer stands at zero); the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 @start = black, EnterDodongoOwn:0.70~0.55<10
-bomb | bombbag | -chu = BombBag / BombBagOwn:0.85
-kingdodongo | dodongo | dc | kd | ruby | rubin | end | ende | finish | warp | -enter | -bomb | -skip | -boss | -door = warpblue:20, white<3
+bomb | bombbag | -chu = BombBag:0.79~0.66 / BombBagOwn:0.80~0.70
+kingdodongo | dodongo | dc | kd | ruby | rubin | end | ende | finish | warp | -enter | -bomb | -skip | -boss | -door = warpblue:20:52>0.5, white<3

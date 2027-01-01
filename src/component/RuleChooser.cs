@@ -26,7 +26,8 @@ namespace OoT26
         // matched in the order of the rule file (the order of the route), so a name that fits two rules gets the
         // one that fits its place. Splits in another order still get a rule that is left over, if their name fits
         // no rule that is already used.
-        public static Rule[] MapRules(IList<Rule> rules, IList<string> names)
+        // Words with "?" are left out while the rule file is chosen (choosing = true): other categories use the name too
+        public static Rule[] MapRules(IList<Rule> rules, IList<string> names, bool choosing = false)
         {
             int splitCount = names.Count, ruleCount = rules.Count;
             int[] map = new int[splitCount];
@@ -67,7 +68,9 @@ namespace OoT26
                             if (key.Length > 1 && name.Letters.Contains(key.Substring(1))) excluded = true;
                             continue;
                         }
-                        best = Math.Max(best, SplitNames.FitScore(key, name));
+                        bool shared = key.StartsWith("?");
+                        if (key == "?" || (shared && choosing)) continue;
+                        best = Math.Max(best, SplitNames.FitScore(shared ? key.Substring(1) : key, name));
                     }
                     fit[s, r] = excluded ? 0 : best;
                 }
@@ -234,7 +237,7 @@ namespace OoT26
             {
                 int count;
                 if (counts.TryGetValue(set, out count)) return count;
-                foreach (Rule rule in MapRules(set.Rules, names))
+                foreach (Rule rule in MapRules(set.Rules, names, true))
                     if (rule != null) count++;
                 counts[set] = count;
                 return count;

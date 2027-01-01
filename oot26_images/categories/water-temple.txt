@@ -2,5 +2,5 @@
 # The format is explained in any.txt. The rules are those of glitchless-any.txt (the reasons for the numbers are there); if you change one, change it there too.
 # Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
-longshot | -hookshot = LongshotOwn:0.88~0.72
-morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | water | end | ende | finish | warp | -enter | -serenade | -fw | -farore = warpblue, white<3
+longshot | -hookshot = LongshotOwn:0.86~0.74
+morpha | watermedallion | watermeda | wasseramulett | watertemple | wassertempel | water | end | ende | finish | warp | -enter | -serenade | -fw | -farore = warpblue:45:60>0.5, white<3

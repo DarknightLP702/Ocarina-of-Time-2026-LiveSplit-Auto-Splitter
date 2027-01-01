@@ -1,15 +1,24 @@
 # Rules for a run of one dungeon: Ganondorf's Castle. Used when the Run Category of your splits is "Ganondorf's Castle" (Any%, 100% and Glitchless alike).
 # The format is explained in any.txt. The rules are those of glitchless-any.txt (the reasons for the numbers are there); if you change one, change it there too.
 # Experimental: no run has been played with it. The timer starts by itself when the first view of the dungeon is there (the rule @start, only while the timer stands at zero); the last split comes when Ganondorf is defeated (shortly after it).
-@start = black, EnterCastleOwn:0.85 / EnterCastleOwn2:0.85<10
-goldengauntlets | goldgauntlet | goldgauntlets | gauntlet | -silver | -silber = GoldenGauntlets:0.85
-trials | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
+@start = black, EnterCastleOwn:0.85 / EnterCastleOwn2:0.82<10
+goldengauntlets | goldgauntlet | goldgauntlets | gauntlet | -silver | -silber = GoldenGauntlets:0.80~0.60
+# The six trials one by one: the core lights up like a star, then the white screen. The same picture for all six, so they may be done in any order.
+# The star: 0.90 with edges of 0.96 at least in the twelve trials of two other runs, other scenes 0.76 with edges of 0.60
+foresttrial | trialforest | waldprufung | waldpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+watertrial | trialwater | wasserprufung | wasserpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+shadowtrial | trialshadow | schattenprufung | schattenpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+firetrial | trialfire | feuerprufung | feuerpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+lighttrial | triallight | lichtprufung | lichtpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+spirittrial | trialspirit | geisterprufung | geisterpruefung | -enter | -skip | -begin | -start = TrialCoreOwn:0.80~0.75, white<4
+trials | barrier | barriere | endtrials | -begin | -enter | -skip | -forest | -water | -shadow | -fire | -light | -spirit = TrialsDummy:0.70, white
 # Trials Skip: the save is loaded, that is the question "Load / Cancel" with the save in Ganon's Castle, then the black loading screen. Works
 # wherever the game puts you in the tower. 0.89 with edges of 0.94 in four other runs. Loaded again before the next split: the last time counts
-trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10
+trialsskip | trialskip | -minuet | -enter | @entrance = TrialsSkipOwn:0.80~0.75, black<10 ! TitleConfirm:0.85
 # Tower entered on foot (not "Trials Skip", that one loads into another room): the hall with the red carpet behind the arch. 0.79 in another run, other scenes 0.69 with edges of 0.14
-entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
+entertower | towerenter | enterganonstower | -collapse | -escape | -skip | @entrance = black^, TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16<10 ; TowerOwn:0.70~0.16 / TowerOwn2:0.70~0.16
 # Tower alone: the tower is done, that is the door to Ganondorf (the same rule as "Enter Ganondorf")
-tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30
-enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30
-ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, white<3 ; Ganon:0.60~0.30*2
+# After ";": Link walks into the room behind the door (0.93 in four runs of another player, other scenes 0.63), with the time of the black screen before it
+tower | ganonstower | ganontower | towerfights | towerdone | turm | -enter | -collapse | -escape | -skip | -fairy | -castle | -trial | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
+enterganondorf | ganondorfdoor | bossdoor | -tower | -down | -castle | -dc | -dodongo | @entrance = GanonDoor:0.75, black<30 ; black^, GanondorfRoomOwn:0.80~0.50
+ganondorf | end | ende | finish | ganon | -phantom | -enter | -castle | -trial | -tower = warm, dark<3, white<3 ; Ganon:0.60~0.30*2

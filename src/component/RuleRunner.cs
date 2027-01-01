@@ -10,15 +10,18 @@ namespace OoT26
     public sealed class RuleRunner
     {
         // Limits of the colour words, 0..255. Measured on own recordings and captures of testers, see the script
-        private const double WhiteNeeds = 205.0, WarmNeeds = 25.0;
+        private const double WarmNeeds = 25.0;
         private const double BlueNeeds = 25.0, BlueOverRed = 15.0, BlueOverGreen = 5.0;
         private const double TurnedAwayBrightness = 45.0;
+        // The colour of a boss may already be there when the split becomes due (the one before was done late by hand): it counts, but
+        // not in a white screen and not after another boss, whose light it can be
+        private const double NotYetWhite = 150.0;
 
         // With every frame of the card the time counts instead of the number of checks: so long something must be seen (in
         // milliseconds, at least two frames), and so long it must be gone until it can count again. Single frames in between do not matter.
         // A white or black screen lasts, a flash (the light of a bomb) does not: it needs the longer time. That costs no accuracy, the split
         // gets the moment of the first frame anyway
-        private const double SeenNormal = 95, SeenLong = 145, Gone = 45;
+        private const double SeenNormal = 45, SeenLong = 145, Gone = 45;
 
         private enum Kind { Similarity, Brightness, Blue }
 
@@ -34,6 +37,7 @@ namespace OoT26
 
         private readonly PictureStore pictures;
         private readonly BlackLevel black;
+        private readonly WhiteLevel white;
         private readonly DeathGuard death;
         private readonly ILog log;
 
@@ -41,6 +45,7 @@ namespace OoT26
         private Rule rule;                               // null = split manually
         private IDictionary<string, double> thresholds, edges;
         private int step;
+        private bool beforeWhite;                        // the rule is a colour and then the white screen (bosses)
         private bool armed;                              // the step was not visible once, so now it counts
         private int hits;                                // matching checks in a row
         private DateTime matchSince;                     // first check of the current unbroken match
@@ -48,16 +53,24 @@ namespace OoT26
         private double matchHigh;                        // highest value of it
         private DateTime due = DateTime.MinValue;        // "+0.3": the split waits for this moment, MinValue = nothing waits
         private DateTime stepStarted;
+        // "black^": when the black screen that gives the time began and was seen last, MinValue = none. Another one after a break is a new one
+        private DateTime loadingSince, loadingSeen;
+        private const double AnotherLoading = 1, LoadingTooOld = 15;   // seconds
         private bool otherArmed;                         // the same for the second way of the rule
         private int otherHits;
         private DateTime otherSince, otherMissSince = DateTime.MinValue;
         private double otherHigh;
+        // "; black^, picture": the last black screen since the split is due. "maybe": not yet black for long enough
+        private bool lit;                                // something else was seen before, so its beginning is known
+        private DateTime maybeSince, maybeSeen, screenSince, screenSeen;
+        private const double ViewAfterBlack = 10;        // seconds, like the limit of the steps "black^, view<10"
         private readonly SeenTime seen;
 
-        public RuleRunner(PictureStore pictures, BlackLevel black, DeathGuard death, ILog log)
+        public RuleRunner(PictureStore pictures, BlackLevel black, WhiteLevel white, DeathGuard death, ILog log)
         {
             this.pictures = pictures;
             this.black = black;
+            this.white = white;
             this.death = death;
             this.log = log;
             seen = new SeenTime(pictures, log);
@@ -121,6 +134,9 @@ namespace OoT26
         private string Name { get { return split < 0 ? "Start" : "Split " + (split + 1); } }
         private string Done { get { return split < 0 ? " -> TIMER START" : " -> SPLIT"; } }
 
+        // The split before is a boss too. Set before Begin
+        public bool AfterBoss { get; set; }
+
         // Another split or another rule: begin at its first step
         public void Begin(int splitIndex, Rule newRule, IDictionary<string, double> newThresholds,
             IDictionary<string, double> newEdges = null)
@@ -131,9 +147,12 @@ namespace OoT26
             thresholds = newThresholds;
             edges = newEdges;
             ExpectsDeath = false;
+            beforeWhite = false;
             if (rule == null) return;
             foreach (Step one in rule.Steps)
                 if (Array.IndexOf(one.Alternatives, "death") >= 0) ExpectsDeath = true;
+            beforeWhite = rule.Steps.Length > 1 && rule.Steps[1].LimitSeconds > 0 && Array.Exists(rule.Steps[1].Alternatives, word => word == "white" || word == "dark")
+                && Array.TrueForAll(rule.Steps[0].Alternatives, word => word == "warm" || RuleSet.WarpBlueNeeds(word) > 0);
         }
 
         private void Clear()
@@ -142,6 +161,7 @@ namespace OoT26
             otherArmed = false;
             otherHits = 0;
             otherMissSince = DateTime.MinValue;
+            ForgetBlack();
             RangeText = "";
             FiredText = "";
             Low = High = Needs = 0;
@@ -156,6 +176,7 @@ namespace OoT26
             hits = 0;
             missSince = DateTime.MinValue;
             due = DateTime.MinValue;
+            loadingSince = loadingSeen = DateTime.MinValue;
         }
 
         // The Game Over screen came or is over
@@ -163,6 +184,7 @@ namespace OoT26
         {
             if (change == DeathChange.None) return;
             hits = 0;
+            ForgetBlack();   // the black screens of a Game Over are no entrance
             if (change == DeathChange.Over) armed = false;
         }
 
@@ -177,12 +199,15 @@ namespace OoT26
                 log.Write(string.Format("{0}: the moment is reached{1}{2}", Name, Done, time()));
                 return true;
             }
+            FollowBlack(frame, now);
             CheckLimit(frame, now);
             CheckCancel(frame);
             CheckTurnedAway(frame);
+            FollowLoading(frame, now);
 
             int current = step;
             Reading reading = Read(rule.Steps[current], frame);
+            if (!armed && reading.Matched && step == 0 && beforeWhite && !AfterBoss && frame.Colours.Brightness < NotYetWhite) armed = true;
             Count(reading, now);
             Note(reading, current, now);
 
@@ -198,7 +223,8 @@ namespace OoT26
                 {
                     fire = true;
                     ByOtherWay = false;
-                    MatchedAt = matchSince.AddSeconds(of.DelaySeconds);
+                    bool fromLoading = of.DelaySeconds <= 0 && loadingSince != DateTime.MinValue && (matchSince - loadingSeen).TotalSeconds <= LoadingTooOld;
+                    MatchedAt = fromLoading ? loadingSince : matchSince.AddSeconds(of.DelaySeconds);
                     FiredText = string.Format("{0} {1:0.00}{2}", reading.Kind == Kind.Blue ? "blue"
                         : reading.Kind == Kind.Brightness ? "brightness" : reading.Needs > 0 ? "similarity" : "value",
                         reading.Value, reading.Needs > 0 ? string.Format(", needs {0:0.00}", reading.Needs) : "");
@@ -216,6 +242,11 @@ namespace OoT26
                 }
                 else
                 {
+                    if (of.GivesTime)
+                    {
+                        loadingSince = matchSince;
+                        loadingSeen = now;
+                    }
                     step = current + 1;
                     stepStarted = now;
                     armed = false;
@@ -317,13 +348,45 @@ namespace OoT26
             if (limit <= 0) return;
             foreach (string before in rule.Steps[step - 1].Alternatives)
             {
-                double blueNeeds = RuleSet.WarpBlueNeeds(before);
-                if (Seen(before, frame) || (blueNeeds > 0 && frame.Colours.WarpBlue >= blueNeeds)
-                    || (before == "warm" && frame.Colours.Warm >= WarmNeeds)) stepStarted = now;
+                if (Seen(before, frame) || (RuleSet.WarpBlueNeeds(before) > 0 && white.IsWarpBlue(before, frame.Colours))
+                    || (before == "warm" && frame.Colours.Warm >= WarmNeeds)
+                    || (before == "dark" && black.IsDark(frame.Colours))) stepStarted = now;
             }
+            if (rule.Steps[step - 1].GivesTime && black.IsBlack(frame.Colours)) stepStarted = now;   // a slow console loads longer
             if (now - stepStarted <= TimeSpan.FromSeconds(limit)) return;
             log.Write(string.Format("{0}: step {1} not seen within {2} s, back to step 1", Name, step + 1, limit));
             Restart();
+        }
+
+        // The black screen of "black^" goes on, or another one came: the last one before the view counts
+        private void FollowLoading(Frame frame, DateTime now)
+        {
+            if (loadingSince == DateTime.MinValue || !black.IsBlack(frame.Colours)) return;
+            if ((now - loadingSeen).TotalSeconds > AnotherLoading) loadingSince = now;
+            loadingSeen = now;
+        }
+
+        private void ForgetBlack()
+        {
+            lit = false;
+            maybeSince = maybeSeen = screenSince = screenSeen = DateTime.MinValue;
+        }
+
+        // The same for the second way, whatever step the rule is at
+        private void FollowBlack(Frame frame, DateTime now)
+        {
+            if (!rule.OtherFromBlack) return;
+            if (!black.IsBlack(frame.Colours))
+            {
+                lit = true;
+                return;
+            }
+            if (!lit) return;
+            if (maybeSince == DateTime.MinValue || (now - maybeSeen).TotalSeconds > AnotherLoading) maybeSince = now;
+            maybeSeen = now;
+            if ((now - maybeSince).TotalMilliseconds < (everyFrame ? SeenLong : 95)) return;   // a flicker
+            screenSince = maybeSince;
+            screenSeen = now;
         }
 
         // A picture after "!" in the rule (for example the way back to the title screen) starts it over
@@ -385,12 +448,14 @@ namespace OoT26
             otherHits++;
             if (everyFrame ? !Enough(rule.OtherHits, otherHits, otherSince, now) : InRow(otherHits, otherSince, now) < rule.OtherHits) return false;
             ByOtherWay = true;
-            MatchedAt = otherSince;
+            bool fromBlack = screenSince != DateTime.MinValue && (otherSince - screenSeen).TotalSeconds <= ViewAfterBlack;
+            MatchedAt = fromBlack ? screenSince : otherSince.AddSeconds(-rule.OtherMinus);
             seen.Begin(Name, rule.OtherPictures, thresholds, edges, otherSince, now, otherHits, otherHigh, needs);
             otherHits = 0;
             otherArmed = false;
             FiredText = string.Format("second way, similarity {0:0.00}, needs {1:0.00}", best, needs);
-            log.Write(string.Format("{0}, second way: similarity {1:0.00}{2}{3}", Name, best, Done, time()));
+            log.Write(string.Format("{0}, second way: similarity {1:0.00}{2}{3}{4}", Name, best,
+                fromBlack ? string.Format(", black {0:0.0} s before", (otherSince - screenSince).TotalSeconds) : "", Done, time()));
             return true;
         }
 
@@ -418,8 +483,10 @@ namespace OoT26
                 {
                     reading.Kind = Kind.Blue;
                     reading.Value = colours.WarpBlue;
-                    if (reading.Value >= blueNeeds) reading.Matched = true;
-                    reading.Detail = string.Format(" (needs {0:0})", blueNeeds);
+                    if (white.IsWarpBlue(name, colours)) reading.Matched = true;
+                    double light = RuleSet.WarpBlueLight(name);
+                    reading.Detail = string.Format(light == 0 ? " (needs {0:0})" : " (needs {0:0}, brightness {1:0} of at most {2:0} %)",
+                        blueNeeds, colours.Brightness * 100 / (white.Best == 0 ? 226.0 : white.Best), light);
                     continue;
                 }
                 switch (name)
@@ -438,11 +505,13 @@ namespace OoT26
                         break;
                     case "black":
                     case "fullblack":
+                    case "dark":
                     case "white":
                         reading.Kind = reading.Kind == Kind.Blue ? Kind.Blue : Kind.Brightness;
                         reading.Value = colours.Brightness;
                         if (name == "black" ? black.IsBlack(colours) : name == "fullblack" ? black.IsFullBlack(colours)
-                            : colours.Brightness >= WhiteNeeds) reading.Matched = true;
+                            : name == "dark" ? black.IsDark(colours)
+                            : white.IsWhite(colours)) reading.Matched = true;
                         break;
                     case "death":
                         if (!death.IsGameOver) break;
@@ -457,7 +526,7 @@ namespace OoT26
                             reading.Value = score;
                             reading.Needs = thresholds[name];
                         }
-                        if (score >= thresholds[name]) reading.Matched = true;
+                        if (score >= thresholds[name] && (name != "trialsskipown" || ColourValues.PurpleSave(frame.Whole))) reading.Matched = true;
                         break;
                 }
             }

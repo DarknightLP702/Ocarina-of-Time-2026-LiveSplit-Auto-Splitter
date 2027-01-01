@@ -3,4 +3,4 @@
 # Experimental: no run has been played with it. Start the timer by hand when you can move Link; the last split comes when the screen turns white after you step into the blue warp.
 # speedrun.com stops the time when you touch the blue warp. This split comes about 5 to 7 seconds later: take the time from your video.
 slingshot | schleuder | -seed | -samen | -long | -minigame = Slingshot:0.85 / SlingshotOwn:0.85
-gohma | ghoma | dekutree | dekubaum | deku | emerald | smaragd | end | ende | finish | warp | -skip | -enter | -shield | -schild | -stick | -nut = warpblue, white<3
+gohma | ghoma | dekutree | dekubaum | deku | emerald | smaragd | end | ende | finish | warp | -skip | -enter | -shield | -schild | -stick | -nut = warpblue:45:50>0.5, white<3

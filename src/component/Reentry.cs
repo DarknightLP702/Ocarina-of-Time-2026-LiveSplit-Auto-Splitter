@@ -15,7 +15,7 @@ namespace OoT26
         private const double AfterTitle = 90;       // the same after the title screen, with the time to load the file
         private const double AfterLoading = 15;     // so long the view behind a loading screen can take
         private const double Between = 3;           // without the symbol: the next one is another loading screen
-        private const string Loading = "loadingtriforce", Title = "titleconfirm";
+        private const string Loading = "loadingtriforce", Title = "titleconfirm", LoadQuestion = "trialsskipown";
         private const double LoadingNeeds = 0.65, TitleNeeds = 0.85;
 
         private readonly PictureStore pictures;
@@ -23,13 +23,13 @@ namespace OoT26
         private Rule rule;                          // null = nothing to follow
         private RuleSet set;
         private int split;
-        private bool seesInside, coloursOnly;
+        private bool seesInside, coloursOnly, asksToLoad;
         private DateTime entered, loadingBegan, loadingSeen, notBefore;
 
-        public Reentry(PictureStore pictures, BlackLevel black, DeathGuard death)
+        public Reentry(PictureStore pictures, BlackLevel black, WhiteLevel white, DeathGuard death)
         {
             this.pictures = pictures;
-            runner = new RuleRunner(pictures, black, death, new CountingLog(null));   // quiet
+            runner = new RuleRunner(pictures, black, white, death, new CountingLog(null));   // quiet
         }
 
         public DateTime Moment { get; private set; }   // when it was entered again
@@ -63,6 +63,8 @@ namespace OoT26
             loadingBegan = loadingSeen = notBefore = DateTime.MinValue;
             seesInside = SeesOnlyInside(rule, from);
             coloursOnly = rule.OtherPictures.Length > 0 && !Array.Exists(rule.Steps, step => Array.Exists(step.Alternatives, from.Thresholds.ContainsKey));
+            // Trials Skip: the question "Load / Cancel" itself is seen. After "Save and exit" it is the next try, not the game going on
+            asksToLoad = Array.Exists(rule.Steps[0].Alternatives, name => name.Equals(LoadQuestion, StringComparison.OrdinalIgnoreCase));
             Again();
         }
 
@@ -125,7 +127,7 @@ namespace OoT26
             // same, but has no loading symbol. The area name can come long after the entry, but has no loading screen of its own
             bool inside = seesInside || runner.ByOtherWay;
             Again();
-            if ((moment - entered).TotalSeconds < Apart || now < notBefore) return false;
+            if ((moment - entered).TotalSeconds < Apart || (now < notBefore && !asksToLoad)) return false;
             if (inside && ((loadingBegan - entered).TotalSeconds < Apart / 2 || (moment - loadingSeen).TotalSeconds > AfterLoading)) return false;
             Moment = entered = moment;
             return true;
